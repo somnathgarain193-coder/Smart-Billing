@@ -27,7 +27,7 @@ jobs:
         run: npm install
 
       - name: Build Windows EXE
-        run: npm run windows:dist
+        run: npm run windows:dist -- --publish never
 
       - name: Upload installer
         uses: actions/upload-artifact@v4
