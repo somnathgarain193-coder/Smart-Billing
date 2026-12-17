@@ -1,51 +1,37 @@
+const CACHE_PREFIX = "universal-retail-cache-";
+const CACHE_NAME = CACHE_PREFIX + "v6-smart-billing";
+const APP_FILES = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./icon-192.png", "./icon-512.png"];
 
-const CACHE_NAME = "electronics-shop-v2";
-
-const FILES_TO_CACHE = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
-];
-
-// Install and cache app files
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(FILES_TO_CACHE);
-    })
-  );
-
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
   self.skipWaiting();
 });
 
-// Activate and remove old app cache
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      );
-    })
-  );
-
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.keys().then(names => Promise.all(
+    names.filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME).map(name => caches.delete(name))
+  )));
   self.clients.claim();
 });
 
-// Serve cached files when offline
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-
-      return fetch(event.request);
-    })
-  );
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Firebase requests and all non-app data remain network-only; never cache private shop data.
+  if (url.pathname.endsWith("/version.json")) {
+    event.respondWith(fetch(request, {cache:"no-store"}).catch(() => new Response(JSON.stringify({offline:true}), {headers:{"Content-Type":"application/json"}})));
+    return;
+  }
+  if (request.mode === "navigate") {
+    event.respondWith(fetch(request, {cache:"no-store"}).then(response => {
+      if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put("./index.html", response.clone()));
+      return response;
+    }).catch(async () => (await caches.match("./index.html")) || Response.error()));
+    return;
+  }
+  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+    if (response.ok && /\.(?:js|css|png|svg|webp|ico)$/.test(url.pathname)) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+    return response;
+  })));
 });

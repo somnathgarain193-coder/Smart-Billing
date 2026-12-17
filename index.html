@@ -1,1035 +1,2811 @@
-
 <!DOCTYPE html>
 <html lang="bn">
-<head> 
-<link rel="manifest" href="./manifest.json">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <meta name="theme-color" content="#173b67">
 <meta name="apple-mobile-web-app-capable" content="yes">
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Electronics Shop Management</title>
+<link rel="manifest" href="./manifest.json">
+
+<title>Universal Retail Shop Management</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:12px;font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
-header{background:#173b68;color:white;padding:18px;border-radius:12px;text-align:center;margin-bottom:14px}
-header h1{font-size:21px;margin:0 0 6px}
-nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
-button{border:0;border-radius:7px;padding:10px 13px;background:#2563eb;color:white;font-weight:bold;cursor:pointer}
-button:active{opacity:.8}
-.secondary{background:#475569}
-.success{background:#15803d}
-.danger{background:#dc2626}
-.card{background:white;padding:15px;border-radius:10px;margin-bottom:14px;box-shadow:0 2px 7px #0000000c}
-input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;margin:5px 0 12px;font-size:15px;background:white}
-label{font-size:14px;font-weight:bold}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hidden{display:none!important}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
-th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}
-th{background:#e2e8f0}
-.stat{background:#eff6ff;padding:13px;border-radius:8px;text-align:center}
-.stat strong{display:block;font-size:20px;margin-top:5px}
-.small{font-size:12px;color:#64748b}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.actions{display:flex;gap:6px;flex-wrap:wrap}
-.total-line{display:flex;justify-content:space-between;padding:5px 0;gap:10px}
-hr{border:0;border-top:1px solid #e2e8f0;margin:14px 0}
-#invoice{background:white;padding:15px;border:1px dashed #94a3b8}
-.invoice-head{text-align:center}
-footer{text-align:center;color:#64748b;font-size:12px;padding:15px}
-@media(max-width:450px){.grid{grid-template-columns:1fr}}
-@media print{
- body{background:white;padding:0}
- header,nav,.no-print,.page,footer{display:none!important}
- #invoiceCard{display:block!important;box-shadow:none;padding:0}
- #invoice{border:0;padding:0}
+
+*{
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
 }
+
+body{
+ font-family:Arial,sans-serif;
+ background:#f1f4f9;
+ color:#202938;
+ padding-bottom:30px;
+}
+
+button,input,select,textarea{
+ font-family:inherit;
+ font-size:14px;
+}
+
+button{
+ cursor:pointer;
+ border:none;
+}
+
+header{
+ background:#173b67;
+ color:white;
+ padding:16px;
+ position:sticky;
+ top:0;
+ z-index:100;
+ box-shadow:0 2px 8px #0002;
+}
+
+.header-content{
+ max-width:1200px;
+ margin:auto;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px;
+}
+
+header h2{
+ font-size:19px;
+}
+
+header p{
+ font-size:12px;
+ opacity:.8;
+ margin-top:4px;
+}
+
+.container{
+ max-width:1200px;
+ margin:auto;
+ padding:14px;
+}
+
+nav{
+ display:flex;
+ gap:8px;
+ overflow-x:auto;
+ padding:12px 0;
+}
+
+nav button{
+ flex-shrink:0;
+ background:white;
+ color:#173b67;
+ padding:10px 14px;
+ border-radius:8px;
+ font-weight:bold;
+}
+
+nav button.active{
+ background:#173b67;
+ color:white;
+}
+
+.page{
+ display:none;
+}
+
+.page.active{
+ display:block;
+}
+
+.card{
+ background:white;
+ padding:16px;
+ border-radius:12px;
+ margin-bottom:14px;
+ box-shadow:0 2px 8px #0000000c;
+}
+
+.card h3{
+ color:#173b67;
+ margin-bottom:14px;
+ font-size:17px;
+}
+
+.form-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+
+.form-group{
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+
+.form-group.full{
+ grid-column:1/-1;
+}
+
+label{
+ font-size:13px;
+ font-weight:bold;
+ color:#475569;
+}
+
+input,select,textarea{
+ width:100%;
+ padding:11px;
+ border:1px solid #cbd5e1;
+ border-radius:7px;
+ background:white;
+ outline:none;
+ min-width:0;
+}
+
+input:focus,select:focus,textarea:focus{
+ border-color:#2563eb;
+}
+
+textarea{
+ resize:vertical;
+ min-height:70px;
+}
+
+.btn{
+ padding:11px 15px;
+ border-radius:7px;
+ font-weight:bold;
+ color:white;
+ background:#173b67;
+}
+
+.btn-success{
+ background:#15803d;
+}
+
+.btn-danger{
+ background:#dc2626;
+}
+
+.btn-warning{
+ background:#d97706;
+}
+
+.btn-light{
+ background:#e2e8f0;
+ color:#173b67;
+}
+
+.button-row{
+ display:flex;
+ flex-wrap:wrap;
+ gap:8px;
+ margin-top:14px;
+}
+
+.table-wrap{
+ width:100%;
+ overflow-x:auto;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+ min-width:550px;
+}
+
+th,td{
+ border:1px solid #e2e8f0;
+ padding:10px;
+ text-align:left;
+ font-size:13px;
+}
+
+th{
+ background:#eaf0f8;
+ color:#173b67;
+}
+
+img.preview{
+ width:75px;
+ height:75px;
+ object-fit:cover;
+ border-radius:8px;
+ border:1px solid #ddd;
+}
+  /* DASHBOARD */
+
+.dashboard-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ margin-bottom:15px;
+}
+
+.stat-card{
+ background:white;
+ padding:15px;
+ border-radius:11px;
+ box-shadow:0 2px 8px #0000000c;
+ border-left:4px solid #2563eb;
+}
+
+.stat-card h4{
+ font-size:12px;
+ color:#64748b;
+ margin-bottom:9px;
+}
+
+.stat-card strong{
+ font-size:22px;
+ color:#173b67;
+ display:block;
+ overflow-wrap:anywhere;
+}
+
+.stat-card.green{
+ border-left-color:#16a34a;
+}
+
+.stat-card.orange{
+ border-left-color:#f59e0b;
+}
+
+.stat-card.red{
+ border-left-color:#dc2626;
+}
+
+.section-title{
+ font-size:18px;
+ color:#173b67;
+ margin:18px 0 12px;
+}
+
+.chart-container{
+ width:100%;
+ min-height:240px;
+ position:relative;
+ overflow:hidden;
+}
+
+#monthlyRevenueChart{
+ width:100%;
+ height:240px;
+ display:block;
+}
+
+#bestSellingProducts{
+ display:flex;
+ flex-direction:column;
+ gap:9px;
+}
+
+.best-item{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ padding:11px;
+ background:#f1f5f9;
+ border-radius:8px;
+ font-size:13px;
+}
+
+.best-item strong{
+ color:#173b67;
+}
+
+@media(max-width:600px){
+
+ .dashboard-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+ }
+
+ .stat-card{
+  padding:12px;
+ }
+
+ .stat-card strong{
+  font-size:19px;
+ }
+
+  }
+  /* PRODUCT IMAGE */
+
+.product-image{
+ width:45px;
+ height:45px;
+ object-fit:cover;
+ border-radius:6px;
+}
+
+/* BILLING */
+
+.billing-product-info{
+ background:#f1f5f9;
+ padding:12px;
+ border-radius:8px;
+ margin:10px 0;
+ font-size:13px;
+ line-height:1.7;
+}
+
+.cart-total{
+ background:#f8fafc;
+ padding:14px;
+ border-radius:9px;
+ margin-top:12px;
+}
+
+.total-row{
+ display:flex;
+ justify-content:space-between;
+ gap:10px;
+ padding:6px 0;
+ font-size:14px;
+}
+
+.grand-total{
+ border-top:1px solid #cbd5e1;
+ margin-top:8px;
+ padding-top:12px;
+ font-size:19px;
+ font-weight:bold;
+ color:#15803d;
+}
+
+/* INVOICE */
+
+#invoiceCard{
+ display:none;
+}
+
+#invoice{
+ background:white;
+ color:#111;
+ padding:15px;
+ border:1px solid #ddd;
+}
+
+.invoice-header{
+ text-align:center;
+ border-bottom:1px dashed #777;
+ padding-bottom:12px;
+ margin-bottom:12px;
+}
+
+.invoice-header h2{
+ font-size:21px;
+ margin-bottom:5px;
+}
+
+.invoice-header p{
+ font-size:12px;
+ line-height:1.6;
+}
+
+.invoice-details{
+ font-size:12px;
+ line-height:1.8;
+ margin-bottom:12px;
+}
+
+.invoice-table{
+ width:100%;
+ min-width:0;
+ border-collapse:collapse;
+}
+
+.invoice-table th,
+.invoice-table td{
+ border:1px solid #aaa;
+ padding:6px 4px;
+ font-size:11px;
+}
+
+.invoice-footer{
+ text-align:center;
+ margin-top:18px;
+ padding-top:10px;
+ border-top:1px dashed #777;
+ font-size:13px;
+}
+
+@media print{
+ body{
+  background:white;
+  padding:0;
+ }
+ header,nav,.container > *:not(#invoiceCard){
+  display:none!important;
+ }
+ #invoiceCard{
+  display:block!important;
+  box-shadow:none;
+  margin:0;
+  padding:0;
+ }
+ #invoice{
+  border:none;
+  padding:5px;
+ }
+  }
+  /* HISTORY AND REPORTS */
+
+.report-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+}
+
+.report-box{
+ background:#f1f5f9;
+ padding:13px;
+ border-radius:8px;
+}
+
+.report-box p{
+ font-size:12px;
+ color:#64748b;
+ margin-bottom:7px;
+}
+
+.report-box strong{
+ font-size:19px;
+ color:#173b67;
+}
+
+/* SETTINGS */
+
+.profile-section{
+ display:flex;
+ align-items:center;
+ gap:14px;
+ margin-bottom:18px;
+}
+
+#profileAvatar{
+ width:75px;
+ height:75px;
+ border-radius:50%;
+ object-fit:cover;
+ border:2px solid #173b67;
+ background:#e2e8f0;
+}
+
+.profile-info{
+ min-width:0;
+}
+
+.profile-info strong{
+ display:block;
+ color:#173b67;
+ margin-bottom:5px;
+}
+
+/* NOTIFICATIONS */
+
+#toastContainer{
+ position:fixed;
+ top:75px;
+ right:12px;
+ z-index:9999;
+ display:flex;
+ flex-direction:column;
+ gap:8px;
+ width:min(320px,calc(100% - 24px));
+}
+
+.toast{
+ background:#173b67;
+ color:white;
+ padding:13px;
+ border-radius:8px;
+ box-shadow:0 3px 12px #0003;
+ font-size:13px;
+ animation:toastIn .2s ease;
+}
+
+.toast.error{
+ background:#dc2626;
+}
+
+.toast.success{
+ background:#15803d;
+}
+
+@keyframes toastIn{
+ from{
+  opacity:0;
+  transform:translateY(-8px);
+ }
+ to{
+  opacity:1;
+  transform:translateY(0);
+ }
+}
+
+/* CONFIRM DIALOG */
+
+#confirmDialog{
+ display:none;
+ position:fixed;
+ inset:0;
+ background:#0008;
+ z-index:10000;
+ align-items:center;
+ justify-content:center;
+ padding:18px;
+}
+
+.confirm-box{
+ background:white;
+ width:100%;
+ max-width:350px;
+ padding:20px;
+ border-radius:12px;
+}
+
+.confirm-box h3{
+ color:#173b67;
+ margin-bottom:10px;
+}
+
+.confirm-box p{
+ font-size:14px;
+ line-height:1.6;
+}
+
+.confirm-actions{
+ display:flex;
+ justify-content:flex-end;
+ gap:9px;
+ margin-top:18px;
+}
+  /* RESPONSIVE DESIGN */
+
+@media(max-width:600px){
+
+ header h2{
+  font-size:16px;
+ }
+
+ .container{
+  padding:10px;
+ }
+
+ .card{
+  padding:12px;
+ }
+
+ .form-grid{
+  grid-template-columns:1fr;
+ }
+
+ .form-group.full{
+  grid-column:auto;
+ }
+
+ .button-row{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+
+ .button-row button{
+  width:100%;
+ }
+
+ .report-grid{
+  grid-template-columns:1fr 1fr;
+ }
+
+ .invoice-header h2{
+  font-size:18px;
+ }
+
+}
+
+@media(max-width:350px){
+
+ .dashboard-grid{
+  grid-template-columns:1fr;
+ }
+
+ .report-grid{
+  grid-template-columns:1fr;
+ }
+
+}
+
+/* GENERAL */
+
+.hidden{
+ display:none!important;
+}
+
+.text-center{
+ text-align:center;
+}
+
+.muted{
+ color:#64748b;
+ font-size:12px;
+}
+
+.mt-10{
+ margin-top:10px;
+}
+
+.mt-15{
+ margin-top:15px;
+}
+
 </style>
 </head>
 <body>
 
+<style>
+#loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f1f4f9}
+#loginScreen .login-card{width:100%;max-width:420px;background:#fff;padding:24px;border-radius:14px;box-shadow:0 8px 30px #00000012}
+#loginScreen h2{color:#173b67;margin-bottom:8px}
+#loginScreen p{color:#64748b;font-size:13px;line-height:1.6}
+#loginScreen .form-group{margin-top:14px}
+#loginMessage{margin-top:12px;min-height:18px;color:#dc2626;font-size:13px}
+.auth-switch{margin-top:14px;font-size:13px;color:#475569}.auth-switch button{background:none;color:#2563eb;text-decoration:underline;padding:0;font-weight:bold}
+#appShell[hidden],#loginScreen[hidden]{display:none!important}
+</style>
+
+<section id="loginScreen" aria-labelledby="loginTitle">
+ <form class="login-card" onsubmit="accountSubmit(event)">
+  <h2 id="loginTitle">Universal Retail Shop</h2>
+  <p id="authIntro">আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।</p>
+  <div class="form-group">
+   <label for="adminEmail">Email Address</label>
+   <input id="adminEmail" type="email" autocomplete="username" required placeholder="you@example.com">
+  </div>
+  <div class="form-group">
+   <label for="adminPassword">Password (কমপক্ষে ৬ অক্ষর)</label>
+   <input id="adminPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="আপনার পাসওয়ার্ড">
+  </div>
+  <div class="button-row">
+   <button id="loginButton" class="btn" type="submit">Login</button>
+  </div>
+  <div class="auth-switch"><span id="authSwitchText">নতুন Account নেই?</span> <button id="authSwitchButton" type="button" onclick="toggleAuthMode()">Sign Up</button></div>
+  <div id="loginMessage" role="status" aria-live="polite">Firebase configuration যাচাই হচ্ছে...</div>
+ </form>
+</section>
+
+<div id="appShell" hidden>
 <header>
-<h1 id="headerShopName">Electronics Shop</h1>
-<div id="headerShopInfo">Smart Shop Management Software</div>
+ <div class="header-content">
+  <div>
+   <h2 id="headerShopName">Universal Retail Shop</h2>
+   <p>Shop Management & Billing Software</p>
+  </div>
+  <div style="display:flex;gap:7px;align-items:center">
+   <button class="btn btn-light" onclick="showPage('dashboard')">Dashboard</button>
+   <button class="btn btn-danger" onclick="adminLogout()">Logout</button>
+  </div>
+ </div>
 </header>
 
-<nav class="no-print">
-<button onclick="showPage('dashboard')">Dashboard</button>
-<button onclick="showPage('products')">Products</button>
-<button onclick="showPage('stock')">Add Stock</button>
-<button onclick="showPage('billing')">Billing</button>
-<button onclick="showPage('history')">History</button>
-<button onclick="showPage('reports')">Reports</button>
-<button onclick="showPage('settings')">Settings</button>
-<button onclick="showPage('backup')">Backup</button>
+<div class="container">
+
+<nav>
+ <button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+ <button onclick="showPage('products',this)">Products</button>
+ <button onclick="showPage('stock',this)">Stock</button>
+ <button onclick="showPage('billing',this)">Billing</button>
+ <button onclick="showPage('history',this)">History</button>
+ <button onclick="showPage('reports',this)">Reports</button>
+ <button onclick="showPage('settings',this)">Settings</button>
 </nav>
 
-<section id="dashboard" class="page">
-<div class="card">
-<h2>Dashboard</h2>
-<div class="grid">
-<div class="stat">Total Products<strong id="dashProducts">0</strong></div>
-<div class="stat">Total Stock<strong id="dashStock">0</strong></div>
-<div class="stat">Today's Sales<strong id="dashSales">₹0</strong></div>
-<div class="stat">Today's Bills<strong id="dashBills">0</strong></div>
-</div>
-</div>
-<div class="card">
-<button onclick="showPage('products')">Add Product</button>
-<button onclick="showPage('billing')">New Bill</button>
-</div>
-<div class="card">
-<strong>Storage Status</strong>
-<p id="storageStatus" class="small">Checking local database...</p>
-</div>
+<!-- DASHBOARD -->
+
+<section id="dashboard" class="page active">
+
+ <h3 class="section-title">Shop Dashboard</h3>
+
+ <div class="dashboard-grid">
+
+  <div class="stat-card">
+   <h4>Total Products</h4>
+   <strong id="dashProducts">0</strong>
+  </div>
+
+  <div class="stat-card green">
+   <h4>Available Stock</h4>
+   <strong id="dashStock">0</strong>
+  </div>
+
+  <div class="stat-card orange">
+   <h4>Today's Sales</h4>
+   <strong id="dashSales">₹0</strong>
+  </div>
+
+  <div class="stat-card red">
+   <h4>Total Bills</h4>
+   <strong id="dashBills">0</strong>
+  </div>
+
+ </div>
+
+ <div class="card">
+  <h3>Monthly Revenue (12 Months)</h3>
+  <div class="chart-container">
+   <canvas id="monthlyRevenueChart"></canvas>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>Best Selling Products</h3>
+  <div id="bestSellingProducts">
+   <p class="muted">No sales data available.</p>
+  </div>
+ </div>
+
+ <div class="card">
+  <h3>Storage Status</h3>
+  <p id="storageStatus" class="muted">
+   Checking storage...
+  </p>
+ </div>
+
+</section>
+<!-- PRODUCTS PAGE -->
+
+<section id="products" class="page">
+
+ <div class="card">
+
+  <h3>Add New Product</h3>
+
+  <div class="form-grid">
+
+   <div class="form-group">
+    <label>Business Category</label>
+    <select id="businessCategory">
+     <option>Electronics</option>
+     <option>Grocery</option>
+     <option>Clothing</option>
+     <option>Footwear</option>
+     <option>Medicine</option>
+     <option>Stationery</option>
+     <option>Furniture</option>
+     <option>Cosmetics</option>
+     <option>Hardware</option>
+     <option>Mobile & Accessories</option>
+     <option>Gift Shop</option>
+     <option>Sports Shop</option>
+     <option>Electrical Shop</option>
+     <option>Bakery & Food Shop</option>
+     <option>Jewellery</option>
+     <option>Other</option>
+    </select>
+   </div>
+
+   <div class="form-group">
+    <label>Product Image</label>
+    <input type="file" id="pImage" accept="image/*">
+    <img id="productPreview" class="preview hidden">
+   </div>
+
+   <div class="form-group">
+    <label>Product Name *</label>
+    <input id="pName" placeholder="Enter product name">
+   </div>
+
+   <div class="form-group">
+    <label>Brand</label>
+    <input id="pBrand" placeholder="Brand name">
+   </div>
+
+   <div class="form-group">
+    <label>Model</label>
+    <input id="pModel" placeholder="Model">
+   </div>
+
+   <div class="form-group">
+    <label>Tracking Type</label>
+    <select id="pTracking">
+     <option value="quantity">Quantity Based</option>
+     <option value="individual">Individual Product</option>
+    </select>
+   </div>
+
+   <div class="form-group">
+    <label>Size</label>
+    <input id="pSize" placeholder="Size">
+   </div>
+
+   <div class="form-group">
+    <label>Colour</label>
+    <input id="pColour" placeholder="Colour">
+   </div>
+
+   <div class="form-group">
+    <label>Weight / Volume</label>
+    <input id="pWeight" placeholder="e.g. 500">
+   </div>
+
+   <div class="form-group">
+    <label>Unit</label>
+    <input id="pUnit" placeholder="kg, g, litre, piece">
+   </div>
+
+   <div class="form-group">
+    <label>Barcode / Product ID</label>
+    <input id="pBarcode" placeholder="Barcode">
+     <button class="btn" type="button"
+ onclick="openBarcodeScanner('product')">
+ 📷 Scan Product Barcode
+     </button>
+   </div>
+
+   <div class="form-group">
+    <label>Company Serial Number</label>
+    <input id="pSerial" placeholder="Serial number">
+   </div>
+
+   <div class="form-group">
+    <label>Purchase Price (₹) *</label>
+    <input type="number" id="pPurchase" min="0" step="0.01">
+   </div>
+
+   <div class="form-group">
+    <label>Selling Price (₹) *</label>
+    <input type="number" id="pSelling" min="0" step="0.01">
+   </div>
+
+   <div class="form-group">
+    <label>Opening Stock *</label>
+    <input type="number" id="pQty" min="0" step="1">
+   </div>
+
+   <div class="form-group">
+    <label>Warranty</label>
+    <input id="pWarranty" placeholder="e.g. 1 Year">
+   </div>
+
+   <div class="form-group">
+    <label>Expiry Date</label>
+    <input type="date" id="pExpiry">
+   </div>
+
+  </div>
+
+  <div class="button-row">
+   <button class="btn btn-success" onclick="addProduct()">
+    Save Product
+   </button>
+   <button class="btn btn-light" onclick="clearProductForm()">
+    Clear Form
+   </button>
+  </div>
+
+ </div>
+
+ <div class="card">
+  <h3>Product List</h3>
+
+  <input
+   id="productSearch"
+   placeholder="Search product..."
+   oninput="renderProducts()"
+  >
+
+  <div class="table-wrap mt-15">
+   <table>
+    <thead>
+     <tr>
+      <th>ID</th>
+      <th>Product</th>
+      <th>Category</th>
+      <th>Price</th>
+      <th>Stock</th>
+      <th>Action</th>
+     </tr>
+    </thead>
+    <tbody id="productTable"></tbody>
+   </table>
+  </div>
+
+ </div>
+
+</section>
+<!-- STOCK PAGE -->
+
+<section id="stock" class="page">
+
+ <div class="card">
+
+  <h3>Add Stock</h3>
+
+  <div class="form-grid">
+
+   <div class="form-group full">
+    <label>Select Product</label>
+    <select id="stockProduct">
+     <option value="">Select Product</option>
+    </select>
+   </div>
+    <div class="form-group">
+ <button class="btn" type="button"
+  onclick="openBarcodeScanner('stock')">
+  📷 Scan for Stock
+ </button>
+    </div>
+
+   <div class="form-group">
+    <label>Quantity to Add</label>
+    <input type="number" id="stockQty" min="1" step="1">
+   </div>
+
+  </div>
+
+  <div class="button-row">
+   <button class="btn btn-success" onclick="addStock()">
+    Add Stock
+   </button>
+  </div>
+
+ </div>
+
 </section>
 
-<section id="products" class="page hidden">
+<!-- BILLING PAGE -->
+
+<section id="billing" class="page">
+
+ <div class="card">
+
+  <h3>Customer Details</h3>
+
+  <div class="form-grid">
+
+   <div class="form-group">
+    <label>Customer Name</label>
+    <input id="customerName" placeholder="Customer name">
+   </div>
+
+   <div class="form-group">
+    <label>Mobile Number</label>
+    <input id="customerMobile" placeholder="Mobile number">
+   </div>
+
+  </div>
+
+ </div>
+
+ <div class="card">
+
+  <h3>Add Product to Bill</h3>
+
+  <div class="form-grid">
+
+   <div class="form-group full">
+    <label>Select Product</label>
+    <select id="billProduct" onchange="updateBillProductInfo()">
+     <option value="">Select Product</option>
+    </select>
+   </div>
+
+   <div class="form-group full">
+    <label>Product Information</label>
+    <div id="billProductInfo" class="billing-product-info">
+     Select a product to see details.
+    </div>
+   </div>
+
+   <div class="form-group full">
+    <label>Barcode / Product ID</label>
+    <div style="display:flex;gap:8px">
+     <input id="billBarcode" placeholder="Enter or scan barcode">
+     <button class="btn" onclick="findBillingBarcode()">Find</button>
+      <button class="btn" type="button"
+ onclick="openBarcodeScanner('billing')">
+ 📷 Scan
+      </button>
+    </div>
+   </div>
+
+   <div class="form-group">
+    <label>Quantity</label>
+    <input type="number" id="billQty" min="1" value="1">
+   </div>
+
+   <div class="form-group">
+    <label>Item Discount Type</label>
+    <select id="itemDiscountType">
+     <option value="amount">Amount (₹)</option>
+     <option value="percent">Percentage (%)</option>
+    </select>
+   </div>
+
+   <div class="form-group">
+    <label>Item Discount</label>
+    <input type="number" id="billDiscount" min="0" value="0">
+   </div>
+  </div>
+
+  <div class="button-row">
+   <button class="btn btn-success" onclick="addToCart()">
+    Add to Bill
+   </button>
+  </div>
+
+ </div>
+ <!-- BILLING CART -->
+
 <div class="card">
-<h2>Add New Product</h2>
 
-<label>Product Name</label>
-<input id="pName" placeholder="Samsung Smart TV">
+ <h3>Shopping Cart</h3>
 
-<div class="grid">
-<div><label>Brand</label><input id="pBrand" placeholder="Samsung"></div>
-<div><label>Model</label><input id="pModel" placeholder="Model Number"></div>
+ <div class="table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Product</th>
+     <th>Qty</th>
+     <th>Rate</th>
+     <th>Discount</th>
+     <th>Total</th>
+     <th>Action</th>
+    </tr>
+   </thead>
+   <tbody id="cartTable"></tbody>
+  </table>
+ </div>
+
+ <div class="cart-total">
+
+  <div class="form-grid">
+
+   <div class="form-group">
+    <label>Bill Discount Type</label>
+    <select id="billDiscountType">
+     <option value="amount">Amount (₹)</option>
+     <option value="percent">Percentage (%)</option>
+    </select>
+   </div>
+
+   <div class="form-group">
+    <label>Bill Discount</label>
+    <input type="number" id="billLevelDiscount" min="0" value="0">
+   </div>
+
+   <div class="form-group">
+    <label>GST Rate (%)</label>
+    <input type="number" id="gstRate" min="0" max="100" value="0">
+   </div>
+
+  </div>
+
+  <div class="total-row">
+   <span>Gross Subtotal</span>
+   <strong id="grossSubtotal">₹0</strong>
+  </div>
+
+  <div class="total-row">
+   <span>Item Discount</span>
+   <strong id="itemDiscountTotal">₹0</strong>
+  </div>
+
+  <div class="total-row">
+   <span>Bill Discount</span>
+   <strong id="billDiscountTotal">₹0</strong>
+  </div>
+
+  <div class="total-row">
+   <span>Subtotal</span>
+   <strong id="subtotal">₹0</strong>
+  </div>
+
+  <div class="total-row">
+   <span>GST Amount</span>
+   <strong id="gstAmount">₹0</strong>
+  </div>
+
+  <div class="total-row grand-total">
+   <span>Grand Total</span>
+   <strong id="grandTotal">₹0</strong>
+  </div>
+
+ </div>
+
+ <div class="button-row">
+
+  <button class="btn btn-success" onclick="generateBill()">
+   Generate Bill
+  </button>
+
+  <button class="btn btn-light" onclick="clearCart()">
+   Clear Cart
+  </button>
+
+ </div>
+
 </div>
 
-<label>Tracking Type</label>
-<select id="pTracking">
-<option value="quantity">Quantity Tracking</option>
-<option value="individual">Individual Unit Tracking</option>
-</select>
+</section>
+<!-- INVOICE -->
 
-<label>Company Serial Number (Optional)</label>
-<input id="pSerial" placeholder="Company Serial Number">
+<section id="invoiceCard" class="card">
 
-<label>Barcode / Product Code</label>
-<input id="pBarcode" placeholder="Barcode Number">
+ <div id="invoice">
 
-<div class="grid">
-<div>
-<label>Purchase Price (₹)</label>
-<input id="pPurchase" type="number" min="0">
-</div>
-<div>
-<label>Selling Price (₹)</label>
-<input id="pSelling" type="number" min="0">
-</div>
-<div>
-<label>Opening Stock</label>
-<input id="pQty" type="number" min="1" value="1">
-</div>
-<div>
-<label>Warranty (Months)</label>
-<input id="pWarranty" type="number" min="0" max="600" value="0" placeholder="যেমন 18">
-</div>
-</div>
+  <div class="invoice-header">
+   <h2 id="invoiceShopName">Universal Retail Shop</h2>
+   <p id="invoiceShopInfo"></p>
+  </div>
 
-<p class="small">উদাহরণ: 0 = No Warranty, 6 = 6 Months, 12 = 1 Year, 18 = 18 Months, 24 = 2 Years।</p>
+  <div id="invoiceDetails" class="invoice-details"></div>
 
-<button class="success" onclick="addProduct()">Save Product</button>
-<button class="secondary" onclick="clearProductForm()">Clear</button>
-</div>
+  <div class="table-wrap">
+   <table class="invoice-table">
+    <thead>
+     <tr>
+      <th>Product</th>
+      <th>Qty</th>
+      <th>Rate</th>
+      <th>Discount</th>
+      <th>Total</th>
+     </tr>
+    </thead>
 
-<div class="card">
-<h3>Product Database</h3>
-<input id="productSearch" placeholder="Search Product / ID / Serial / Barcode..." oninput="renderProducts()">
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Product ID</th><th>Product</th><th>Barcode</th><th>Price</th><th>Stock</th><th>Warranty</th><th>Type</th><th>Action</th></tr>
-</thead>
-<tbody id="productTable"></tbody>
-</table>
-</div>
-</div>
+    <tbody id="invoiceItems"></tbody>
+   </table>
+  </div>
+
+  <div id="invoiceTotals"></div>
+
+  <div class="invoice-footer">
+   <strong>Thanks for Visiting!</strong>
+   <p>Visit Again</p>
+  </div>
+
+ </div>
+
+ <div class="button-row">
+
+  <button class="btn btn-success" onclick="window.print()">
+   Print Invoice
+  </button>
+
+  <button class="btn btn-light" onclick="showPage('billing')">
+   New Bill
+  </button>
+
+ </div>
+
 </section>
 
-<section id="stock" class="page hidden">
-<div class="card">
-<h2>Add Stock</h2>
-<label>Select Product</label>
-<select id="stockProduct"></select>
-<label>Additional Quantity</label>
-<input id="stockQty" type="number" min="1" value="1">
-<button onclick="addStock()">Update Stock</button>
-</div>
+<!-- HISTORY PAGE -->
+
+<section id="history" class="page">
+
+ <div class="card">
+
+  <h3>Sales History</h3>
+
+  <input
+   id="historySearch"
+   placeholder="Search invoice or customer..."
+   oninput="renderHistory()"
+  >
+
+  <div class="table-wrap mt-15">
+
+   <table>
+    <thead>
+     <tr>
+      <th>Invoice ID</th>
+      <th>Date</th>
+      <th>Customer</th>
+      <th>Mobile</th>
+      <th>Total</th>
+      <th>Action</th>
+     </tr>
+    </thead>
+
+    <tbody id="historyTable"></tbody>
+
+   </table>
+
+  </div>
+
+ </div>
+
+</section>
+<!-- REPORTS PAGE -->
+
+<section id="reports" class="page">
+
+ <div class="card">
+
+  <h3>Business Reports</h3>
+
+  <div class="report-grid">
+
+   <div class="report-box">
+    <p>Today's Revenue</p>
+    <strong id="todayRevenue">₹0</strong>
+   </div>
+
+   <div class="report-box">
+    <p>Today's Bills</p>
+    <strong id="todayBills">0</strong>
+   </div>
+
+   <div class="report-box">
+    <p>Total Revenue</p>
+    <strong id="totalRevenue">₹0</strong>
+   </div>
+
+   <div class="report-box">
+    <p>Total Bills</p>
+    <strong id="totalBills">0</strong>
+   </div>
+
+  </div>
+
+ </div>
+
+ <div class="card">
+
+  <h3>Stock Report</h3>
+
+  <div class="table-wrap">
+
+   <table>
+    <thead>
+     <tr>
+      <th>Product</th>
+      <th>Category</th>
+      <th>Stock</th>
+      <th>Purchase Price</th>
+      <th>Selling Price</th>
+     </tr>
+    </thead>
+
+    <tbody id="stockReport"></tbody>
+
+   </table>
+
+  </div>
+
+ </div>
+
 </section>
 
-<section id="billing" class="page hidden">
+<!-- SETTINGS PAGE -->
+
+<section id="settings" class="page">
+
+ <div class="card">
+
+  <h3>Profile Settings</h3>
+
+  <div class="profile-section">
+
+   <img
+    id="profileAvatar"
+    src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100%25' height='100%25' fill='%23e2e8f0'/%3E%3C/svg%3E"
+    alt="Profile"
+   >
+
+   <div class="profile-info">
+    <strong id="profileDisplayName">Shop Owner</strong>
+    <p class="muted">Shop Owner Profile</p>
+   </div>
+
+  </div>
+
+  <div class="form-grid">
+
+   <div class="form-group">
+    <label>Owner Name</label>
+    <input id="profileName" placeholder="Enter owner name">
+   </div>
+
+   <div class="form-group">
+    <label>Profile Image</label>
+    <input type="file" id="profileImageFile" accept="image/*">
+   </div>
+
+  </div>
+
+  <div class="button-row">
+   <button class="btn btn-success" onclick="saveProfile()">
+    Save Profile
+   </button>
+  </div>
+
+ </div>
+ <!-- SHOP SETTINGS -->
+
 <div class="card">
-<h2>New Bill</h2>
 
-<label>Customer Name</label>
-<input id="customerName" placeholder="Customer Name">
+ <h3>Shop Information</h3>
 
-<label>Customer Mobile</label>
-<input id="customerMobile" type="tel" placeholder="Mobile Number">
+ <div class="form-grid">
 
-<hr>
-<h3>Add Product</h3>
+  <div class="form-group">
+   <label>Business Category</label>
+   <select id="settingsBusinessCategory">
+    <option>Electronics</option>
+    <option>Grocery</option>
+    <option>Clothing</option>
+    <option>Footwear</option>
+    <option>Medicine</option>
+    <option>Stationery</option>
+    <option>Furniture</option>
+    <option>Cosmetics</option>
+    <option>Hardware</option>
+    <option>Mobile & Accessories</option>
+    <option>Gift Shop</option>
+    <option>Sports Shop</option>
+    <option>Electrical Shop</option>
+    <option>Bakery & Food Shop</option>
+    <option>Jewellery</option>
+    <option>Other</option>
+   </select>
+  </div>
 
-<label>Select Product</label>
-<select id="billProduct" onchange="updateBillProductInfo()"></select>
-<div id="billProductInfo" class="small"></div>
+  <div class="form-group">
+   <label>Shop Name</label>
+   <input id="shopName" placeholder="Shop name">
+  </div>
 
-<label>Barcode / Product Code</label>
-<div class="row">
-<div style="flex:1;min-width:150px"><input id="billBarcode" placeholder="Enter barcode"></div>
-<button onclick="findBillingBarcode()">Find Barcode</button>
+  <div class="form-group full">
+   <label>Shop Address</label>
+   <textarea id="shopAddress" placeholder="Shop address"></textarea>
+  </div>
+
+  <div class="form-group">
+   <label>Shop Mobile Number</label>
+   <input id="shopPhone" placeholder="Mobile number">
+  </div>
+
+  <div class="form-group">
+   <label>GST Number</label>
+   <input id="shopGST" placeholder="GST number">
+  </div>
+
+ </div>
+
+ <div class="button-row">
+  <button class="btn btn-success" onclick="saveSettings()">
+   Save Shop Settings
+  </button>
+ </div>
+
 </div>
 
-<div class="grid">
-<div>
-<label>Quantity</label>
-<input id="billQty" type="number" min="1" value="1">
-</div>
-<div>
-<label>Product Discount Type</label>
-<select id="itemDiscountType">
-<option value="amount">Amount (₹)</option>
-<option value="percentage">Percentage (%)</option>
-</select>
-</div>
-</div>
-
-<label>Product Discount Value</label>
-<input id="billDiscount" type="number" min="0" value="0" placeholder="Discount লিখুন">
-
-<button onclick="addToCart()">Add to Bill</button>
-</div>
+<!-- BACKUP AND RESTORE -->
 
 <div class="card">
-<h3>Current Bill</h3>
 
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Product</th><th>Qty</th><th>Price</th><th>Discount</th><th>Total</th><th></th></tr>
-</thead>
-<tbody id="cartTable"></tbody>
-</table>
-</div>
+ <h3>Backup & Restore</h3>
 
-<hr>
-<h3>Bill Discount</h3>
+ <p class="muted">
+  Download your shop data as a backup file.
+ </p>
 
-<div class="grid">
-<div>
-<label>Bill Discount Type</label>
-<select id="billDiscountType" onchange="renderCart()">
-<option value="amount">Amount (₹)</option>
-<option value="percentage">Percentage (%)</option>
-</select>
-</div>
-<div>
-<label>Bill Discount Value</label>
-<input id="billLevelDiscount" type="number" min="0" value="0" oninput="renderCart()">
-</div>
-</div>
+ <div class="button-row">
 
-<label>GST Rate</label>
-<select id="gstRate" onchange="renderCart()">
-<option value="0">0%</option>
-<option value="5">5%</option>
-<option value="12">12%</option>
-<option value="18">18%</option>
-<option value="28">28%</option>
-</select>
+  <button class="btn btn-success" onclick="downloadBackup()">
+   Download Backup
+  </button>
 
-<div class="total-line">
-<span>Product Total (Before Discount)</span>
-<strong id="grossSubtotal">₹0</strong>
-</div>
-<div class="total-line">
-<span>Product Discount</span>
-<strong id="itemDiscountTotal">₹0</strong>
-</div>
-<div class="total-line">
-<span>Bill Discount</span>
-<strong id="billDiscountTotal">₹0</strong>
-</div>
-<div class="total-line">
-<span>Taxable Subtotal</span>
-<strong id="subtotal">₹0</strong>
-</div>
-<div class="total-line">
-<span>GST</span>
-<strong id="gstAmount">₹0</strong>
-</div>
-<div class="total-line">
-<strong>Grand Total</strong>
-<strong id="grandTotal">₹0</strong>
+ </div>
+
+ <div class="form-group mt-15">
+  <label>Restore Backup File</label>
+  <input type="file" id="backupFile" accept=".json,application/json">
+ </div>
+
+ <div class="button-row">
+  <button class="btn btn-warning" onclick="restoreBackup()">
+   Restore Backup
+  </button>
+ </div>
+
 </div>
 
-<button class="success" onclick="generateBill()">Generate Invoice</button>
-<button class="danger" onclick="clearCart()">Clear Bill</button>
-</div>
 </section>
 
-<section id="invoiceCard" class="card hidden">
-<div id="invoice">
-<div class="invoice-head">
-<h2 id="invoiceShopName">Electronics Shop</h2>
-<div id="invoiceShopInfo"></div>
-<h3>INVOICE / BILL</h3>
 </div>
-<hr>
-<div id="invoiceDetails"></div>
+<!-- NOTIFICATION CONTAINER -->
 
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Product</th><th>Qty</th><th>Rate</th><th>Discount</th><th>Amount</th></tr>
-</thead>
-<tbody id="invoiceItems"></tbody>
-</table>
-</div>
+<div id="toastContainer"></div>
 
-<div id="invoiceTotals"></div>
-<hr>
-<p style="text-align:center">Thank you for shopping with us!</p>
-</div>
+<!-- CONFIRMATION DIALOG -->
 
-<div class="actions no-print">
-<button onclick="window.print()">Print Invoice</button>
-<button onclick="showPage('billing')">New Bill</button>
-</div>
-</section>
+<div id="confirmDialog">
 
-<section id="history" class="page hidden">
-<div class="card">
-<h2>Invoice History</h2>
-<input id="historySearch" placeholder="Search Invoice / Customer / Mobile..." oninput="renderHistory()">
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Total</th><th>Action</th></tr>
-</thead>
-<tbody id="historyTable"></tbody>
-</table>
-</div>
-</div>
-</section>
+ <div class="confirm-box">
 
-<section id="reports" class="page hidden">
-<div class="card">
-<h2>Sales Report</h2>
-<div class="grid">
-<div class="stat">Today's Revenue<strong id="todayRevenue">₹0</strong></div>
-<div class="stat">Today's Bills<strong id="todayBills">0</strong></div>
-<div class="stat">Total Revenue<strong id="totalRevenue">₹0</strong></div>
-<div class="stat">Total Bills<strong id="totalBills">0</strong></div>
-</div>
+  <h3 id="confirmTitle">Confirmation</h3>
 
-<h3>Stock Report</h3>
-<div class="table-wrap">
-<table>
-<thead>
-<tr><th>Product</th><th>Stock</th><th>Purchase</th><th>Selling</th></tr>
-</thead>
-<tbody id="stockReport"></tbody>
-</table>
-</div>
-</div>
-</section>
+  <p id="confirmMessage">
+   Are you sure?
+  </p>
 
-<section id="settings" class="page hidden">
-<div class="card">
-<h2>Shop Settings</h2>
-<label>Shop Name</label><input id="shopName">
-<label>Address</label><textarea id="shopAddress"></textarea>
-<label>Phone</label><input id="shopPhone">
-<label>GSTIN</label><input id="shopGST">
-<button onclick="saveSettings()">Save Details</button>
+  <div class="confirm-actions">
+
+   <button
+    class="btn btn-light"
+    onclick="resolveConfirm(false)">
+    Cancel
+   </button>
+
+   <button
+    class="btn btn-danger"
+    onclick="resolveConfirm(true)">
+    Confirm
+   </button>
+
+  </div>
+
+ </div>
+
 </div>
-</section>
+  
+<!-- BARCODE SCANNER -->
+<div id="barcodeScannerBox"
+ style="display:none;position:fixed;inset:0;
+ background:#000d;z-index:9999;
+ align-items:center;justify-content:center;padding:15px;">
 
-<section id="backup" class="page hidden">
-<div class="card">
-<h2>Backup & Restore</h2>
-<p>নিয়মিত Backup রাখবে। Browser Data Clear হলে তথ্য হারিয়ে যেতে পারে।</p>
-<button onclick="downloadBackup()">Download Backup</button>
-<hr>
-<label>Restore Backup File</label>
-<input type="file" id="backupFile" accept=".json,application/json">
-<button class="danger" onclick="restoreBackup()">Restore Data</button>
+ <div style="background:white;padding:16px;
+ border-radius:12px;width:100%;max-width:450px;">
+
+  <h3>Barcode Scanner</h3>
+
+  <video id="barcodeVideo"
+   autoplay playsinline
+   style="width:100%;background:#111;
+   border-radius:10px;margin-top:12px;">
+  </video>
+
+  <p id="barcodeScannerStatus"
+   style="margin:12px 0;color:#173b67;">
+   Starting camera...
+  </p>
+
+  <button class="btn btn-danger"
+   type="button" onclick="closeBarcodeScanner()">
+   Close Scanner
+  </button>
+
+ </div>
 </div>
-</section>
-
-<footer>Electronics Shop Management Software</footer>
-
+</div><!-- /appShell: all private application UI -->
 <script>
-"use strict";
 
-/* LOCAL DATABASE */
-const DB_NAME="ElectronicsShopDB";
-const DB_VERSION=1;
-let db;
+/* FIREBASE DATABASE ADAPTERS */
+
 let products=[];
 let salesHistory=[];
-let shopDetails={name:"Electronics Shop",address:"",phone:"",gst:""};
+let shopDetails={};
+let userProfile={};
 let cart=[];
 let currentInvoice=null;
+let confirmCallback=null;
 
 function openDatabase(){
- return new Promise((resolve,reject)=>{
-  const request=indexedDB.open(DB_NAME,DB_VERSION);
-  request.onupgradeneeded=()=>{
-   const database=request.result;
-   if(!database.objectStoreNames.contains("data")){
-    database.createObjectStore("data",{keyPath:"key"});
-   }
-  };
-  request.onsuccess=()=>{db=request.result;resolve(db)};
-  request.onerror=()=>reject(request.error);
+ return Promise.resolve(window.firebaseReady).then(()=>{
+  if(!window.isUserAuthenticated) throw new Error("Login required.");
+  return true;
  });
+}
+
+function saveData(key,value){
+ if(!window.isUserAuthenticated || typeof window.firebaseSaveData!=="function"){
+  return Promise.reject(new Error("Login required."));
+ }
+ return window.firebaseSaveData(key,value);
 }
 
 function dbGet(key){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction("data","readonly");
-  const req=tx.objectStore("data").get(key);
-  req.onsuccess=()=>resolve(req.result?req.result.value:null);
-  req.onerror=()=>reject(req.error);
- });
+ if(!window.isUserAuthenticated || typeof window.firebaseGetData!=="function"){
+  return Promise.reject(new Error("Login required."));
+ }
+ return window.firebaseGetData(key);
 }
 
-function dbSet(key,value){
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction("data","readwrite");
-  tx.objectStore("data").put({key,value});
-  tx.oncomplete=()=>resolve();
-  tx.onerror=()=>reject(tx.error);
- });
-}
-
-async function saveData(){
- await dbSet("products",products);
- await dbSet("salesHistory",salesHistory);
- await dbSet("shopDetails",shopDetails);
-}
+/* LOAD ALL DATA */
 
 async function loadAllData(){
+
  products=await dbGet("products")||[];
+
  salesHistory=await dbGet("salesHistory")||[];
- shopDetails=await dbGet("shopDetails")||shopDetails;
+
+ shopDetails=await dbGet("shopDetails")||{};
+
+ userProfile=await dbGet("userProfile")||{};
+
 }
 
-/* HELPERS */
-function money(n){
- return "₹"+Number(n||0).toFixed(2);
+/* BASIC HELPERS */
+
+function money(value){
+
+ return "₹"+Number(value||0).toFixed(2);
+
 }
 
-function escapeHTML(v){
- return String(v??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+function escapeHTML(value){
+
+ return String(value??"").replace(/[&<>"']/g,char=>({
+
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+
+ }[char]));
+
 }
 
 function today(){
- return new Date().toISOString().slice(0,10);
+
+ const d=new Date();
+
+ return d.getFullYear()+"-"+
+  String(d.getMonth()+1).padStart(2,"0")+"-"+
+  String(d.getDate()).padStart(2,"0");
+
 }
 
 function makeID(prefix){
+
+ const existing=products
+  .map(p=>p.id||"")
+  .filter(id=>id.startsWith(prefix));
+
  let max=0;
- products.forEach(p=>{
-  const m=String(p.id||"").match(new RegExp("^"+prefix+"-(\\d+)$"));
-  if(m)max=Math.max(max,Number(m[1]));
+
+ existing.forEach(id=>{
+
+  const n=parseInt(id.replace(prefix,""),10);
+
+  if(!isNaN(n)) max=Math.max(max,n);
+
  });
- return prefix+"-"+String(max+1).padStart(4,"0");
+
+ return prefix+String(max+1).padStart(5,"0");
+
 }
 
-function getPrefix(name){
- const t=name.toLowerCase();
- if(t.includes("tv"))return "TV";
- if(t.includes("mobile")||t.includes("phone"))return "MOB";
- if(t.includes("laptop"))return "LAP";
- if(t.includes("monitor"))return "MON";
- if(t.includes("keyboard"))return "KEY";
- if(t.includes("mouse"))return "MOU";
- if(t.includes("charger"))return "CHR";
- if(t.includes("speaker"))return "SPK";
- return "PRD";
+function getPrefix(category){
+
+ const map={
+
+  "Electronics":"ELE",
+  "Grocery":"GRO",
+  "Clothing":"CLO",
+  "Footwear":"FOT",
+  "Medicine":"MED",
+  "Stationery":"STA",
+  "Furniture":"FUR",
+  "Cosmetics":"COS",
+  "Hardware":"HAR",
+  "Mobile & Accessories":"MOB",
+  "Gift Shop":"GIF",
+  "Sports Shop":"SPO",
+  "Electrical Shop":"ELC",
+  "Bakery & Food Shop":"BAK",
+  "Jewellery":"JEW"
+
+ };
+
+ return map[category]||"PRD";
+
 }
 
-function warrantyText(months){
- months=Number(months||0);
- if(months===0)return "No Warranty";
- if(months%12===0)return (months/12)+" Year"+(months/12>1?"s":"");
- return months+" Months";
+function warrantyText(value){
+
+ return value?String(value):"No Warranty";
+
+}
+/* NOTIFICATION */
+
+function notify(message,type="success"){
+
+ const container=document.getElementById("toastContainer");
+
+ const toast=document.createElement("div");
+
+ toast.className="toast "+type;
+ toast.textContent=message;
+
+ container.appendChild(toast);
+
+ setTimeout(()=>{
+  toast.remove();
+ },3000);
+
 }
 
-/* NAVIGATION */
-function showPage(id){
- document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
- document.getElementById("invoiceCard").classList.add("hidden");
- document.getElementById(id).classList.remove("hidden");
+/* CONFIRMATION DIALOG */
 
- if(id==="products")renderProducts();
- if(id==="stock"||id==="billing")updateProductOptions();
- if(id==="history")renderHistory();
- if(id==="reports")showReports();
- if(id==="dashboard")showDashboard();
- if(id==="settings")loadSettingsForm();
-}
+function askConfirm(message,title="Confirmation"){
 
-/* PRODUCT */
-function clearProductForm(){
- ["pName","pBrand","pModel","pSerial","pBarcode","pPurchase","pSelling"].forEach(id=>{
-  document.getElementById(id).value="";
+ return new Promise(resolve=>{
+
+  confirmCallback=resolve;
+
+  document.getElementById("confirmTitle").textContent=title;
+
+  document.getElementById("confirmMessage").textContent=message;
+
+  document.getElementById("confirmDialog").style.display="flex";
+
  });
- document.getElementById("pQty").value=1;
- document.getElementById("pWarranty").value=0;
- document.getElementById("pTracking").value="quantity";
+
 }
 
-async function addProduct(){
- const name=document.getElementById("pName").value.trim();
- const brand=document.getElementById("pBrand").value.trim();
- const model=document.getElementById("pModel").value.trim();
- const serial=document.getElementById("pSerial").value.trim();
- const barcode=document.getElementById("pBarcode").value.trim();
- const purchase=Number(document.getElementById("pPurchase").value);
- const selling=Number(document.getElementById("pSelling").value);
- const qty=Number(document.getElementById("pQty").value);
- const warranty=Number(document.getElementById("pWarranty").value);
- const tracking=document.getElementById("pTracking").value;
+function resolveConfirm(answer){
 
- if(!name){alert("Product Name লিখুন");return}
- if(!Number.isFinite(purchase)||purchase<0||!Number.isFinite(selling)||selling<=0){
-  alert("সঠিক Purchase Price ও Selling Price লিখুন");return;
+ document.getElementById("confirmDialog").style.display="none";
+
+ if(confirmCallback){
+  confirmCallback(answer);
+  confirmCallback=null;
  }
- if(!Number.isInteger(qty)||qty<1){
-  alert("সঠিক Stock Quantity লিখুন");return;
+
+}
+
+/* IMAGE READER */
+
+function readImageFile(file,maxSize=1024*1024){
+
+ return new Promise((resolve,reject)=>{
+
+  if(!file){
+   resolve("");
+   return;
+  }
+
+  if(!file.type.startsWith("image/")){
+   reject(new Error("Please select an image."));
+   return;
+  }
+
+  if(file.size>maxSize){
+   reject(new Error("Image is too large."));
+   return;
+  }
+
+  const reader=new FileReader();
+
+  reader.onload=()=>resolve(reader.result);
+
+  reader.onerror=()=>reject(reader.error);
+
+  reader.readAsDataURL(file);
+
+ });
+
+}
+
+/* PAGE NAVIGATION */
+
+function showPage(pageId,button){
+
+ // Hide the previous invoice whenever the user opens another app section.
+ const invoiceCard=document.getElementById("invoiceCard");
+ if(invoiceCard) invoiceCard.style.display="none";
+
+ document.querySelectorAll(".page").forEach(page=>{
+  page.classList.remove("active");
+ });
+
+ const page=document.getElementById(pageId);
+
+ if(page) page.classList.add("active");
+
+ document.querySelectorAll("nav button").forEach(btn=>{
+  btn.classList.remove("active");
+ });
+
+ if(button){
+  button.classList.add("active");
  }
- if(!Number.isInteger(warranty)||warranty<0||warranty>600){
-  alert("Warranty 0 থেকে 600 মাসের মধ্যে পূর্ণ সংখ্যা লিখুন");return;
- }
- if(serial&&products.some(p=>p.serial&&p.serial.toLowerCase()===serial.toLowerCase())){
-  alert("এই Company Serial Number আগে থেকেই আছে");return;
- }
- if(barcode&&products.some(p=>p.barcode===barcode)){
-  alert("এই Barcode আগে থেকেই আছে");return;
- }
- if(tracking==="individual"&&qty>1&&(serial||barcode)){
-  alert("Individual Tracking-এ একাধিক ইউনিট যোগ করলে প্রতিটি ইউনিটের Serial ও Barcode আলাদা দিতে হবে। আপাতত ১টি করে যোগ করুন।");
+
+}
+
+/* PRODUCT IMAGE PREVIEW */
+
+document.getElementById("pImage").addEventListener("change",async function(){
+
+ const file=this.files[0];
+
+ const preview=document.getElementById("productPreview");
+
+ if(!file){
+  preview.classList.add("hidden");
   return;
  }
- if(tracking==="individual"&&qty>100){
-  alert("একবারে সর্বোচ্চ 100টি ইউনিট যোগ করা যাবে");return;
+
+ try{
+
+  const image=await readImageFile(file,1024*1024);
+
+  preview.src=image;
+  preview.classList.remove("hidden");
+
+ }catch(error){
+
+  notify(error.message,"error");
+  this.value="";
+
  }
 
- const prefix=getPrefix(name);
- const date=today();
+});
 
- if(tracking==="individual"){
-  for(let i=0;i<qty;i++){
-   products.push({
-    id:makeID(prefix),name,brand,model,serial,barcode,
-    purchase,selling,stock:1,warranty,tracking,purchaseDate:date
-   });
-  }
- }else{
-  products.push({
-   id:makeID(prefix),name,brand,model,serial,barcode,
-   purchase,selling,stock:qty,warranty,tracking,purchaseDate:date
-  });
- }
+/* CLEAR PRODUCT FORM */
 
- await saveData();
- clearProductForm();
- refreshAll();
- alert("Product সফলভাবে Save হয়েছে");
+function clearProductForm(){
+
+ [
+  "pName","pBrand","pModel","pSize","pColour",
+  "pWeight","pUnit","pBarcode","pSerial",
+  "pPurchase","pSelling","pQty","pWarranty","pExpiry"
+ ].forEach(id=>{
+  document.getElementById(id).value="";
+ });
+
+ document.getElementById("pImage").value="";
+
+ document.getElementById("productPreview").classList.add("hidden");
+
 }
 
+/* ADD PRODUCT */
+
+async function addProduct(){
+
+ const name=document.getElementById("pName").value.trim();
+
+ const category=document.getElementById("businessCategory").value;
+
+ const purchase=Number(document.getElementById("pPurchase").value);
+
+ const selling=Number(document.getElementById("pSelling").value);
+
+ const qty=Number(document.getElementById("pQty").value);
+
+ if(!name){
+  notify("Enter product name.","error");
+  return;
+ }
+
+ if(!Number.isFinite(purchase)||purchase<0||
+    !Number.isFinite(selling)||selling<0||
+    !Number.isInteger(qty)||qty<0){
+
+  notify("Enter valid prices and stock.","error");
+  return;
+
+ }
+
+ const barcode=document.getElementById("pBarcode").value.trim();
+
+ if(barcode&&products.some(p=>p.barcode===barcode)){
+  notify("Barcode already exists.","error");
+  return;
+ }
+
+ try{
+
+  const image=await readImageFile(
+   document.getElementById("pImage").files[0],
+   1024*1024
+  );
+
+  const product={
+
+   id:makeID(getPrefix(category)),
+
+   name:name,
+   category:category,
+
+   brand:document.getElementById("pBrand").value.trim(),
+   model:document.getElementById("pModel").value.trim(),
+
+   tracking:document.getElementById("pTracking").value,
+
+   size:document.getElementById("pSize").value.trim(),
+   colour:document.getElementById("pColour").value.trim(),
+   weight:document.getElementById("pWeight").value.trim(),
+   unit:document.getElementById("pUnit").value.trim(),
+
+   barcode:barcode,
+   serial:document.getElementById("pSerial").value.trim(),
+
+   purchase:purchase,
+   selling:selling,
+   qty:qty,
+
+   warranty:document.getElementById("pWarranty").value.trim(),
+   expiry:document.getElementById("pExpiry").value,
+
+   image:image
+
+  };
+
+  products.push(product);
+
+  await saveData("products",products);
+
+  clearProductForm();
+
+  refreshAll();
+
+  notify("Product saved successfully.");
+
+ }catch(error){
+
+  notify(error.message||"Could not save product.","error");
+
+ }
+
+}
+
+/* RENDER PRODUCTS */
+
 function renderProducts(){
- const q=(document.getElementById("productSearch")?.value||"").toLowerCase();
+
+ const search=document.getElementById("productSearch").value.toLowerCase();
 
  const list=products.filter(p=>
-  [p.id,p.name,p.brand,p.model,p.serial,p.barcode].some(v=>
-   String(v||"").toLowerCase().includes(q)
-  )
+  (p.name||"").toLowerCase().includes(search)||
+  (p.id||"").toLowerCase().includes(search)||
+  (p.barcode||"").toLowerCase().includes(search)
  );
 
  document.getElementById("productTable").innerHTML=list.map(p=>`
- <tr>
- <td>${escapeHTML(p.id)}</td>
- <td>${escapeHTML(p.name)}<br><span class="small">${escapeHTML(p.brand||"")} ${escapeHTML(p.model||"")}</span></td>
- <td>${escapeHTML(p.barcode||"—")}</td>
- <td>${money(p.selling)}</td>
- <td>${p.stock}</td>
- <td>${warrantyText(p.warranty)}</td>
- <td>${p.tracking==="individual"?"Individual":"Quantity"}</td>
- <td><button class="danger" onclick="deleteProduct('${escapeHTML(p.id)}')">Delete</button></td>
- </tr>`).join("")||'<tr><td colspan="8">No Products Found</td></tr>';
+
+  <tr>
+   <td>${escapeHTML(p.id)}</td>
+
+   <td>
+    ${p.image?
+     `<img class="product-image" src="${escapeHTML(p.image)}">`:
+     ""}
+    ${escapeHTML(p.name)}
+   </td>
+
+   <td>${escapeHTML(p.category||"Other")}</td>
+
+   <td>${money(p.selling)}</td>
+
+   <td>${Number(p.qty)||0}</td>
+
+   <td>
+    <button class="btn btn-danger"
+     onclick="deleteProduct('${escapeHTML(p.id)}')">
+     Delete
+    </button>
+   </td>
+
+  </tr>
+
+ `).join("");
+
 }
+
+/* DELETE PRODUCT */
 
 async function deleteProduct(id){
- if(!confirm("এই Product Delete করতে চাও?"))return;
+
+ const yes=await askConfirm("Delete this product?");
+
+ if(!yes) return;
+
  products=products.filter(p=>p.id!==id);
- await saveData();
+
+ await saveData("products",products);
+
  refreshAll();
+
+ notify("Product deleted.");
+
 }
 
-/* STOCK */
+/* UPDATE PRODUCT OPTIONS */
+
 function updateProductOptions(){
- const stockList=products.filter(p=>Number(p.stock)>0);
 
- const options=stockList.map(p=>
- `<option value="${escapeHTML(p.id)}">${escapeHTML(p.id)} - ${escapeHTML(p.name)} (Stock: ${p.stock})</option>`
- ).join("");
+ const options=products.map(p=>`
 
- document.getElementById("stockProduct").innerHTML=options||'<option value="">No Stock Available</option>';
- document.getElementById("billProduct").innerHTML=options||'<option value="">No Stock Available</option>';
+  <option value="${escapeHTML(p.id)}">
+   ${escapeHTML(p.name)} (${Number(p.qty)||0})
+  </option>
 
- updateBillProductInfo();
-}
+ `).join("");
+
+ document.getElementById("stockProduct").innerHTML=
+  '<option value="">Select Product</option>'+options;
+
+ document.getElementById("billProduct").innerHTML=
+  '<option value="">Select Product</option>'+options;
+
+  }
+  /* ADD STOCK */
 
 async function addStock(){
- const p=products.find(x=>x.id===document.getElementById("stockProduct").value);
+
+ const id=document.getElementById("stockProduct").value;
+
  const qty=Number(document.getElementById("stockQty").value);
 
- if(!p){alert("Product নির্বাচন করুন");return}
- if(p.tracking==="individual"){
-  alert("Individual Tracking-এর জন্য নতুন ইউনিট আলাদা Product হিসেবে যোগ করুন।");
+ const product=products.find(p=>p.id===id);
+
+ if(!product){
+  notify("Select a product.","error");
   return;
  }
- if(!Number.isInteger(qty)||qty<1){
-  alert("সঠিক Quantity লিখুন");return;
+
+ if(!Number.isInteger(qty)||qty<=0){
+  notify("Enter a valid quantity.","error");
+  return;
  }
 
- p.stock+=qty;
- await saveData();
+ product.qty=(Number(product.qty)||0)+qty;
+
+ await saveData("products",products);
+
+ document.getElementById("stockQty").value="";
+
  refreshAll();
- alert("Stock Updated");
+
+ notify("Stock added successfully.");
+
 }
 
-/* BILLING */
+/* BILL PRODUCT INFORMATION */
+
 function updateBillProductInfo(){
- const p=products.find(x=>x.id===document.getElementById("billProduct").value);
 
- document.getElementById("billProductInfo").textContent=p?
- `ID: ${p.id} | Price: ${money(p.selling)} | Stock: ${p.stock} | Warranty: ${warrantyText(p.warranty)}`:"";
+ const id=document.getElementById("billProduct").value;
+
+ const p=products.find(x=>x.id===id);
+
+ document.getElementById("billProductInfo").innerHTML=p?`
+
+  Product: ${escapeHTML(p.name)}<br>
+  Category: ${escapeHTML(p.category||"Other")}<br>
+  Price: ${money(p.selling)}<br>
+  Available Stock: ${Number(p.qty)||0}<br>
+  Warranty: ${escapeHTML(warrantyText(p.warranty))}<br>
+  Expiry: ${escapeHTML(p.expiry||"Not specified")}
+
+ `:"Select a product to see details.";
+
 }
+
+/* FIND BARCODE */
 
 function findBillingBarcode(){
+
  const code=document.getElementById("billBarcode").value.trim();
- const p=products.find(x=>x.barcode===code||x.id===code||x.serial===code);
 
- if(!p){alert("এই Barcode / Product ID পাওয়া যায়নি");return}
- if(p.stock<1){alert("এই Product-এর Stock নেই");return}
-
- document.getElementById("billProduct").value=p.id;
- updateBillProductInfo();
- document.getElementById("billQty").value=1;
-
- alert("Product পাওয়া গেছে। Details দেখে Quantity ও Discount দিয়ে Add to Bill চাপুন।");
-}
-
-/* Discount calculation for one product line */
-function calculateItemDiscount(price,qty,type,value){
- const base=price*qty;
- let discount=type==="percentage"?base*value/100:value;
- return Math.min(base,discount);
-}
-
-function addToCart(){
- const p=products.find(x=>x.id===document.getElementById("billProduct").value);
- const qty=Number(document.getElementById("billQty").value);
- const discountType=document.getElementById("itemDiscountType").value;
- const discountValue=Number(document.getElementById("billDiscount").value);
-
- if(!p){alert("Product নির্বাচন করুন");return}
- if(!Number.isInteger(qty)||qty<1){alert("সঠিক Quantity লিখুন");return}
- if(!Number.isFinite(discountValue)||discountValue<0){
-  alert("সঠিক Discount লিখুন");return;
- }
- if(qty>p.stock){alert("পর্যাপ্ত Stock নেই");return}
- if(discountType==="percentage"&&discountValue>100){
-  alert("Percentage Discount 100%-এর বেশি হতে পারবে না");return;
+ if(!code){
+  notify("Enter barcode or product ID.","error");
+  return;
  }
 
- const discountAmount=calculateItemDiscount(
-  p.selling,qty,discountType,discountValue
+ const p=products.find(x=>
+  x.barcode===code||x.id===code||x.serial===code
  );
 
- cart.push({
-  id:p.id,
-  name:p.name,
+ if(!p){
+  notify("Product not found.","error");
+  return;
+ }
+
+ document.getElementById("billProduct").value=p.id;
+
+ updateBillProductInfo();
+
+ notify("Product found. Tap Add to Bill.");
+
+}
+
+/* ITEM DISCOUNT */
+
+function calculateItemDiscount(price,qty,type,value){
+
+ const total=price*qty;
+
+ if(type==="percent"){
+  return Math.min(total,total*value/100);
+ }
+
+ return Math.min(total,value);
+
+}
+
+/* ADD TO CART */
+
+function addToCart(){
+
+ const id=document.getElementById("billProduct").value;
+
+ const p=products.find(x=>x.id===id);
+
+ const qty=Number(document.getElementById("billQty").value);
+
+ const type=document.getElementById("itemDiscountType").value;
+
+ const discountValue=Number(document.getElementById("billDiscount").value)||0;
+
+ if(!p){
+  notify("Select a product.","error");
+  return;
+ }
+
+ if(!Number.isInteger(qty)||qty<=0){
+  notify("Enter a valid quantity.","error");
+  return;
+ }
+
+ const existing=cart.find(x=>x.productId===id);
+
+ const already=existing?existing.qty:0;
+
+ if(already+qty>Number(p.qty)){
+  notify("Not enough stock.","error");
+  return;
+ }
+
+ if(type==="percent"&&(discountValue<0||discountValue>100)){
+  notify("Discount must be between 0 and 100%.","error");
+  return;
+ }
+
+ if(type==="amount"&&discountValue<0){
+  notify("Invalid discount.","error");
+  return;
+ }
+
+ const discount=calculateItemDiscount(
+  Number(p.selling)||0,
   qty,
-  price:p.selling,
-  warranty:Number(p.warranty||0),
-  discountType,
-  discountValue,
-  discountAmount,
-  discount:discountAmount
- });
+  type,
+  discountValue
+ );
+
+ if(existing){
+
+  existing.qty+=qty;
+  existing.discountAmount+=discount;
+  existing.total=existing.price*existing.qty-existing.discountAmount;
+
+ }else{
+
+  cart.push({
+
+   productId:p.id,
+   name:p.name,
+   price:Number(p.selling)||0,
+   qty:qty,
+   discountAmount:discount,
+   total:(Number(p.selling)||0)*qty-discount
+
+  });
+
+ }
 
  document.getElementById("billQty").value=1;
  document.getElementById("billDiscount").value=0;
- document.getElementById("billBarcode").value="";
 
  renderCart();
+
+ notify("Product added to bill.");
+
 }
 
-/* BILL TOTAL CALCULATION */
+/* CART TOTALS */
+
 function cartTotals(){
- const grossSubtotal=cart.reduce((s,x)=>s+x.price*x.qty,0);
 
- const itemDiscountTotal=cart.reduce((s,x)=>{
-  const discount=x.discountAmount!==undefined?
-   Number(x.discountAmount):
-   Number(x.discount||0);
-  return s+discount;
- },0);
+ const gross=cart.reduce((s,x)=>s+x.price*x.qty,0);
 
- const afterItemDiscount=Math.max(0,grossSubtotal-itemDiscountTotal);
+ const itemDiscount=cart.reduce((s,x)=>s+(x.discountAmount||0),0);
 
- const billDiscountType=document.getElementById("billDiscountType").value;
- const billDiscountValue=Number(document.getElementById("billLevelDiscount").value||0);
+ const afterItem=Math.max(0,gross-itemDiscount);
 
- let billDiscountAmount=0;
+ const billType=document.getElementById("billDiscountType").value;
 
- if(billDiscountType==="percentage"){
-  billDiscountAmount=afterItemDiscount*billDiscountValue/100;
- }else{
-  billDiscountAmount=billDiscountValue;
- }
+ const billValue=Number(document.getElementById("billLevelDiscount").value)||0;
 
- billDiscountAmount=Math.min(afterItemDiscount,Math.max(0,billDiscountAmount));
+ const billDiscount=billType==="percent"?
+  afterItem*billValue/100:
+  Math.min(afterItem,billValue);
 
- const subtotal=Math.max(0,afterItemDiscount-billDiscountAmount);
+ const subtotal=Math.max(0,afterItem-billDiscount);
 
- const rate=Number(document.getElementById("gstRate").value||0);
- const gst=subtotal*rate/100;
- const total=subtotal+gst;
+ const gstRate=Number(document.getElementById("gstRate").value)||0;
+
+ const gst=subtotal*gstRate/100;
+
+ const grandTotal=subtotal+gst;
 
  return {
-  grossSubtotal,
-  itemDiscountTotal,
-  afterItemDiscount,
-  billDiscountType,
-  billDiscountValue,
-  billDiscountAmount,
+  gross,
+  itemDiscount,
+  billDiscount,
   subtotal,
   gst,
-  total,
-  rate
+  grandTotal
  };
+
 }
 
+/* RENDER CART */
+
 function renderCart(){
- document.getElementById("cartTable").innerHTML=cart.map((x,i)=>{
-  const discount=x.discountAmount!==undefined?
-   Number(x.discountAmount):
-   Number(x.discount||0);
 
-  const discountLabel=x.discountType==="percentage"?
-   `${x.discountValue}% (${money(discount)})`:
-   money(discount);
+ const body=document.getElementById("cartTable");
 
-  return `
+ body.innerHTML=cart.map((x,i)=>`
+
   <tr>
    <td>${escapeHTML(x.name)}</td>
    <td>${x.qty}</td>
    <td>${money(x.price)}</td>
-   <td>${discountLabel}</td>
-   <td>${money(x.price*x.qty-discount)}</td>
-   <td><button class="danger" onclick="removeCartItem(${i})">X</button></td>
-  </tr>`;
- }).join("")||'<tr><td colspan="6">No Items Added</td></tr>';
+   <td>${money(x.discountAmount)}</td>
+   <td>${money(x.total)}</td>
+   <td>
+    <button class="btn btn-danger"
+     onclick="removeCartItem(${i})">
+     Remove
+    </button>
+   </td>
+  </tr>
+
+ `).join("");
 
  const t=cartTotals();
 
- document.getElementById("grossSubtotal").textContent=money(t.grossSubtotal);
- document.getElementById("itemDiscountTotal").textContent=money(t.itemDiscountTotal);
- document.getElementById("billDiscountTotal").textContent=money(t.billDiscountAmount);
+ document.getElementById("grossSubtotal").textContent=money(t.gross);
+ document.getElementById("itemDiscountTotal").textContent=money(t.itemDiscount);
+ document.getElementById("billDiscountTotal").textContent=money(t.billDiscount);
  document.getElementById("subtotal").textContent=money(t.subtotal);
  document.getElementById("gstAmount").textContent=money(t.gst);
- document.getElementById("grandTotal").textContent=money(t.total);
+ document.getElementById("grandTotal").textContent=money(t.grandTotal);
+
 }
 
-function removeCartItem(i){
- cart.splice(i,1);
+/* REMOVE CART ITEM */
+
+function removeCartItem(index){
+
+ cart.splice(index,1);
+
  renderCart();
+
 }
+
+/* CLEAR CART */
 
 function clearCart(){
- if(!cart.length)return;
-
- if(confirm("বর্তমান Bill মুছে ফেলতে চাও?")){
-  cart=[];
-  document.getElementById("billLevelDiscount").value=0;
-  renderCart();
- }
-}
-
-/* GENERATE INVOICE */
-async function generateBill(){
- if(!cart.length){
-  alert("প্রথমে Product Add করুন");return;
- }
-
- for(const item of cart){
-  const p=products.find(x=>x.id===item.id);
-  if(!p||p.stock<item.qty){
-   alert("Stock পরিবর্তিত হয়েছে। Product আবার পরীক্ষা করুন।");
-   return;
-  }
- }
-
- const billDiscountValue=Number(document.getElementById("billLevelDiscount").value||0);
-
- if(!Number.isFinite(billDiscountValue)||billDiscountValue<0){
-  alert("সঠিক Bill Discount লিখুন");return;
- }
-
- if(document.getElementById("billDiscountType").value==="percentage"&&billDiscountValue>100){
-  alert("Bill Percentage Discount 100%-এর বেশি হতে পারবে না");return;
- }
-
- const customer=document.getElementById("customerName").value.trim()||"Walk-in Customer";
- const mobile=document.getElementById("customerMobile").value.trim();
- const t=cartTotals();
-
- const invoice={
-  id:"INV-"+Date.now(),
-  date:new Date().toISOString(),
-  customer,
-  mobile,
-  items:cart.map(x=>({...x})),
-  grossSubtotal:t.grossSubtotal,
-  itemDiscountTotal:t.itemDiscountTotal,
-  billDiscountType:t.billDiscountType,
-  billDiscountValue:t.billDiscountValue,
-  billDiscountAmount:t.billDiscountAmount,
-  subtotal:t.subtotal,
-  taxableSubtotal:t.subtotal,
-  gst:t.gst,
-  gstRate:t.rate,
-  total:t.total
- };
-
- for(const item of cart){
-  const p=products.find(x=>x.id===item.id);
-  p.stock-=item.qty;
- }
-
- salesHistory.unshift(invoice);
- await saveData();
-
- currentInvoice=invoice;
- renderInvoice(invoice);
 
  cart=[];
- document.getElementById("customerName").value="";
- document.getElementById("customerMobile").value="";
- document.getElementById("billLevelDiscount").value=0;
 
  renderCart();
- refreshAll();
 
- document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
- document.getElementById("invoiceCard").classList.remove("hidden");
+ notify("Cart cleared.");
+
+ }
+  /* GENERATE BILL */
+
+async function generateBill(){
+
+ if(cart.length===0){
+  notify("Add products to the bill first.","error");
+  return;
+ }
+
+ const t=cartTotals();
+
+ const billType=document.getElementById("billDiscountType").value;
+ const billValue=Number(document.getElementById("billLevelDiscount").value)||0;
+ const gstRate=Number(document.getElementById("gstRate").value)||0;
+
+ if(billType==="percent"&&(billValue<0||billValue>100)){
+  notify("Bill discount must be between 0 and 100%.","error");
+  return;
+ }
+
+ if(billType==="amount"&&billValue<0){
+  notify("Invalid bill discount.","error");
+  return;
+ }
+
+ if(gstRate<0||gstRate>100){
+  notify("Invalid GST rate.","error");
+  return;
+ }
+
+ for(const item of cart){
+
+  const p=products.find(x=>x.id===item.productId);
+
+  if(!p||Number(p.qty)<item.qty){
+   notify("Stock changed. Please check the cart.","error");
+   return;
+  }
+
+ }
+
+ const yes=await askConfirm("Generate this bill?");
+
+ if(!yes) return;
+
+ const invoice={
+
+  id:"INV-"+Date.now(),
+
+  date:new Date().toISOString(),
+
+  customer:document.getElementById("customerName").value.trim()||"Walk-in Customer",
+
+  mobile:document.getElementById("customerMobile").value.trim(),
+
+  items:cart.map(x=>({...x})),
+
+  grossSubtotal:t.gross,
+
+  itemDiscountTotal:t.itemDiscount,
+
+  billDiscountTotal:t.billDiscount,
+
+  subtotal:t.subtotal,
+
+  gstRate:gstRate,
+
+  gst:t.gst,
+
+  grandTotal:t.grandTotal
+
+ };
+
+ try{
+
+  for(const item of cart){
+
+   const p=products.find(x=>x.id===item.productId);
+
+   p.qty-=item.qty;
+
+  }
+
+  salesHistory.push(invoice);
+
+  await saveData("products",products);
+
+  await saveData("salesHistory",salesHistory);
+
+  currentInvoice=invoice;
+
+  renderInvoice(invoice);
+
+  cart=[];
+
+  document.getElementById("customerName").value="";
+  document.getElementById("customerMobile").value="";
+  document.getElementById("billLevelDiscount").value=0;
+  document.getElementById("gstRate").value=0;
+
+  renderCart();
+
+  refreshAll();
+
+  document.querySelectorAll(".page").forEach(page=>{
+   page.classList.remove("active");
+  });
+
+  document.getElementById("invoiceCard").style.display="block";
+
+  notify("Bill generated successfully.");
+
+ }catch(error){
+
+  notify("Bill could not be saved.","error");
+
+ }
+
 }
 
-/* INVOICE */
+/* RENDER INVOICE */
+
 function renderInvoice(inv){
- document.getElementById("invoiceShopName").textContent=shopDetails.name;
 
- document.getElementById("invoiceShopInfo").innerHTML=
- `${escapeHTML(shopDetails.address)}<br>Phone: ${escapeHTML(shopDetails.phone)}<br>GSTIN: ${escapeHTML(shopDetails.gst)}`;
+ if(!inv) return;
 
- document.getElementById("invoiceDetails").innerHTML=
- `Invoice: ${escapeHTML(inv.id)}<br>
- Date: ${new Date(inv.date).toLocaleString()}<br>
- Customer: ${escapeHTML(inv.customer)}<br>
- Mobile: ${escapeHTML(inv.mobile)}`;
+ document.getElementById("invoiceShopName").textContent=
+  shopDetails.name||"Universal Retail Shop";
 
- document.getElementById("invoiceItems").innerHTML=inv.items.map(x=>{
-  const discount=x.discountAmount!==undefined?
-   Number(x.discountAmount):
-   Number(x.discount||0);
+ document.getElementById("invoiceShopInfo").textContent=[
+  shopDetails.address||"",
+  shopDetails.phone||"",
+  shopDetails.gst?"GST: "+shopDetails.gst:""
+ ].filter(Boolean).join(" | ");
 
-  const discountLabel=x.discountType==="percentage"?
-   `${x.discountValue}% (${money(discount)})`:
-   money(discount);
+ document.getElementById("invoiceDetails").innerHTML=`
+  Invoice: ${escapeHTML(inv.id)}<br>
+  Date: ${new Date(inv.date).toLocaleString()}<br>
+  Customer: ${escapeHTML(inv.customer)}<br>
+  Mobile: ${escapeHTML(inv.mobile||"")}
+ `;
 
-  const warranty=Number(x.warranty||0);
+ document.getElementById("invoiceItems").innerHTML=
+  (inv.items||[]).map(x=>{
 
-  return `
-  <tr>
-   <td>
-    ${escapeHTML(x.name)}
-    <br><span class="small">Warranty: ${warrantyText(warranty)}</span>
-   </td>
-   <td>${x.qty}</td>
-   <td>${money(x.price)}</td>
-   <td>${discountLabel}</td>
-   <td>${money(x.price*x.qty-discount)}</td>
-  </tr>`;
- }).join("");
+   const discount=x.discountAmount!==undefined?
+    x.discountAmount:
+    (x.discount||0);
 
- /* Old invoices remain readable */
- const gross=inv.grossSubtotal!==undefined?
-  Number(inv.grossSubtotal):Number(inv.subtotal||0);
+   const total=x.total!==undefined?
+    x.total:
+    ((x.price||0)*(x.qty||0)-discount);
 
- const itemDiscount=Number(inv.itemDiscountTotal||0);
- const billDiscount=Number(inv.billDiscountAmount||0);
+   return `
+    <tr>
+     <td>${escapeHTML(x.name||"")}</td>
+     <td>${x.qty||0}</td>
+     <td>${money(x.price||0)}</td>
+     <td>${money(discount)}</td>
+     <td>${money(total)}</td>
+    </tr>`;
 
- const taxable=inv.taxableSubtotal!==undefined?
-  Number(inv.taxableSubtotal):
-  (inv.billDiscountAmount!==undefined?
-   Number(inv.subtotal||0):
-   Math.max(0,Number(inv.subtotal||0)));
+  }).join("");
 
  document.getElementById("invoiceTotals").innerHTML=`
- <div class="total-line"><span>Product Total</span><strong>${money(gross)}</strong></div>
- <div class="total-line"><span>Product Discount</span><strong>${money(itemDiscount)}</strong></div>
- <div class="total-line"><span>Bill Discount</span><strong>${money(billDiscount)}</strong></div>
- <div class="total-line"><span>Taxable Subtotal</span><strong>${money(taxable)}</strong></div>
- <div class="total-line"><span>GST (${Number(inv.gstRate||0)}%)</span><strong>${money(inv.gst)}</strong></div>
- <div class="total-line"><strong>Grand Total</strong><strong>${money(inv.total)}</strong></div>`;
+  <p>Subtotal: ${money(inv.subtotal||0)}</p>
+  <p>Item Discount: ${money(inv.itemDiscountTotal||0)}</p>
+  <p>Bill Discount: ${money(inv.billDiscountTotal||0)}</p>
+  <p>GST: ${money(inv.gst||0)}</p>
+  <h3>Grand Total: ${money(inv.grandTotal||0)}</h3>
+ `;
+
+ document.getElementById("invoiceCard").style.display="block";
+
 }
 
-/* HISTORY */
-function renderHistory(){
- const q=(document.getElementById("historySearch")?.value||"").toLowerCase();
+/* RENDER SALES HISTORY */
 
- const list=salesHistory.filter(x=>
-  [x.id,x.customer,x.mobile].some(v=>
-   String(v||"").toLowerCase().includes(q)
-  )
+function renderHistory(){
+
+ const search=document.getElementById("historySearch").value.toLowerCase();
+
+ const list=[...salesHistory].reverse().filter(inv=>
+  (inv.id||"").toLowerCase().includes(search)||
+  (inv.customer||"").toLowerCase().includes(search)||
+  (inv.mobile||"").toLowerCase().includes(search)
  );
 
- document.getElementById("historyTable").innerHTML=list.map(x=>`
- <tr>
- <td>${escapeHTML(x.id)}</td>
- <td>${new Date(x.date).toLocaleDateString()}</td>
- <td>${escapeHTML(x.customer)}</td>
- <td>${money(x.total)}</td>
- <td><button onclick="viewInvoice('${escapeHTML(x.id)}')">View</button></td>
- </tr>`).join("")||'<tr><td colspan="5">No Bills Found</td></tr>';
+ document.getElementById("historyTable").innerHTML=list.map(inv=>`
+
+  <tr>
+   <td>${escapeHTML(inv.id)}</td>
+   <td>${escapeHTML(new Date(inv.date).toLocaleDateString())}</td>
+   <td>${escapeHTML(inv.customer||"")}</td>
+   <td>${escapeHTML(inv.mobile||"")}</td>
+   <td>${money(inv.grandTotal)}</td>
+   <td>
+    <button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">
+     View
+    </button>
+   </td>
+  </tr>
+
+ `).join("");
+
 }
 
+/* VIEW OLD INVOICE */
+
 function viewInvoice(id){
+
  const inv=salesHistory.find(x=>x.id===id);
- if(!inv)return;
+
+ if(!inv){
+  notify("Invoice not found.","error");
+  return;
+ }
+
+ document.querySelectorAll(".page").forEach(page=>{
+  page.classList.remove("active");
+ });
+
+ currentInvoice=inv;
 
  renderInvoice(inv);
- document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
- document.getElementById("invoiceCard").classList.remove("hidden");
+
 }
 
 /* DASHBOARD AND REPORTS */
+
 function showDashboard(){
- const t=salesHistory.filter(x=>x.date.slice(0,10)===today());
+
+ const totalStock=products.reduce((s,p)=>s+(Number(p.qty)||0),0);
+
+ const totalBills=salesHistory.length;
+
+ const todaySales=salesHistory.filter(x=>
+  String(x.date||"").slice(0,10)===today()
+ );
+
+ const todayRevenue=todaySales.reduce((s,x)=>s+(Number(x.grandTotal)||0),0);
 
  document.getElementById("dashProducts").textContent=products.length;
- document.getElementById("dashStock").textContent=products.reduce((s,p)=>s+Number(p.stock||0),0);
- document.getElementById("dashSales").textContent=money(t.reduce((s,x)=>s+x.total,0));
- document.getElementById("dashBills").textContent=t.length;
+
+ document.getElementById("dashStock").textContent=totalStock;
+
+ document.getElementById("dashSales").textContent=money(todayRevenue);
+
+ document.getElementById("dashBills").textContent=totalBills;
+
+ renderMonthlyRevenue();
+
+ renderBestSelling();
+
 }
 
-function showReports(){
- const t=salesHistory.filter(x=>x.date.slice(0,10)===today());
+/* MONTHLY REVENUE CHART */
 
- document.getElementById("todayRevenue").textContent=money(t.reduce((s,x)=>s+x.total,0));
- document.getElementById("todayBills").textContent=t.length;
- document.getElementById("totalRevenue").textContent=money(salesHistory.reduce((s,x)=>s+x.total,0));
+function renderMonthlyRevenue(){
+
+ const canvas=document.getElementById("monthlyRevenueChart");
+
+ const ctx=canvas.getContext("2d");
+
+ const width=canvas.clientWidth||300;
+
+ const height=240;
+
+ const ratio=window.devicePixelRatio||1;
+
+ canvas.width=width*ratio;
+ canvas.height=height*ratio;
+
+ ctx.scale(ratio,ratio);
+
+ ctx.clearRect(0,0,width,height);
+
+ const now=new Date();
+
+ const months=[];
+
+ for(let i=11;i>=0;i--){
+
+  const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+
+  const value=salesHistory.filter(x=>
+   String(x.date||"").slice(0,7)===key
+  ).reduce((s,x)=>s+(Number(x.grandTotal)||0),0);
+
+  months.push({
+   label:d.toLocaleString("en",{month:"short"}),
+   value:value
+  });
+
+ }
+
+ const max=Math.max(1,...months.map(x=>x.value));
+
+ const left=42;
+ const bottom=height-28;
+ const top=15;
+ const chartWidth=width-left-10;
+ const chartHeight=bottom-top;
+
+ ctx.font="10px Arial";
+ ctx.textAlign="center";
+
+ months.forEach((m,i)=>{
+
+  const slot=chartWidth/12;
+
+  const barWidth=Math.max(5,slot*.55);
+
+  const barHeight=(m.value/max)*(chartHeight-15);
+
+  const x=left+i*slot+(slot-barWidth)/2;
+
+  const y=bottom-barHeight;
+
+  ctx.fillStyle="#2563eb";
+
+  ctx.fillRect(x,y,barWidth,barHeight);
+
+  ctx.fillStyle="#475569";
+
+  ctx.fillText(m.label,x+barWidth/2,height-8);
+
+ });
+
+ ctx.textAlign="left";
+
+ ctx.fillStyle="#173b67";
+
+ ctx.fillText("₹"+Math.round(max),3,12);
+
+}
+
+/* BEST SELLING PRODUCTS */
+
+function renderBestSelling(){
+
+ const totals={};
+
+ salesHistory.forEach(inv=>{
+
+  (inv.items||[]).forEach(item=>{
+
+   const key=item.productId||item.name;
+
+   totals[key]=totals[key]||{
+    name:item.name||"Product",
+    qty:0
+   };
+
+   totals[key].qty+=Number(item.qty)||0;
+
+  });
+
+ });
+
+ const list=Object.values(totals)
+  .sort((a,b)=>b.qty-a.qty)
+  .slice(0,5);
+
+ document.getElementById("bestSellingProducts").innerHTML=list.length?
+  list.map(x=>`
+   <div class="best-item">
+    <strong>${escapeHTML(x.name)}</strong>
+    <span>Sold: ${x.qty}</span>
+   </div>
+  `).join("") :
+  '<p class="muted">No sales data available.</p>';
+
+}
+  
+function showReports(){
+ const currentDate=today();
+
+ const todaySales=salesHistory.filter(x=>
+  String(x.date||"").slice(0,10)===currentDate
+ );
+
+ const todayRevenue=todaySales.reduce((sum,x)=>
+  sum+Number(x.grandTotal||0),0
+ );
+
+ const totalRevenue=salesHistory.reduce((sum,x)=>
+  sum+Number(x.grandTotal||0),0
+ );
+
+ document.getElementById("todayRevenue").textContent=money(todayRevenue);
+ document.getElementById("todayBills").textContent=todaySales.length;
+ document.getElementById("totalRevenue").textContent=money(totalRevenue);
  document.getElementById("totalBills").textContent=salesHistory.length;
 
- document.getElementById("stockReport").innerHTML=products.map(p=>`
- <tr>
- <td>${escapeHTML(p.name)}</td>
- <td>${p.stock}</td>
- <td>${money(p.purchase)}</td>
- <td>${money(p.selling)}</td>
- </tr>`).join("")||'<tr><td colspan="4">No Products</td></tr>';
+ const stockReport=document.getElementById("stockReport");
+
+ if(stockReport){
+  stockReport.innerHTML=products.map(p=>`
+   <tr>
+    <td>${escapeHTML(p.name||"")}</td>
+    <td>${escapeHTML(p.category||"")}</td>
+    <td>${Number(p.qty||0)}</td>
+    <td>${money(p.purchase||0)}</td>
+    <td>${money(p.selling||0)}</td>
+   </tr>
+  `).join("")||'<tr><td colspan="5">No products found</td></tr>';
+ }
 }
 
-/* SETTINGS */
 function loadSettingsForm(){
+ const category=
+  shopDetails.category||
+  (products[0]&&products[0].category)||
+  "Electronics";
+
+ const categoryInput=document.getElementById("settingsBusinessCategory");
+ const productCategory=document.getElementById("businessCategory");
+
+ if(categoryInput) categoryInput.value=category;
+ if(productCategory) productCategory.value=category;
+
  document.getElementById("shopName").value=shopDetails.name||"";
  document.getElementById("shopAddress").value=shopDetails.address||"";
  document.getElementById("shopPhone").value=shopDetails.phone||"";
  document.getElementById("shopGST").value=shopDetails.gst||"";
+
+ document.getElementById("profileName").value=userProfile.name||"";
+ document.getElementById("profileDisplayName").textContent=
+  userProfile.name||"Admin";
+
+ if(userProfile.image){
+  document.getElementById("profileAvatar").src=userProfile.image;
+ }
+}
+
+async function saveProfile(){
+ try{
+  const name=document.getElementById("profileName").value.trim();
+  const file=document.getElementById("profileImageFile").files[0];
+
+  let image=userProfile.image||"";
+
+  if(file){
+   image=await readImageFile(file,500*1024);
+  }
+
+  userProfile={name,image};
+
+  await saveData("userProfile",userProfile);
+
+  loadSettingsForm();
+  notify("Profile saved successfully");
+ }catch(error){
+  notify(error.message||"Profile save failed","error");
+ }
+}
+
+async function saveBusinessCategory(){
+ const category=document.getElementById("settingsBusinessCategory").value;
+
+ shopDetails.category=category;
+
+ await saveData("shopDetails",shopDetails);
+
+ document.getElementById("businessCategory").value=category;
+
+ notify("Business category saved");
 }
 
 async function saveSettings(){
- shopDetails={
-  name:document.getElementById("shopName").value.trim()||"Electronics Shop",
-  address:document.getElementById("shopAddress").value.trim(),
-  phone:document.getElementById("shopPhone").value.trim(),
-  gst:document.getElementById("shopGST").value.trim()
- };
+ try{
+  shopDetails={
+   ...shopDetails,
+   category:document.getElementById("settingsBusinessCategory").value,
+   name:document.getElementById("shopName").value.trim()||"Universal Retail Shop",
+   address:document.getElementById("shopAddress").value.trim(),
+   phone:document.getElementById("shopPhone").value.trim(),
+   gst:document.getElementById("shopGST").value.trim()
+  };
 
- await saveData();
- refreshAll();
- alert("Shop Details Saved");
+  await saveData("shopDetails",shopDetails);
+
+  document.getElementById("businessCategory").value=shopDetails.category;
+
+  refreshAll();
+
+  notify("Settings saved successfully");
+ }catch(error){
+  notify("Settings save failed","error");
+ }
 }
 
-/* BACKUP AND RESTORE */
 function downloadBackup(){
- const data={
+ const backup={
+  backupDate:new Date().toISOString(),
   products,
   salesHistory,
   shopDetails,
-  backupDate:new Date().toISOString()
+  userProfile
  };
 
- const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const blob=new Blob(
+  [JSON.stringify(backup,null,2)],
+  {type:"application/json"}
+ );
+
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
 
  a.href=url;
- a.download="electronics-shop-backup.json";
- a.click();
+ a.download="universal-retail-backup.json";
 
- URL.revokeObjectURL(url);
+ document.body.appendChild(a);
+ a.click();
+ a.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+
+ notify("Backup downloaded");
 }
 
 async function restoreBackup(){
  const file=document.getElementById("backupFile").files[0];
 
- if(!file){alert("Backup File নির্বাচন করুন");return}
- if(!confirm("বর্তমান Data Backup File দিয়ে Replace হবে। Continue?"))return;
+ if(!file){
+  notify("Please select a backup file","error");
+  return;
+ }
+
+ const confirmed=await askConfirm(
+ "Current app data will be replaced by the selected backup. Continue?",
+ "Restore Backup"
+);
+
+ if(!confirmed) return;
 
  try{
-  const data=JSON.parse(await file.text());
+  const text=await file.text();
+  const backup=JSON.parse(text);
 
-  if(!Array.isArray(data.products)||!Array.isArray(data.salesHistory)||!data.shopDetails){
-   throw new Error("Invalid backup");
+  if(
+   !backup||
+   !Array.isArray(backup.products)||
+   !Array.isArray(backup.salesHistory)||
+   !backup.shopDetails||
+   typeof backup.shopDetails!=="object"||
+   Array.isArray(backup.shopDetails)
+  ){
+   throw new Error("Invalid backup file");
   }
 
-  products=data.products;
-  salesHistory=data.salesHistory;
-  shopDetails=data.shopDetails;
+  products=backup.products;
+  salesHistory=backup.salesHistory;
+  shopDetails=backup.shopDetails;
 
-  await saveData();
+  if(
+   backup.userProfile&&
+   typeof backup.userProfile==="object"&&
+   !Array.isArray(backup.userProfile)
+  ){
+   userProfile=backup.userProfile;
+  }
+
+  await saveData("products",products);
+  await saveData("salesHistory",salesHistory);
+  await saveData("shopDetails",shopDetails);
+  await saveData("userProfile",userProfile);
+
   refreshAll();
 
-  alert("Backup Restore সফল হয়েছে");
- }catch(e){
-  alert("Backup File সঠিক নয়");
+  document.getElementById("backupFile").value="";
+
+  notify("Backup restored successfully");
+
+ }catch(error){
+  notify(error.message||"Backup restore failed","error");
  }
 }
 
-/* REFRESH AND START */
 function refreshAll(){
- document.getElementById("headerShopName").textContent=shopDetails.name||"Electronics Shop";
- document.getElementById("headerShopInfo").textContent=shopDetails.phone||"Smart Shop Management Software";
+ const header=document.getElementById("headerShopName");
+
+ if(header){
+  header.textContent=shopDetails.name||"Universal Retail Shop";
+ }
 
  showDashboard();
  renderProducts();
  updateProductOptions();
  renderHistory();
  showReports();
+ loadSettingsForm();
 }
 
 async function startApp(){
@@ -1037,31 +2813,437 @@ async function startApp(){
   await openDatabase();
   await loadAllData();
 
-  document.getElementById("storageStatus").textContent="IndexedDB Local Database Connected.";
-
   refreshAll();
   renderCart();
- }catch(e){
-  document.getElementById("storageStatus").textContent="Database Error: "+e.message;
-  alert("Local Database চালু করা যায়নি। Browser পরিবর্তন করে চেষ্টা করুন।");
+
+  const status=document.getElementById("storageStatus");
+
+  if(status){
+   status.textContent=
+    "Your shop data is securely synchronized with Firebase.";
+  }
+
+ }catch(error){
+  console.error("App startup error:",error);
+  notify("App could not start. Please check your browser.","error");
  }
 }
 
-startApp();
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>{
+  navigator.serviceWorker.register("./service-worker.js")
+   .catch(error=>
+    console.error("Service worker registration failed:",error)
+   );
+ });
+}
+
+window.startApp = startApp;
+window.clearPrivateData = function(){
+ products=[];
+ salesHistory=[];
+ shopDetails={};
+ userProfile={};
+ cart=[];
+ currentInvoice=null;
+ try { refreshAll(); } catch (_) {}
+ const invoiceCard=document.getElementById("invoiceCard");
+ if(invoiceCard) invoiceCard.style.display="none";
+ const invoice=document.getElementById("invoice");
+ if(invoice) invoice.replaceChildren();
+};
+
+/* CAMERA BARCODE SCANNER */
+
+let barcodeStream=null;
+let barcodeDetector=null;
+let barcodeScanActive=false;
+let barcodeScanTarget="";
+
+async function openBarcodeScanner(target){
+
+ if(!navigator.mediaDevices ||
+    !navigator.mediaDevices.getUserMedia){
+
+  notify("Camera is not supported. Use HTTPS Chrome.","error");
+  return;
+ }
+
+ if(!("BarcodeDetector" in window)){
+  notify("Barcode scanning is not supported by this browser.","error");
+  return;
+ }
+
+ try{
+
+  barcodeScanTarget=target;
+
+  barcodeDetector=new BarcodeDetector({
+   formats:[
+    "ean_13",
+    "ean_8",
+    "upc_a",
+    "upc_e",
+    "code_128",
+    "code_39",
+    "codabar",
+    "itf"
+   ]
+  });
+
+  document.getElementById("barcodeScannerBox").style.display="flex";
+
+  document.getElementById("barcodeScannerStatus").textContent=
+   "Starting camera...";
+
+  barcodeStream=await navigator.mediaDevices.getUserMedia({
+   video:{
+    facingMode:{ideal:"environment"}
+   },
+   audio:false
+  });
+
+  const video=document.getElementById("barcodeVideo");
+
+  video.srcObject=barcodeStream;
+
+  await video.play();
+
+  barcodeScanActive=true;
+
+  document.getElementById("barcodeScannerStatus").textContent=
+   "Point camera at the barcode.";
+
+  scanBarcodeFrame();
+
+ }catch(error){
+
+  closeBarcodeScanner();
+
+  console.error(error);
+
+  notify("Camera permission or camera access failed.","error");
+
+ }
+}
+
+async function scanBarcodeFrame(){
+
+ if(!barcodeScanActive) return;
+
+ const video=document.getElementById("barcodeVideo");
+
+ if(video.readyState>=2){
+
+  try{
+
+   const results=await barcodeDetector.detect(video);
+
+   if(results.length>0){
+
+    const code=results[0].rawValue;
+
+    barcodeScanActive=false;
+
+    handleScannedBarcode(code);
+
+    closeBarcodeScanner();
+
+    return;
+   }
+
+  }catch(error){
+
+   console.error("Barcode scan error:",error);
+
+  }
+
+ }
+
+ if(barcodeScanActive){
+  requestAnimationFrame(scanBarcodeFrame);
+ }
+}
+
+function handleScannedBarcode(code){
+
+ code=String(code||"").trim();
+
+ if(!code) return;
+
+ if(barcodeScanTarget==="product"){
+
+  document.getElementById("pBarcode").value=code;
+
+  notify("Product barcode scanned successfully.");
+
+  return;
+ }
+
+ const p=products.find(x=>
+  String(x.barcode||"").trim()===code||
+  String(x.id||"").trim()===code||
+  String(x.serial||"").trim()===code
+ );
+
+ if(!p){
+
+  notify("Product not found. Add this product first.","error");
+
+  if(barcodeScanTarget==="billing"){
+   document.getElementById("billBarcode").value=code;
+  }
+
+  return;
+ }
+
+ if(barcodeScanTarget==="stock"){
+
+  document.getElementById("stockProduct").value=p.id;
+
+  notify("Product selected. Enter stock quantity.");
+
+  return;
+ }
+
+ if(barcodeScanTarget==="billing"){
+
+  document.getElementById("billBarcode").value=code;
+  document.getElementById("billProduct").value=p.id;
+
+  updateBillProductInfo();
+
+notify("Product selected. Set quantity and discount, then tap Add to Bill.");
+
+return;
+ }
+}
+
+function closeBarcodeScanner(){
+
+ barcodeScanActive=false;
+
+ if(barcodeStream){
+
+  barcodeStream.getTracks().forEach(track=>{
+   track.stop();
+  });
+
+  barcodeStream=null;
+ }
+
+ const video=document.getElementById("barcodeVideo");
+
+ if(video){
+  video.pause();
+  video.srcObject=null;
+ }
+
+ const box=document.getElementById("barcodeScannerBox");
+
+ if(box){
+  box.style.display="none";
+ }
+}
+
 </script>
 
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
-      .then(() => {
-        console.log("PWA Service Worker Registered");
-      })
-      .catch((error) => {
-        console.error("Service Worker Error:", error);
-      });
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
+
+const loginScreen = document.getElementById("loginScreen");
+const appShell = document.getElementById("appShell");
+const loginMessage = document.getElementById("loginMessage");
+const loginButton = document.getElementById("loginButton");
+const validKeys = new Set(["products", "salesHistory", "shopDetails", "userProfile"]);
+let auth = null;
+let database = null;
+let authMode = "login";
+let authReadyResolve;
+window.firebaseReady = new Promise(resolve => { authReadyResolve = resolve; });
+window.isUserAuthenticated = false;
+
+function showLogin(message="") {
+ window.isUserAuthenticated = false;
+ if (typeof window.clearPrivateData === "function") window.clearPrivateData();
+ document.body.classList.remove("admin-authenticated");
+ appShell.hidden = true;
+ loginScreen.hidden = false;
+ if (message) loginMessage.textContent = message;
+}
+
+function showApp() {
+ loginScreen.hidden = true;
+ appShell.hidden = false;
+ document.body.classList.add("admin-authenticated");
+ loginMessage.textContent = "";
+}
+
+function validateConfig() {
+ return firebaseConfig &&
+  firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_") &&
+  firebaseConfig.authDomain && !firebaseConfig.authDomain.startsWith("YOUR_") &&
+  firebaseConfig.databaseURL && !firebaseConfig.databaseURL.startsWith("https://YOUR_") &&
+  firebaseConfig.projectId && !firebaseConfig.projectId.startsWith("YOUR_") &&
+  firebaseConfig.appId && !firebaseConfig.appId.startsWith("YOUR_") &&
+  true;
+}
+
+function openLegacyDatabase() {
+ return new Promise((resolve, reject) => {
+  const request = indexedDB.open("ElectronicsShopDB", 1);
+  request.onupgradeneeded = event => {
+   const db = event.target.result;
+   if (!db.objectStoreNames.contains("data")) db.createObjectStore("data", { keyPath: "key" });
+  };
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+ });
+}
+
+async function migrateLegacyData(uid) {
+ const remoteRef = ref(database, `users/${uid}`);
+ const remote = await get(remoteRef);
+ if (remote.exists()) return;
+ // Preserve the previous single-admin cloud data by copying it into the new per-user path.
+ if (ADMIN_UID && uid === ADMIN_UID) {
+  const oldAdmin = await get(ref(database, `admins/${uid}`));
+  if (oldAdmin.exists()) { await set(remoteRef, oldAdmin.val()); return; }
+ }
+
+ let legacy;
+ try { legacy = await openLegacyDatabase(); }
+ catch (error) { console.warn("Legacy local data could not be opened:", error); return; }
+
+ try {
+  if (!legacy.objectStoreNames.contains("data")) return;
+  const records = await new Promise((resolve, reject) => {
+   const tx = legacy.transaction("data", "readonly");
+   const req = tx.objectStore("data").getAll();
+   req.onsuccess = () => resolve(req.result || []);
+   req.onerror = () => reject(req.error);
   });
+  const migrated = {};
+  for (const item of records) {
+   if (validKeys.has(item.key) && item.value !== undefined) migrated[item.key] = item.value;
+  }
+  if (Object.keys(migrated).length) {
+   await set(remoteRef, migrated);
+   // Delete the old plaintext local database only after successful cloud migration.
+   legacy.close();
+   await new Promise(resolve => {
+    const del = indexedDB.deleteDatabase("ElectronicsShopDB");
+    del.onsuccess = del.onerror = del.onblocked = () => resolve();
+   });
+  } else {
+   legacy.close();
+   await new Promise(resolve => {
+    const del = indexedDB.deleteDatabase("ElectronicsShopDB");
+    del.onsuccess = del.onerror = del.onblocked = () => resolve();
+   });
+  }
+ } catch (error) {
+  legacy.close();
+  throw error;
+ }
+}
+
+window.firebaseGetData = async key => {
+ if (!validKeys.has(key) || !window.isUserAuthenticated) throw new Error("Unauthorized data request.");
+ const snap = await get(ref(database, `users/${auth.currentUser.uid}/${key}`));
+ return snap.exists() ? snap.val() : undefined;
+};
+
+window.firebaseSaveData = async (key, value) => {
+ if (!validKeys.has(key) || !window.isUserAuthenticated) throw new Error("Unauthorized data update.");
+ await set(ref(database, `users/${auth.currentUser.uid}/${key}`), value);
+ return true;
+};
+
+window.toggleAuthMode = () => {
+ authMode = authMode === "login" ? "signup" : "login";
+ document.getElementById("loginButton").textContent = authMode === "login" ? "Login" : "Create Account";
+ document.getElementById("authSwitchText").textContent = authMode === "login" ? "নতুন Account নেই?" : "আগে থেকেই Account আছে?";
+ document.getElementById("authSwitchButton").textContent = authMode === "login" ? "Sign Up" : "Login";
+ document.getElementById("adminPassword").setAttribute("autocomplete", authMode === "login" ? "current-password" : "new-password");
+ document.getElementById("loginMessage").textContent = "";
+};
+
+window.accountSubmit = async event => {
+ event.preventDefault();
+ if (!auth) { loginMessage.textContent = "Firebase configuration সম্পূর্ণ হয়নি।"; return; }
+ const email = document.getElementById("adminEmail").value.trim();
+ const password = document.getElementById("adminPassword").value;
+ loginButton.disabled = true;
+ loginMessage.textContent = authMode === "login" ? "Login করা হচ্ছে..." : "নতুন Account তৈরি হচ্ছে...";
+ try {
+  if (authMode === "signup") {
+   await createUserWithEmailAndPassword(auth, email, password);
+  } else {
+   await signInWithEmailAndPassword(auth, email, password);
+  }
+ } catch (error) {
+  const messages = {
+   "auth/email-already-in-use": "এই Email দিয়ে Account আগে থেকেই আছে। Login করুন।",
+   "auth/invalid-email": "সঠিক Email Address দিন।",
+   "auth/weak-password": "Password কমপক্ষে ৬ অক্ষরের হতে হবে।",
+   "auth/invalid-credential": "Email অথবা Password সঠিক নয়।",
+   "auth/network-request-failed": "Internet সংযোগ বা Firebase-এর সঙ্গে নেটওয়ার্ক সংযোগ পরীক্ষা করুন।",
+   "auth/unauthorized-domain": "এই Website Domain Firebase Authentication-এর Authorized domains-এ যোগ করা নেই।",
+   "auth/operation-not-allowed": "Firebase Console-এ Email/Password Sign-in চালু করুন।",
+   "auth/too-many-requests": "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন.",
+   "auth/invalid-api-key": "Firebase API Key ভুল বা নিষ্ক্রিয়। firebase-config.js পরীক্ষা করুন।",
+   "auth/app-not-authorized": "এই Web App Firebase Project-এ অনুমোদিত নয়।",
+   "auth/user-disabled": "এই Account নিষ্ক্রিয় করা হয়েছে।",
+   "auth/weak-password": "Password কমপক্ষে ৬ অক্ষরের হতে হবে."
+  };
+  loginMessage.textContent = (messages[error.code] || "সমস্যা হয়েছে: " + (error.message || error.code)) + " [" + (error.code || "unknown") + "]";
+ } finally { loginButton.disabled = false; }
+};
+
+window.adminLogin = window.accountSubmit;
+
+window.adminLogout = async () => {
+ try {
+  if (typeof closeBarcodeScanner === "function") closeBarcodeScanner();
+  await signOut(auth);
+ } catch (error) { loginMessage.textContent = "Logout সমস্যা: " + error.message; }
+};
+
+if (!validateConfig()) {
+ loginMessage.textContent = "প্রথমে firebase-config.js ফাইলে Firebase Project Configuration এবং Admin UID বসান। SETUP নির্দেশিকা দেখুন।";
+ loginButton.disabled = true;
+ authReadyResolve();
+} else {
+ try {
+  const app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  database = getDatabase(app);
+  await setPersistence(auth, browserLocalPersistence);
+  authReadyResolve();
+  onAuthStateChanged(auth, async user => {
+   if (!user) { showLogin(); return; }
+   try {
+    window.isUserAuthenticated = true;
+    await migrateLegacyData(user.uid);
+    await window.startApp();
+    showApp();
+   } catch (error) {
+    window.isUserAuthenticated = false;
+    console.error("Secure app startup failed:", error);
+    showLogin("ডেটা লোড করা যায়নি। Internet ও Firebase Rules/Configuration পরীক্ষা করুন।");
+   }
+  });
+ } catch (error) {
+  console.error(error);
+  loginMessage.textContent = "Firebase চালু করা যায়নি: " + error.message;
+  authReadyResolve();
+ }
 }
 </script>
+
 </body>
 </html>

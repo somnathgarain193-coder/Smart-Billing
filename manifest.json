@@ -1,14 +1,13 @@
-
 {
-  "name": "Electronics Shop Management",
-  "short_name": "Electronics Shop",
-  "description": "Electronics Shop Billing and Management Software",
+  "name": "Universal Retail Shop Management App",
+  "short_name": "Universal Retail",
+  "description": "Smart billing, inventory and retail shop management",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f1f4f9",
-  "theme_color": "#173b67",
+  "background_color": "#071b49",
+  "theme_color": "#071b49",
   "icons": [
     {
       "src": "./icon-192.png",
@@ -21,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

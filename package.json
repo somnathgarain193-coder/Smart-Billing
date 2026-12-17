@@ -1,0 +1,49 @@
+{
+  "name": "universal-retail-smart-billing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Universal Retail Smart Billing - Android and Windows builds",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "cap:sync": "npm run prepare:web && cap sync android",
+    "android:debug": "npm run prepare:web && cap sync android && cd android && gradlew.bat assembleDebug",
+    "windows:dist": "npm run prepare:web && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/android": "^7.4.3",
+    "electron": "^36.4.0",
+    "electron-builder": "^26.0.12"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.universalretail.smartbilling",
+    "productName": "Universal Retail",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
