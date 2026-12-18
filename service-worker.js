@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "universal-retail-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v19-app-version-18-annual-plans";
+const CACHE_NAME = CACHE_PREFIX + "v20-support-screenshot-rtdb";
 const APP_FILES = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./subscription.js", "./admin-dashboard.js", "./account-center.js", "./language.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
