@@ -32,9 +32,8 @@ function addSubscriptionPage() {
  container.appendChild(page);
  button.dataset.lockAllowed="true";
  $("subscriptionSupportButton").addEventListener("click",()=>{
-  const supportNav=[...document.querySelectorAll("#appShell nav button")].find(b=>b.textContent.trim()==="Help & Support");
-  if(supportNav) supportNav.click();
-  else window.showPage("supportPage");
+  window.showPage("supportPage");
+  if (typeof window.loadSupportPage === "function") window.loadSupportPage();
  });
 }
 function applyLockState() {
