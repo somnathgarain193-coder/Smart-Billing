@@ -1,0 +1,198 @@
+import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getDatabase, ref, get, push, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
+
+const WA_NUMBER = "919239604178";
+const WA_URL = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Hello, I need help with Smart Billing.");
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
+let database, auth, currentUser, activeTicketUid = null;
+
+function addSupportUI() {
+ const nav = document.querySelector("#appShell nav");
+ const container = document.querySelector("#appShell .container");
+ if (!nav || !container || $("supportPage")) return;
+ const button = document.createElement("button");
+ button.type = "button";
+ button.textContent = "Help & Support";
+ button.addEventListener("click", () => showSupportPage(button));
+ nav.appendChild(button);
+ const page = document.createElement("section");
+ page.id = "supportPage";
+ page.className = "page";
+ page.innerHTML = `
+  <h3 class="section-title">Help & Support</h3>
+  <div class="card">
+   <h3>Contact Support</h3>
+   <p class="muted">দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।</p>
+   <div class="button-row"><a class="btn btn-success" style="display:inline-block;text-decoration:none" href="${WA_URL}" target="_blank" rel="noopener">WhatsApp Support</a></div>
+   <p class="muted mt-10">WhatsApp: +91 9239604178</p>
+  </div>
+  <div class="card">
+   <h3>Create Support Ticket</h3>
+   <div class="form-grid">
+    <div class="form-group"><label for="supportCategory">Category</label><select id="supportCategory"><option>Technical Issue</option><option>Billing / Invoice</option><option>Subscription / Payment</option><option>Account / Login</option><option>Feature Request</option><option>Other</option></select></div>
+    <div class="form-group"><label for="supportSubject">Subject</label><input id="supportSubject" maxlength="100" placeholder="সমস্যার সংক্ষিপ্ত শিরোনাম"></div>
+    <div class="form-group full"><label for="supportDescription">Description</label><textarea id="supportDescription" maxlength="3000" placeholder="সমস্যাটি বিস্তারিত লিখুন..." rows="5"></textarea></div>
+   </div>
+   <p class="muted">নিরাপত্তার জন্য Password, OTP বা Payment PIN লিখবেন না।</p>
+   <div class="button-row"><button id="createSupportTicket" class="btn btn-success" type="button">Submit Ticket</button></div>
+   <p id="supportMessage" class="muted" role="status"></p>
+  </div>
+  <div class="card">
+   <h3>My Support Tickets</h3>
+   <div id="mySupportTickets"><p class="muted">Loading...</p></div>
+  </div>
+  <div id="adminSupportPanel" class="card" hidden>
+   <h3>Admin Support Dashboard</h3>
+   <p class="muted">সব ব্যবহারকারীর Support Ticket এবং Shop/Owner তথ্য এখানে দেখা যাবে।</p>
+   <div id="allSupportTickets"><p class="muted">Loading...</p></div>
+  </div>`;
+ container.appendChild(page);
+ $("createSupportTicket").addEventListener("click", createTicket);
+}
+
+function showSupportPage(button) {
+ if (typeof window.showPage === "function") window.showPage("supportPage", button);
+ else {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  $("supportPage").classList.add("active");
+ }
+ loadMyTickets().catch(showError);
+ if (currentUser && currentUser.uid === ADMIN_UID) loadAllTickets().catch(showError);
+}
+
+function showError(error) {
+ console.error("Support error:", error);
+ const target = $("supportMessage");
+ if (target) target.textContent = "সমস্যা হয়েছে। Internet এবং Firebase Rules পরীক্ষা করুন।";
+}
+
+async function createTicket() {
+ const subject = $("supportSubject").value.trim();
+ const description = $("supportDescription").value.trim();
+ const category = $("supportCategory").value;
+ const message = $("supportMessage");
+ if (!subject || !description) { message.textContent = "Subject এবং Description পূরণ করুন।"; return; }
+ if (subject.length > 100 || description.length > 3000) { message.textContent = "লেখার সীমা অতিক্রম হয়েছে।"; return; }
+ const button = $("createSupportTicket");
+ button.disabled = true;
+ message.textContent = "Ticket জমা হচ্ছে...";
+ try {
+  const uid = currentUser.uid;
+  const [shopSnap, ownerSnap] = await Promise.all([
+   get(ref(database, `users/${uid}/shopDetails`)),
+   get(ref(database, `users/${uid}/userProfile`))
+  ]);
+  const shop = shopSnap.val() || {};
+  const owner = ownerSnap.val() || {};
+  const ticketRef = push(ref(database, `supportTickets/${uid}`));
+  const ticket = {
+   ticketId: ticketRef.key, ownerUid: uid, ownerEmail: currentUser.email || "",
+   shopName: String(shop.name || "Not provided").slice(0,120),
+   ownerName: String(owner.name || "Not provided").slice(0,120),
+   category, subject, description, status: "Pending",
+   createdAt: Date.now(), updatedAt: Date.now(), messages: {}
+  };
+  await set(ticketRef, ticket);
+  $("supportSubject").value = "";
+  $("supportDescription").value = "";
+  message.textContent = "Ticket সফলভাবে জমা হয়েছে। Ticket ID: " + ticket.ticketId;
+  await loadMyTickets();
+  if (currentUser.uid === ADMIN_UID) await loadAllTickets();
+ } catch (error) { console.error(error); message.textContent = "Ticket জমা হয়নি। Firebase Rules ও Internet পরীক্ষা করুন।"; }
+ finally { button.disabled = false; }
+}
+
+function statusLabel(status) {
+ const s = String(status || "Pending");
+ return esc(s);
+}
+
+async function loadMyTickets() {
+ const snap = await get(ref(database, `supportTickets/${currentUser.uid}`));
+ const tickets = [];
+ snap.forEach(child => tickets.push(child.val()));
+ tickets.sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));
+ $("mySupportTickets").innerHTML = tickets.length ? tickets.map(ticket => ticketCard(ticket, false)).join("") : '<p class="muted">এখনও কোনো Ticket তৈরি করা হয়নি।</p>';
+ bindTicketActions(false);
+}
+
+async function loadAllTickets() {
+ if (currentUser.uid !== ADMIN_UID) return;
+ $("adminSupportPanel").hidden = false;
+ const snap = await get(ref(database, "supportTickets"));
+ const tickets = [];
+ snap.forEach(userNode => userNode.forEach(child => tickets.push(child.val())));
+ tickets.sort((a,b) => (Number(b.updatedAt)||0) - (Number(a.updatedAt)||0));
+ $("allSupportTickets").innerHTML = tickets.length ? tickets.map(ticket => ticketCard(ticket, true)).join("") : '<p class="muted">কোনো Ticket নেই।</p>';
+ bindTicketActions(true);
+}
+
+function ticketCard(ticket, admin) {
+ const uid = esc(ticket.ownerUid || "");
+ const messages = Object.values(ticket.messages || {}).sort((a,b) => (Number(a.createdAt)||0) - (Number(b.createdAt)||0));
+ return `<div class="card" style="border:1px solid #e2e8f0;box-shadow:none">
+  <p><strong>${esc(ticket.subject)}</strong> — <span>${statusLabel(ticket.status)}</span></p>
+  <p class="muted">Ticket: ${esc(ticket.ticketId)} · ${esc(ticket.category)} · ${dateText(ticket.createdAt)}</p>
+  ${admin ? `<p class="muted">Shop: ${esc(ticket.shopName)} | Owner: ${esc(ticket.ownerName)} | Email: ${esc(ticket.ownerEmail)}</p>` : ""}
+  <p style="white-space:pre-wrap;margin:10px 0">${esc(ticket.description)}</p>
+  <div style="background:#f8fafc;padding:10px;border-radius:8px;margin:10px 0">
+   <strong>Conversation</strong>
+   ${messages.length ? messages.map(m => `<p style="white-space:pre-wrap;margin-top:8px"><strong>${esc(m.senderRole === "admin" ? "Support Team" : "You")}:</strong> ${esc(m.text)}<br><span class="muted">${dateText(m.createdAt)}</span></p>`).join("") : '<p class="muted">কোনো Reply নেই।</p>'}
+  </div>
+  <div class="form-group"><label>Reply</label><textarea id="reply-${esc(ticket.ticketId)}" rows="2" maxlength="2000" placeholder="আপনার Reply লিখুন..."></textarea></div>
+  <div class="button-row">
+   <button class="btn" type="button" data-reply="${esc(ticket.ticketId)}" data-uid="${uid}" data-admin="${admin}">Send Reply</button>
+   ${admin ? `<select data-status="${esc(ticket.ticketId)}" data-uid="${uid}"><option ${ticket.status==="Pending"?"selected":""}>Pending</option><option ${ticket.status==="In Progress"?"selected":""}>In Progress</option><option ${ticket.status==="Resolved"?"selected":""}>Resolved</option><option ${ticket.status==="Closed"?"selected":""}>Closed</option></select>` : ""}
+  </div>
+ </div>`;
+}
+
+function bindTicketActions(admin) {
+ document.querySelectorAll("#supportPage [data-reply]").forEach(button => {
+  button.onclick = async () => {
+   const ticketId = button.dataset.reply, uid = button.dataset.uid;
+   const text = $("reply-" + ticketId).value.trim();
+   if (!text) return;
+   button.disabled = true;
+   try {
+    const msgRef = push(ref(database, `supportTickets/${uid}/${ticketId}/messages`));
+    await set(msgRef, { text: text.slice(0,2000), senderUid: currentUser.uid, senderRole: admin ? "admin" : "user", createdAt: Date.now() });
+    await update(ref(database, `supportTickets/${uid}/${ticketId}`), { updatedAt: Date.now() });
+    if (admin) await loadAllTickets(); else await loadMyTickets();
+   } catch (error) { showError(error); }
+   finally { button.disabled = false; }
+  };
+ });
+ document.querySelectorAll("#supportPage [data-status]").forEach(select => {
+  select.onchange = async () => {
+   try {
+    await update(ref(database, `supportTickets/${select.dataset.uid}/${select.dataset.status}`), { status: select.value, updatedAt: Date.now() });
+    await loadAllTickets();
+   } catch (error) { showError(error); }
+  };
+ });
+}
+
+(async function initSupport() {
+ try {
+  await window.firebaseReady;
+  if (!window.isUserAuthenticated) return;
+  const app = getApp();
+  auth = getAuth(app);
+  database = getDatabase(app, firebaseConfig.databaseURL);
+  auth.onAuthStateChanged ? null : null;
+  auth.currentUser && (currentUser = auth.currentUser);
+  addSupportUI();
+  auth.onAuthStateChanged;
+  const { onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js");
+  onAuthStateChanged(auth, user => {
+   currentUser = user;
+   if (!user) return;
+   if (user.uid === ADMIN_UID) $("adminSupportPanel") && ($("adminSupportPanel").hidden = false);
+  });
+ } catch (error) { console.error("Support initialization failed:", error); }
+})();
