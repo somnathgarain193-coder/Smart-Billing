@@ -8,14 +8,10 @@ let auth, db, currentUser;
 const dateLabel = value => value ? new Date(Number(value)).toLocaleString() : "No expiry date set";
 
 function addSubscriptionPage() {
- const nav=document.querySelector("#appShell nav");
  const container=document.querySelector("#appShell .container");
- if(!nav||!container||$("subscriptionPage")) return;
- const button=document.createElement("button");
- button.type="button"; button.id="subscriptionNav"; button.dataset.lockAllowed="true";
- button.textContent="Subscription";
- button.addEventListener("click",()=>window.showPage("subscriptionPage",button));
- nav.appendChild(button);
+ const button=$("subscriptionShortcut");
+ if(!container||!button||$("subscriptionPage")) return;
+ button.addEventListener("click",()=>window.showPage("subscriptionPage"));
  const page=document.createElement("section");
  page.id="subscriptionPage"; page.className="page";
  page.innerHTML=`

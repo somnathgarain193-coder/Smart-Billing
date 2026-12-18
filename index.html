@@ -709,11 +709,13 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
   </div>
   <div style="display:flex;gap:8px;align-items:center;position:relative">
    <button class="btn btn-light" onclick="showPage('dashboard')">Dashboard</button>
+   <button id="subscriptionShortcut" class="btn btn-light" data-lock-allowed="true" aria-label="Subscription" title="Subscription" onclick="showPage('subscriptionPage')">💳</button>
+   <button id="supportShortcut" class="btn btn-light" data-lock-allowed="true" aria-label="Help and Support" title="Help &amp; Support" onclick="showPage('supportPage');window.loadSupportPage?.()">🎧</button>
    <button id="settingsShortcut" class="btn btn-light" aria-label="Settings" title="Settings" onclick="showPage('settings')">⚙</button>
    <details id="profileMenu" class="profile-menu">
     <summary id="profileMenuButton" data-lock-allowed="true" aria-label="User Profile"><img id="headerProfileImage" alt="Profile"><span id="headerProfileInitial">U</span></summary>
     <div class="profile-popover"><strong id="menuShopName">Shop name</strong><p id="menuOwnerName">Owner name</p><p id="menuBusinessCategory">Business category</p>
-     <button type="button" class="btn btn-light" onclick="showPage('settings');document.getElementById('profileMenu').open=false">Edit Profile</button>
+     <button type="button" class="btn btn-light" onclick="showPage('profilePage');document.getElementById('profileMenu').open=false">Edit Profile</button>
      <button type="button" class="btn btn-danger" data-lock-allowed="true" onclick="adminLogout()">Logout</button>
     </div>
    </details>
@@ -730,7 +732,6 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
  <button onclick="showPage('billing',this)">Billing</button>
  <button onclick="showPage('history',this)">History</button>
  <button onclick="showPage('reports',this)">Reports</button>
- <button onclick="showPage('settings',this)">Settings</button>
 </nav>
 
 <!-- DASHBOARD -->
@@ -1322,23 +1323,9 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
 
 </section>
 
-<!-- SETTINGS PAGE -->
-
-<section id="settings" class="page">
-
+<!-- PROFILE PAGE: owner and shop details -->
+<section id="profilePage" class="page">
  <div class="card">
-
-  <div class="card">
-   <h3>App Settings</h3>
-   <div class="form-group"><label for="languageSelector">Language</label><select id="languageSelector"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select></div>
-   <div class="button-row"><button class="btn btn-light" type="button" onclick="showTermsOfService()">App Terms of Service</button></div>
-   <div id="termsOfServicePanel" class="card" hidden><h3>Terms of Service</h3><p class="muted">Use this application for lawful shop management and billing. Keep your login credentials private. You are responsible for invoice accuracy, tax settings, backups and business records. Subscription access is subject to the active plan.</p></div>
-  </div>
-  <div class="card"><h3>Send Feedback</h3><p class="muted">আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।</p>
-   <div class="form-group"><label for="feedbackCategory">Feedback Category</label><select id="feedbackCategory"><option>Suggestion</option><option>Bug Report</option><option>App Experience</option><option>Other</option></select></div>
-   <div class="form-group mt-10"><label for="feedbackText">Your Feedback</label><textarea id="feedbackText" rows="4" maxlength="2000" placeholder="আপনার মতামত লিখুন..."></textarea></div>
-   <div class="button-row"><button class="btn btn-success" id="sendFeedbackButton" type="button">Send Feedback</button></div><p id="feedbackMessage" class="muted" role="status"></p>
-  </div>
   <h3>Profile Settings</h3>
 
   <div class="profile-section">
@@ -1435,6 +1422,28 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
   </button>
  </div>
 
+</div>
+
+
+</section>
+
+<!-- SETTINGS PAGE -->
+
+<section id="settings" class="page">
+
+ <div class="card">
+
+  <div class="card">
+   <h3>App Settings</h3>
+   <div class="form-group"><label for="languageSelector">Language</label><select id="languageSelector"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select></div>
+   <div class="button-row"><button class="btn btn-light" type="button" onclick="showTermsOfService()">App Terms of Service</button></div>
+   <div id="termsOfServicePanel" class="card" hidden><h3>Terms of Service</h3><p class="muted">Use this application for lawful shop management and billing. Keep your login credentials private. You are responsible for invoice accuracy, tax settings, backups and business records. Subscription access is subject to the active plan.</p></div>
+  </div>
+  <div class="card"><h3>Send Feedback</h3><p class="muted">আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।</p>
+   <div class="form-group"><label for="feedbackCategory">Feedback Category</label><select id="feedbackCategory"><option>Suggestion</option><option>Bug Report</option><option>App Experience</option><option>Other</option></select></div>
+   <div class="form-group mt-10"><label for="feedbackText">Your Feedback</label><textarea id="feedbackText" rows="4" maxlength="2000" placeholder="আপনার মতামত লিখুন..."></textarea></div>
+   <div class="button-row"><button class="btn btn-success" id="sendFeedbackButton" type="button">Send Feedback</button></div><p id="feedbackMessage" class="muted" role="status"></p>
+  </div>
 </div>
 
 <!-- BACKUP AND RESTORE -->
