@@ -1594,7 +1594,7 @@ async function loadAllData(){
  shopDetails=await dbGet("shopDetails")||{};
 
  // Migrate only the old generic default; never overwrite a shop name entered by the user.
- if (shopDetails.name === "Universal Retail Shop") {
+ if (!shopDetails.name || shopDetails.name === "Universal Retail Shop") {
   shopDetails.name = "CounterStock";
   await saveData("shopDetails", shopDetails);
  }
