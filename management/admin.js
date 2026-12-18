@@ -1,0 +1,95 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { firebaseConfig, ADMIN_UID } from "../firebase-config.js";
+
+const $ = id => document.getElementById(id);
+const app = initializeApp(firebaseConfig, "CounterStockManagement");
+const auth = getAuth(app);
+const db = getDatabase(app, firebaseConfig.databaseURL);
+let admin = null, users = [], subscriptions = {}, tickets = [], feedback = [];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const date = v => v ? new Date(Number(v)).toLocaleString() : "Not set";
+const setNotice = (msg, bad=false) => { $("notice").textContent=msg; $("notice").classList.toggle("error",bad); };
+function showAdmin(user) {
+  $("loginPanel").classList.toggle("hidden",!!user);
+  $("adminApp").classList.toggle("hidden",!user);
+  $("signOut").classList.toggle("hidden",!user);
+}
+function expiry(sub) { return Number(sub?.expiresAt)||0; }
+function isPaidActive(sub) { return sub?.status==="PAID" && expiry(sub)>Date.now(); }
+function tab(name) {
+  for (const n of ["users","tickets","feedback"]) {
+    $(n+"Tab").classList.toggle("hidden",n!==name);
+    document.querySelector('[data-tab="'+n+'"]').classList.toggle("active",n===name);
+  }
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault(); $("loginBtn").disabled=true; $("loginMessage").textContent="Signing in…";
+ try { await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value); }
+ catch(err){ $("loginMessage").textContent="Sign-in failed. Check your email, password and Firebase Authentication settings."; console.error(err); }
+ finally{$("loginBtn").disabled=false;}
+});
+$("signOut").addEventListener("click",()=>signOut(auth));
+onAuthStateChanged(auth,async user=>{
+ if(!user){admin=null;showAdmin(null);return;}
+ if(user.uid!==ADMIN_UID){await signOut(auth);$("loginMessage").textContent="Access denied. This account is not an authorized administrator.";showAdmin(null);return;}
+ admin=user;showAdmin(user);await refreshAll();
+});
+async function refreshAll(){
+ setNotice("Loading shared CounterStock data…");
+ try{
+  const [u,s,t,f]=await Promise.all([
+   get(ref(db,"users")),get(ref(db,"subscriptions")),get(ref(db,"supportTickets")),get(ref(db,"userFeedback"))
+  ]);
+  users=[];u.forEach(n=>users.push({uid:n.key,data:n.val()||{}}));
+  subscriptions=s.val()||{};tickets=[];t.forEach(un=>un.forEach(tn=>tickets.push({...tn.val(),uid:un.key})));
+  feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));
+  renderStats();renderUsers();renderTickets();renderFeedback();setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
+ }catch(err){console.error(err);setNotice("Could not load data. Check Firebase Realtime Database rules and network connection.",true);}
+}
+function renderStats(){
+ $("totalUsers").textContent=users.length;
+ $("activePaid").textContent=users.filter(u=>isPaidActive(subscriptions[u.uid])).length;
+ $("expiredUsers").textContent=users.filter(u=>{const s=subscriptions[u.uid];return s&&(s.status==="EXPIRED"||(s.status==="PAID"&&expiry(s)<=Date.now()));}).length;
+ $("openTickets").textContent=tickets.filter(t=>!["Resolved","Closed"].includes(t.status)).length;
+}
+function renderUsers(){
+ const q=$("userSearch").value.trim().toLowerCase();
+ const list=users.filter(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return [uid,shop.name,owner.name,owner.email,data.email].join(" ").toLowerCase().includes(q);});
+ $("usersTable").innerHTML=list.length?'<table><thead><tr><th>Shop / Owner</th><th>User UID</th><th>Subscription</th><th>Admin actions</th></tr></thead><tbody>'+list.map(({uid,data})=>{
+ const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{};
+ const status=s.status||"NO PLAN";
+ const hasPriorSubscription=Boolean(s.history?.length||s.startsAt||s.expiresAt||s.status);
+ const planAction=hasPriorSubscription?'<button data-plan="renew" data-uid="'+esc(uid)+'">Renew ₹599/year</button>':'<button class="success" data-plan="first" data-uid="'+esc(uid)+'">Activate ₹449 first year</button>';
+ return '<tr><td><strong>'+esc(shop.name||"Shop not named")+'</strong><br>'+esc(owner.name||"Owner not named")+'<br><span class="muted">'+esc(owner.email||data.email||"") + '</span></td><td>'+esc(uid)+'</td><td><strong>'+esc(status)+'</strong><br><span class="muted">Expires: '+esc(date(s.expiresAt))+'</span></td><td><div class="actions">'+planAction+'<button class="secondary" data-refresh="1">Refresh</button></div></td></tr>';
+ }).join("")+'</tbody></table>':'<p class="empty">No matching users.</p>';
+ $("usersTable").querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>activatePlan(b.dataset.uid,b.dataset.plan,b)));
+ $("usersTable").querySelectorAll("[data-refresh]").forEach(b=>b.addEventListener("click",refreshAll));
+}
+async function activatePlan(uid,kind,button){
+ const amount=kind==="first"?449:599, label=kind==="first"?"First annual subscription":"Annual renewal";
+ if(!confirm("Confirm that ₹"+amount+" payment has been received from this customer, then activate "+label+"?"))return;
+ button.disabled=true;
+ try{
+  const now=Date.now(),old=subscriptions[uid]||{},oldExpiry=expiry(old);
+  const startsAt=kind==="renew"&&oldExpiry>now?oldExpiry:now;
+  const nextExpiry=startsAt+365*86400000;
+  const history=Array.isArray(old.history)?old.history.slice():[];
+  if(old.status||old.startsAt||old.expiresAt)history.push({status:old.status||"UNKNOWN",startsAt:old.startsAt||null,expiresAt:old.expiresAt||null,amount:old.amount||null,archivedAt:now});
+  const value={...old,status:"PAID",plan:"ANNUAL",amount,currency:"INR",durationDays:365,startsAt,expiresAt:nextExpiry,paymentStatus:"VERIFIED_BY_ADMIN",updatedAt:now,updatedBy:admin.uid,history:history.slice(-50)};
+  await set(ref(db,"subscriptions/"+uid),value);await refreshAll();
+ }catch(err){console.error(err);setNotice("Subscription update failed. Verify admin database permissions.",true);}
+ finally{button.disabled=false;}
+}
+function renderTickets(){
+ tickets.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
+ $("ticketsList").innerHTML=tickets.length?tickets.map(t=>'<article class="ticket"><strong>'+esc(t.subject||"Support request")+'</strong><p class="muted">'+esc(t.shopName||"Shop")+' · '+esc(t.ownerName||"Owner")+' · '+esc(t.ownerEmail||"")+' · '+esc(date(t.createdAt))+'</p><p>'+esc(t.description||"")+'</p><p>Status: <strong>'+esc(t.status||"Pending")+'</strong> · Ticket: '+esc(t.ticketId||"")+'</p><div class="actions"><button data-ticket-status="In Progress" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">In Progress</button><button class="success" data-ticket-status="Resolved" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Resolve</button><button class="secondary" data-ticket-status="Pending" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Reopen</button></div></article>').join(""):'<p class="empty">No support tickets found.</p>';
+ $("ticketsList").querySelectorAll("[data-ticket-status]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await update(ref(db,"supportTickets/"+b.dataset.uid+"/"+b.dataset.id),{status:b.dataset.ticketStatus,updatedAt:Date.now(),updatedBy:admin.uid});await refreshAll();}catch(e){console.error(e);setNotice("Ticket update failed. Check database permissions.",true);}finally{b.disabled=false;}}));
+}
+function renderFeedback(){
+ feedback.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+ $("feedbackList").innerHTML=feedback.length?feedback.map(f=>'<article class="feedback"><strong>'+esc(f.category||"Feedback")+'</strong><p class="muted">Shop: '+esc(f.shopName||"—")+' · Owner: '+esc(f.ownerName||"—")+' · '+esc(f.email||"")+' · '+esc(date(f.createdAt))+'</p><p>'+esc(f.message||"")+'</p><small class="muted">UID: '+esc(f.uid)+'</small></article>').join(""):'<p class="empty">No feedback received yet.</p>';
+}
+$("userSearch").addEventListener("input",renderUsers);

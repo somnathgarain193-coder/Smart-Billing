@@ -28,6 +28,7 @@ jobs:
           node --input-type=module --check < subscription.js
           node --input-type=module --check < language.js
           node --input-type=module --check < firebase-config.js
+          node --input-type=module --check < management/admin.js
           node --check scripts/prepare-web.mjs
       - name: Check inline scripts in index.html
         run: |
@@ -60,3 +61,4 @@ jobs:
           test -f www/admin-dashboard.js
           test -f www/account-center.js
           test -f www/service-worker.js
+          test -f management/index.html
