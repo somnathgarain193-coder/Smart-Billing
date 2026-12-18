@@ -21,16 +21,46 @@ function addSubscriptionPage() {
    <h3>Current Plan</h3>
    <p id="subscriptionStatus" role="status">লোড হচ্ছে...</p>
    <p>Expiry: <strong id="subscriptionExpiry">—</strong></p>
-   <p class="muted">Free/Paid Subscription চালু বা নবায়ন করার জন্য Admin-এর সঙ্গে যোগাযোগ করুন।</p>
-   <button type="button" class="btn btn-success" id="subscriptionSupportButton">Open User Support</button>
+   <p class="muted">Choose a plan below to request activation or purchase.</p>
+   <button type="button" class="btn btn-light" id="subscriptionSupportButton">Open User Support</button>
+  </div>
+  <div class="card">
+   <h3>Available Plans</h3>
+   <div class="form-grid">
+    <div class="card" style="border:1px solid #cbd5e1;box-shadow:none;margin:0">
+     <h3>Free Plan</h3>
+     <p style="font-size:24px;font-weight:bold;color:#173b67">₹0</p>
+     <p class="muted">Request free plan activation from the Admin.</p>
+     <button type="button" class="btn btn-light" id="requestFreePlan">Request Free Plan</button>
+    </div>
+    <div class="card" style="border:1px solid #2563eb;box-shadow:none;margin:0">
+     <h3>Paid Plan</h3>
+     <p style="font-size:24px;font-weight:bold;color:#173b67">₹149</p>
+     <p class="muted">Request purchase details and validity before making payment.</p>
+     <button type="button" class="btn btn-success" id="purchasePaidPlan">Purchase Subscription</button>
+    </div>
+   </div>
+   <p class="muted mt-10">Online payment checkout is not connected yet. Your request will be sent through Support; the Admin will confirm payment method and subscription validity before payment.</p>
   </div>
   <div class="card"><h3>Previous Subscriptions</h3><div id="previousSubscriptions"><p class="muted">লোড হচ্ছে...</p></div></div>`;
  container.appendChild(page);
  button.dataset.lockAllowed="true";
- $("subscriptionSupportButton").addEventListener("click",()=>{
+ const openPurchaseSupport = (plan) => {
   window.showPage("supportPage");
   if (typeof window.loadSupportPage === "function") window.loadSupportPage();
- });
+  const category = $("supportCategory");
+  const subject = $("supportSubject");
+  const description = $("supportDescription");
+  if (category) category.value = "Subscription / Payment";
+  if (subject) subject.value = plan === "PAID" ? "Paid Subscription Purchase Request" : "Free Plan Activation Request";
+  if (description) description.value = plan === "PAID"
+   ? "I would like to purchase the CounterStock Paid Subscription (listed price ₹149). Please confirm the subscription validity and payment method before I make payment."
+   : "I would like to request activation of the CounterStock Free Plan. Please confirm the available validity and terms.";
+  $("supportMessage")?.scrollIntoView({behavior:"smooth",block:"center"});
+ };
+ $("subscriptionSupportButton").addEventListener("click",()=>openPurchaseSupport("PAID"));
+ $("purchasePaidPlan").addEventListener("click",()=>openPurchaseSupport("PAID"));
+ $("requestFreePlan").addEventListener("click",()=>openPurchaseSupport("FREE"));
 }
 function applyLockState() {
  const locked=!!window.isSubscriptionLocked;
