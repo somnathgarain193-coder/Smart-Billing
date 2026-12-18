@@ -28,7 +28,12 @@ import { getAuth } from "firebase-admin/auth";
 initializeApp({ credential: applicationDefault() });
 
 // Replace with the actual Firebase Authentication UID of the owner/admin account.
-await getAuth().setCustomUserClaims("YOUR_ADMIN_UID", { admin: true });
+const adminAuth = getAuth();
+const adminUser = await adminAuth.getUser("YOUR_ADMIN_UID");
+await adminAuth.setCustomUserClaims("YOUR_ADMIN_UID", {
+  ...adminUser.customClaims,
+  admin: true
+});
 console.log("Admin claim assigned.");
 ```
 
