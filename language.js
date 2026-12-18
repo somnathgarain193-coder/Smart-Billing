@@ -107,6 +107,20 @@ Object.assign(translations.hi, {
  "ডেটা লোড করা যায়নি। Internet ও Firebase Rules পরীক্ষা করুন।":"डेटा लोड नहीं हो सका। इंटरनेट और Firebase Rules जाँचें।"
 });
 
+
+Object.assign(translations.en, {
+ "সব ব্যবহারকারীর Support Ticket এবং Shop/Owner তথ্য এখানে দেখা যাবে।":"All users' support tickets and shop/owner information will appear here.",
+ "এখনও কোনো Ticket তৈরি করা হয়নি।":"No support tickets have been created yet.",
+ "কোনো Ticket নেই।":"There are no support tickets.",
+ "কোনো Reply নেই।":"No replies yet."
+});
+Object.assign(translations.hi, {
+ "সব ব্যবহারকারীর Support Ticket এবং Shop/Owner তথ্য এখানে দেখা যাবে।":"यहाँ सभी उपयोगकर्ताओं के सहायता टिकट और दुकान/मालिक की जानकारी दिखाई देगी।",
+ "এখনও কোনো Ticket তৈরি করা হয়নি।":"अभी तक कोई सहायता टिकट नहीं बनाया गया है।",
+ "কোনো Ticket নেই।":"कोई सहायता टिकट नहीं है।",
+ "কোনো Reply নেই।":"अभी कोई जवाब नहीं है।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
