@@ -17,6 +17,7 @@ function showAdmin(user) {
   $("loginPanel").classList.toggle("hidden",!!user);
   $("adminApp").classList.toggle("hidden",!user);
   $("signOut").classList.toggle("hidden",!user);
+  $("linkGoogleBtn").classList.toggle("hidden",!user);
 }
 function expiry(sub) { return Number(sub?.expiresAt)||0; }
 function isPaidActive(sub) { return sub?.status==="PAID" && expiry(sub)>Date.now(); }
