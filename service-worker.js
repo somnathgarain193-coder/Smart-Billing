@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "universal-retail-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v16-single-firebase-db-language-fix";
+const CACHE_NAME = CACHE_PREFIX + "v17-subscription-purchase-profile-reset";
 const APP_FILES = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./subscription.js", "./admin-dashboard.js", "./account-center.js", "./language.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {

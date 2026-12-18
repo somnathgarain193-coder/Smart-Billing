@@ -166,6 +166,34 @@ Object.assign(translations.hi, {
  "Contact the Admin to activate or renew a Free/Paid subscription.":"Free/Paid सदस्यता सक्रिय या नवीनीकृत करने के लिए एडमिन से संपर्क करें।"
 });
 
+
+Object.assign(translations.bn, {
+ "Choose a plan below to request activation or purchase.":"অ্যাক্টিভেশন বা কেনার অনুরোধ করতে নিচের একটি প্ল্যান বেছে নিন।",
+ "Available Plans":"উপলব্ধ প্ল্যান",
+ "Free Plan":"ফ্রি প্ল্যান",
+ "Paid Plan":"পেইড প্ল্যান",
+ "Request free plan activation from the Admin.":"অ্যাডমিনের কাছে ফ্রি প্ল্যান চালুর অনুরোধ করুন।",
+ "Request Free Plan":"ফ্রি প্ল্যানের অনুরোধ",
+ "Request purchase details and validity before making payment.":"পেমেন্টের আগে মূল্য, মেয়াদ ও পেমেন্টের বিস্তারিত জেনে নিন।",
+ "Purchase Subscription":"সাবস্ক্রিপশন কিনুন",
+ "Online payment checkout is not connected yet. Your request will be sent through Support; the Admin will confirm payment method and subscription validity before payment.":"অনলাইন পেমেন্ট ব্যবস্থা এখনও যুক্ত হয়নি। আপনার অনুরোধ Support-এর মাধ্যমে যাবে; পেমেন্টের আগে অ্যাডমিন পেমেন্ট পদ্ধতি ও সাবস্ক্রিপশনের মেয়াদ নিশ্চিত করবেন।",
+ "I would like to purchase the CounterStock Paid Subscription (listed price ₹149). Please confirm the subscription validity and payment method before I make payment.":"আমি CounterStock Paid Subscription (দেখানো মূল্য ₹149) কিনতে চাই। পেমেন্টের আগে সাবস্ক্রিপশনের মেয়াদ ও পেমেন্ট পদ্ধতি নিশ্চিত করুন।",
+ "I would like to request activation of the CounterStock Free Plan. Please confirm the available validity and terms.":"আমি CounterStock Free Plan চালুর অনুরোধ করছি। অনুগ্রহ করে মেয়াদ ও শর্তাবলি নিশ্চিত করুন।"
+});
+Object.assign(translations.hi, {
+ "Choose a plan below to request activation or purchase.":"सक्रियण या खरीद का अनुरोध करने के लिए नीचे एक योजना चुनें।",
+ "Available Plans":"उपलब्ध योजनाएँ",
+ "Free Plan":"मुफ़्त योजना",
+ "Paid Plan":"सशुल्क योजना",
+ "Request free plan activation from the Admin.":"एडमिन से मुफ़्त योजना सक्रिय करने का अनुरोध करें।",
+ "Request Free Plan":"मुफ़्त योजना का अनुरोध",
+ "Request purchase details and validity before making payment.":"भुगतान करने से पहले कीमत, वैधता और भुगतान विवरण की पुष्टि करें।",
+ "Purchase Subscription":"सदस्यता खरीदें",
+ "Online payment checkout is not connected yet. Your request will be sent through Support; the Admin will confirm payment method and subscription validity before payment.":"ऑनलाइन भुगतान अभी जुड़ा नहीं है। आपका अनुरोध Support के माध्यम से भेजा जाएगा; भुगतान से पहले एडमिन भुगतान विधि और सदस्यता की वैधता की पुष्टि करेंगे।",
+ "I would like to purchase the CounterStock Paid Subscription (listed price ₹149). Please confirm the subscription validity and payment method before I make payment.":"मैं CounterStock Paid Subscription (दर्शाई गई कीमत ₹149) खरीदना चाहता/चाहती हूँ। भुगतान से पहले सदस्यता की वैधता और भुगतान विधि की पुष्टि करें।",
+ "I would like to request activation of the CounterStock Free Plan. Please confirm the available validity and terms.":"मैं CounterStock Free Plan सक्रिय करने का अनुरोध करता/करती हूँ। कृपया वैधता और शर्तों की पुष्टि करें।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
