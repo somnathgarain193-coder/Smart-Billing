@@ -61,7 +61,9 @@ function renderUsers(){
  $("usersTable").innerHTML=list.length?'<table><thead><tr><th>Shop / Owner</th><th>User UID</th><th>Subscription</th><th>Admin actions</th></tr></thead><tbody>'+list.map(({uid,data})=>{
  const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{};
  const status=s.status||"NO PLAN";
- return '<tr><td><strong>'+esc(shop.name||"Shop not named")+'</strong><br>'+esc(owner.name||"Owner not named")+'<br><span class="muted">'+esc(owner.email||data.email||"")+'</span></td><td>'+esc(uid)+'</td><td><strong>'+esc(status)+'</strong><br><span class="muted">Expires: '+esc(date(s.expiresAt))+'</span></td><td><div class="actions"><button class="success" data-plan="first" data-uid="'+esc(uid)+'">Activate ₹449 first year</button><button data-plan="renew" data-uid="'+esc(uid)+'">Renew ₹599/year</button><button class="secondary" data-refresh="1">Refresh</button></div></td></tr>';
+ const hasPriorSubscription=Boolean(s.history?.length||s.startsAt||s.expiresAt||s.status);
+ const planAction=hasPriorSubscription?'<button data-plan="renew" data-uid="'+esc(uid)+'">Renew ₹599/year</button>':'<button class="success" data-plan="first" data-uid="'+esc(uid)+'">Activate ₹449 first year</button>';
+ return '<tr><td><strong>'+esc(shop.name||"Shop not named")+'</strong><br>'+esc(owner.name||"Owner not named")+'<br><span class="muted">'+esc(owner.email||data.email||"") + '</span></td><td>'+esc(uid)+'</td><td><strong>'+esc(status)+'</strong><br><span class="muted">Expires: '+esc(date(s.expiresAt))+'</span></td><td><div class="actions">'+planAction+'<button class="secondary" data-refresh="1">Refresh</button></div></td></tr>';
  }).join("")+'</tbody></table>':'<p class="empty">No matching users.</p>';
  $("usersTable").querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>activatePlan(b.dataset.uid,b.dataset.plan,b)));
  $("usersTable").querySelectorAll("[data-refresh]").forEach(b=>b.addEventListener("click",refreshAll));
