@@ -1,5 +1,5 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, push, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
@@ -161,7 +161,7 @@ function bindTicketActions(admin) {
    try {
     const msgRef = push(ref(database, `supportTickets/${uid}/${ticketId}/messages`));
     await set(msgRef, { text: text.slice(0,2000), senderUid: currentUser.uid, senderRole: admin ? "admin" : "user", createdAt: Date.now() });
-    await update(ref(database, `supportTickets/${uid}/${ticketId}`), { updatedAt: Date.now() });
+    if (admin) await update(ref(database, `supportTickets/${uid}/${ticketId}`), { updatedAt: Date.now() });
     if (admin) await loadAllTickets(); else await loadMyTickets();
    } catch (error) { showError(error); }
    finally { button.disabled = false; }
@@ -180,19 +180,14 @@ function bindTicketActions(admin) {
 (async function initSupport() {
  try {
   await window.firebaseReady;
-  if (!window.isUserAuthenticated) return;
   const app = getApp();
   auth = getAuth(app);
   database = getDatabase(app, firebaseConfig.databaseURL);
-  auth.onAuthStateChanged ? null : null;
-  auth.currentUser && (currentUser = auth.currentUser);
   addSupportUI();
-  auth.onAuthStateChanged;
-  const { onAuthStateChanged } = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js");
   onAuthStateChanged(auth, user => {
    currentUser = user;
    if (!user) return;
-   if (user.uid === ADMIN_UID) $("adminSupportPanel") && ($("adminSupportPanel").hidden = false);
+   if (user.uid === ADMIN_UID && $("adminSupportPanel")) $("adminSupportPanel").hidden = false;
   });
  } catch (error) { console.error("Support initialization failed:", error); }
 })();
