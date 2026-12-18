@@ -61,13 +61,13 @@ function render(state) {
  try {
   addSubscriptionPage();
   await window.firebaseReady;
-  const [{ getApp }, { getAuth, onAuthStateChanged }, { getDatabase, ref, get }, { firebaseConfig, ADMIN_UID }] = await Promise.all([
+  const [{ getApp }, { getAuth, onAuthStateChanged }, { getDatabase, ref, get }, { ADMIN_UID }] = await Promise.all([
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js"),
    import("./firebase-config.js")
   ]);
-  const app=getApp(); auth=getAuth(app); db=getDatabase(app,firebaseConfig.databaseURL);
+  const app=getApp(); auth=getAuth(app); db=getDatabase(app); // Reuse the same default RTDB instance as the main app.
   applyLockState();
   onAuthStateChanged(auth,async user=>{
    currentUser=user;
@@ -85,8 +85,8 @@ function render(state) {
      document.body.classList.toggle("subscription-locked",!!window.isSubscriptionLocked);
     }
     render(state);
-   }catch(error){console.error("Subscription page:",error);if($("subscriptionStatus"))$("subscriptionStatus").textContent="Subscription তথ্য লোড করা যায়নি। Internet/Firebase Rules পরীক্ষা করুন।";}
+   }catch(error){console.error("Subscription page data load failed:",error);if($("subscriptionStatus"))$("subscriptionStatus").textContent="Could not load subscription information. Check your connection and Firebase permissions.";if($("previousSubscriptions"))$("previousSubscriptions").innerHTML="<p class=\"muted\">Subscription history could not be loaded.</p>";}
   });
   window.addEventListener("subscription-state-changed",()=>{render(window.subscriptionState||{});applyLockState();});
- }catch(error){console.error("Subscription initialization failed:",error);const status=$("subscriptionStatus");if(status)status.textContent="Subscription page চালু করা যায়নি। "+(error?.message||"Internet/Firebase পরীক্ষা করুন।");}
+ }catch(error){console.error("Subscription initialization failed:",error);const status=$("subscriptionStatus");if(status)status.textContent="Could not initialize the subscription page. Check the app connection and Firebase setup.";const history=$("previousSubscriptions");if(history)history.innerHTML="<p class=\"muted\">Subscription history is unavailable.</p>";}
 })();
