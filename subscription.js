@@ -64,6 +64,7 @@ function render(state) {
 }
 (async()=>{
  try {
+  addSubscriptionPage();
   await window.firebaseReady;
   const app=getApp(); auth=getAuth(app); db=getDatabase(app,firebaseConfig.databaseURL);
   addSubscriptionPage();
@@ -87,5 +88,5 @@ function render(state) {
    }catch(error){console.error("Subscription page:",error);if($("subscriptionStatus"))$("subscriptionStatus").textContent="Subscription তথ্য লোড করা যায়নি। Internet/Firebase Rules পরীক্ষা করুন।";}
   });
   window.addEventListener("subscription-state-changed",()=>{render(window.subscriptionState||{});applyLockState();});
- }catch(error){console.error("Subscription initialization failed:",error);}
+ }catch(error){console.error("Subscription initialization failed:",error);const status=$("subscriptionStatus");if(status)status.textContent="Subscription page চালু করা যায়নি। "+(error?.message||"Internet/Firebase পরীক্ষা করুন।");}
 })();
