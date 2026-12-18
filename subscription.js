@@ -31,7 +31,8 @@ function addSubscriptionPage() {
    <p>Expiry: <strong id="subscriptionExpiry">—</strong></p>
    <p class="muted">Free/Paid Subscription চালু বা নবায়ন করার জন্য Admin-এর সঙ্গে যোগাযোগ করুন।</p>
    <button type="button" class="btn btn-success" id="subscriptionSupportButton">Open User Support</button>
-  </div>`;
+  </div>
+  <div class="card"><h3>Previous Subscriptions</h3><div id="previousSubscriptions"><p class="muted">লোড হচ্ছে...</p></div></div>`;
  container.appendChild(page);
  button.dataset.lockAllowed="true";
  $("subscriptionSupportButton").addEventListener("click",()=>{
@@ -61,6 +62,9 @@ function render(state) {
  const locked=!!window.isSubscriptionLocked;
  status.textContent=state.status==="ADMIN"?"Administrator — unrestricted":locked?"EXPIRED / SUSPENDED":(state.status||"FREE")+" — Active";
  expiry.textContent=dateLabel(state.expiresAt);
+ const history = Array.isArray(state.history) ? state.history.slice().reverse() : [];
+ const target = $("previousSubscriptions");
+ if (target) target.innerHTML = history.length ? history.map(item => `<div style="padding:10px 0;border-bottom:1px solid #e2e8f0"><strong>${String(item.status || "Plan")}</strong><p class="muted">Started: ${dateLabel(item.startsAt)} · Expired: ${dateLabel(item.expiresAt)}</p></div>`).join("") : '<p class="muted">এখনও কোনো Previous Subscription History নেই।</p>';
 }
 (async()=>{
  try {
