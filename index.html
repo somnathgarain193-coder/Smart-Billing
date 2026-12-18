@@ -3138,7 +3138,12 @@ let authReadyResolve;
 window.firebaseReady = new Promise(resolve => { authReadyResolve = resolve; });
 window.isUserAuthenticated = false;
 
+function closeProfileMenu() {
+ const menu = document.getElementById("profileMenu");
+ if (menu) menu.open = false;
+}
 function showLogin(message="") {
+ closeProfileMenu();
  window.isUserAuthenticated = false;
  if (typeof window.clearPrivateData === "function") window.clearPrivateData();
  document.body.classList.remove("admin-authenticated");
@@ -3149,6 +3154,9 @@ function showLogin(message="") {
 }
 
 function showApp() {
+ // A native <details> menu keeps its open state while the app shell is hidden.
+ // Always close it after every successful login.
+ closeProfileMenu();
  authLoading.hidden = true;
  loginScreen.hidden = true;
  appShell.hidden = false;
@@ -3349,6 +3357,7 @@ window.adminLogin = window.accountSubmit;
 
 window.adminLogout = async () => {
  try {
+  closeProfileMenu();
   if (typeof closeBarcodeScanner === "function") closeBarcodeScanner();
   await signOut(auth);
  } catch (error) { loginMessage.textContent = "Logout সমস্যা: " + error.message; }
