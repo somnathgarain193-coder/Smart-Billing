@@ -6,7 +6,7 @@
       ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
         ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
-        ".write": "auth != null && auth.uid == $uid"
+        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && (!root.child('subscriptions').child($uid).exists() || ((root.child('subscriptions').child($uid).child('status').val() != 'EXPIRED') && (root.child('subscriptions').child($uid).child('status').val() != 'SUSPENDED') && (!root.child('subscriptions').child($uid).child('expiresAt').exists() || root.child('subscriptions').child($uid).child('expiresAt').val() > now)))))"
       }
     },
     "admins": {
