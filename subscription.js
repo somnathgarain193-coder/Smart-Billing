@@ -11,11 +11,11 @@ function addSubscriptionPage() {
  const nav=document.querySelector("#appShell nav");
  const container=document.querySelector("#appShell .container");
  if(!nav||!container||$("subscriptionPage")) return;
- const button=document.createElement("button");
- button.type="button"; button.id="subscriptionNav"; button.dataset.lockAllowed="true";
+ const button=$("subscriptionNavButton") || document.createElement("button");
+ button.type="button"; button.id="subscriptionNavButton"; button.dataset.lockAllowed="true";
  button.textContent="Subscription";
  button.addEventListener("click",()=>window.showPage("subscriptionPage",button));
- nav.appendChild(button);
+ if(!button.isConnected) nav.appendChild(button);
  const page=document.createElement("section");
  page.id="subscriptionPage"; page.className="page";
  page.innerHTML=`
