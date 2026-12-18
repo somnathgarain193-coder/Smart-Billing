@@ -121,29 +121,79 @@ Object.assign(translations.hi, {
  "কোনো Reply নেই।":"अभी कोई जवाब नहीं है।"
 });
 
+
+/* Exact runtime messages used by Support and Subscription modules. */
+Object.assign(translations.en, {
+ "Subscription page চালু করা যায়নি।":"Could not initialize the subscription page.",
+ "Subscription page চালু করা যায়নি।":"Could not initialize the subscription page.",
+ "Subscription তথ্য লোড করা যায়নি। Internet/Firebase Rules পরীক্ষা করুন।":"Could not load subscription information. Check your connection and Firebase permissions.",
+ "সমস্যা হয়েছে। Internet এবং Firebase Rules পরীক্ষা করুন।":"A support request could not be completed. Check your connection and Firebase permissions.",
+ "Ticket জমা হয়নি। Firebase Rules ও Internet পরীক্ষা করুন।":"The ticket could not be submitted. Check your connection and Firebase permissions.",
+ "এখনও কোনো Ticket তৈরি করা হয়নি।":"You have not created any support tickets yet.",
+ "কোনো Reply নেই।":"No replies yet.",
+ "কোনো Ticket নেই।":"There are no support tickets.",
+ "আপনার Subscription-এর মেয়াদ শেষ হয়েছে। সব পেজ দেখা যাবে, কিন্তু Subscription নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।":"Your subscription has expired. Pages remain visible, but business actions are disabled until renewal.",
+ "Subscription নবায়নের জন্য User Support Page-এ Ticket তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।":"To renew your subscription, create a ticket on the User Support page or contact WhatsApp Support.",
+ "লোড হচ্ছে...":"Loading...",
+ "Free/Paid Subscription চালু বা নবায়ন করার জন্য Admin-এর সঙ্গে যোগাযোগ করুন।":"Contact the Admin to activate or renew a Free/Paid subscription."
+});
+Object.assign(translations.bn, {
+ "Could not initialize the subscription page.":"সাবস্ক্রিপশন পেজ চালু করা যায়নি।",
+ "Could not load subscription information. Check your connection and Firebase permissions.":"সাবস্ক্রিপশনের তথ্য লোড করা যায়নি। ইন্টারনেট ও Firebase অনুমতি পরীক্ষা করুন।",
+ "A support request could not be completed. Check your connection and Firebase permissions.":"সাপোর্টের অনুরোধ সম্পন্ন করা যায়নি। ইন্টারনেট ও Firebase অনুমতি পরীক্ষা করুন।",
+ "The ticket could not be submitted. Check your connection and Firebase permissions.":"টিকিট জমা দেওয়া যায়নি। ইন্টারনেট ও Firebase অনুমতি পরীক্ষা করুন।",
+ "Support tickets could not be loaded. Please retry.":"সাপোর্ট টিকিট লোড করা যায়নি। আবার চেষ্টা করুন।",
+ "You have not created any support tickets yet.":"আপনি এখনও কোনো সাপোর্ট টিকিট তৈরি করেননি।",
+ "No replies yet.":"এখনও কোনো উত্তর নেই।",
+ "There are no support tickets.":"কোনো সাপোর্ট টিকিট নেই।",
+ "Your subscription has expired. Pages remain visible, but business actions are disabled until renewal.":"আপনার সাবস্ক্রিপশনের মেয়াদ শেষ হয়েছে। নবায়ন না করা পর্যন্ত ব্যবসায়িক কাজ বন্ধ থাকবে।",
+ "To renew your subscription, create a ticket on the User Support page or contact WhatsApp Support.":"সাবস্ক্রিপশন নবায়নের জন্য User Support পেজে টিকিট তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।",
+ "Loading...":"লোড হচ্ছে...",
+ "Contact the Admin to activate or renew a Free/Paid subscription.":"Free/Paid সাবস্ক্রিপশন চালু বা নবায়নের জন্য Admin-এর সঙ্গে যোগাযোগ করুন।"
+});
+Object.assign(translations.hi, {
+ "Could not initialize the subscription page.":"सदस्यता पेज शुरू नहीं हो सका।",
+ "Could not load subscription information. Check your connection and Firebase permissions.":"सदस्यता जानकारी लोड नहीं हो सकी। इंटरनेट और Firebase अनुमति जाँचें।",
+ "A support request could not be completed. Check your connection and Firebase permissions.":"सहायता अनुरोध पूरा नहीं हो सका। इंटरनेट और Firebase अनुमति जाँचें।",
+ "The ticket could not be submitted. Check your connection and Firebase permissions.":"टिकट जमा नहीं हो सका। इंटरनेट और Firebase अनुमति जाँचें।",
+ "Support tickets could not be loaded. Please retry.":"सहायता टिकट लोड नहीं हो सके। कृपया फिर कोशिश करें।",
+ "You have not created any support tickets yet.":"आपने अभी तक कोई सहायता टिकट नहीं बनाया है।",
+ "No replies yet.":"अभी कोई जवाब नहीं है।",
+ "There are no support tickets.":"कोई सहायता टिकट नहीं है।",
+ "Your subscription has expired. Pages remain visible, but business actions are disabled until renewal.":"आपकी सदस्यता समाप्त हो गई है। नवीनीकरण तक व्यावसायिक कार्य बंद रहेंगे।",
+ "To renew your subscription, create a ticket on the User Support page or contact WhatsApp Support.":"सदस्यता नवीनीकरण के लिए User Support पेज पर टिकट बनाएं या WhatsApp Support से संपर्क करें।",
+ "Loading...":"लोड हो रहा है...",
+ "Contact the Admin to activate or renew a Free/Paid subscription.":"Free/Paid सदस्यता सक्रिय या नवीनीकृत करने के लिए एडमिन से संपर्क करें।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
 
 function translateNode(root = document.body) {
   const dict = translations[currentLanguage];
-  if (!dict) return;
+  if (!dict || !root) return;
+  const keys = Object.keys(dict).sort((a,b) => b.length-a.length);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   nodes.forEach(node => {
-    const original = node.nodeValue;
-    const trimmed = original.trim();
-    if (!trimmed || !dict[trimmed]) return;
-    node.nodeValue = original.replace(trimmed, dict[trimmed]);
+    let value = node.nodeValue;
+    if (!value || !value.trim()) return;
+    for (const key of keys) {
+      if (value.includes(key)) value = value.split(key).join(dict[key]);
+    }
+    if (value !== node.nodeValue) node.nodeValue = value;
   });
   root.querySelectorAll?.("input[placeholder],textarea[placeholder],img[alt]").forEach(el => {
     const attr = el.hasAttribute("placeholder") ? "placeholder" : "alt";
-    const value = el.getAttribute(attr);
-    if (dict[value]) el.setAttribute(attr, dict[value]);
+    let value = el.getAttribute(attr) || "";
+    for (const key of keys) {
+      if (value.includes(key)) value = value.split(key).join(dict[key]);
+    }
+    if (value !== el.getAttribute(attr)) el.setAttribute(attr, value);
   });
 }
-
 function applyLanguage(language) {
   currentLanguage = translations[language] ? language : "en";
   localStorage.setItem(storageKey, currentLanguage);
