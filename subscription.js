@@ -1,7 +1,3 @@
-import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
 let auth, db, currentUser;
@@ -65,6 +61,12 @@ function render(state) {
  try {
   addSubscriptionPage();
   await window.firebaseReady;
+  const [{ getApp }, { getAuth, onAuthStateChanged }, { getDatabase, ref, get }, { firebaseConfig, ADMIN_UID }] = await Promise.all([
+   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
+   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js"),
+   import("./firebase-config.js")
+  ]);
   const app=getApp(); auth=getAuth(app); db=getDatabase(app,firebaseConfig.databaseURL);
   applyLockState();
   onAuthStateChanged(auth,async user=>{

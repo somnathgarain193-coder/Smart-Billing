@@ -1,7 +1,3 @@
-import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getDatabase, ref, get, push, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const WA_NUMBER = "919239604178";
 const SUPPORT_EMAIL = "support.counterstock@gmail.com";
@@ -10,6 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
 let database, auth, currentUser, isAdmin = false;
+let ref, get, push, set, update, firebaseConfig, ADMIN_UID;
 
 function addSupportUI() {
  const container = document.querySelector("#appShell .container");
@@ -183,9 +180,16 @@ function bindTicketActions(admin) {
  try {
   addSupportUI();
   await window.firebaseReady;
-  const app = getApp();
-  auth = getAuth(app);
-  database = getDatabase(app, firebaseConfig.databaseURL);
+  const [{ getApp }, { getAuth, onAuthStateChanged }, databaseModule, configModule] = await Promise.all([
+   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
+   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
+   import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js"),
+   import("./firebase-config.js")
+  ]);
+  ({ ref, get, push, set, update } = databaseModule);
+  ({ firebaseConfig, ADMIN_UID } = configModule);
+  auth = getAuth(getApp());
+  database = databaseModule.getDatabase(getApp(), firebaseConfig.databaseURL);
   onAuthStateChanged(auth, user => {
    currentUser = user;
    isAdmin = false;
