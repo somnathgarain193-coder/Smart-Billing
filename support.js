@@ -64,7 +64,11 @@ window.loadSupportPage = () => { if (!currentUser) return; loadMyTickets().catch
 function showError(error) {
  console.error("Support error:", error);
  const target = $("supportMessage");
- if (target) target.textContent = "সমস্যা হয়েছে। Internet এবং Firebase Rules পরীক্ষা করুন।";
+ if (target) target.textContent = "A support request could not be completed. Check your connection and Firebase permissions.";
+ const mine = $("mySupportTickets");
+ if (mine && mine.textContent.includes("Loading")) mine.innerHTML = "<p class=\\"muted\\">Support tickets could not be loaded. Please retry.</p>";
+ const all = $("allSupportTickets");
+ if (all && all.textContent.includes("Loading")) all.innerHTML = "<p class=\\"muted\\">Support tickets could not be loaded. Please retry.</p>";
 }
 
 async function createTicket() {
