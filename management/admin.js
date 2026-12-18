@@ -33,7 +33,13 @@ $("loginForm").addEventListener("submit",async e=>{
  catch(err){ $("loginMessage").textContent="Sign-in failed. Check your email, password and Firebase Authentication settings."; console.error(err); }
  finally{$("loginBtn").disabled=false;}
 });
-$("googleLoginBtn").addEventListener("click",async()=>{\n const btn=$("googleLoginBtn");btn.disabled=true;$("loginMessage").textContent="Opening Google sign-in…";\n try{await signInWithPopup(auth,googleProvider);}\n catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":err.code==="auth/operation-not-allowed"?"Google sign-in is not enabled in Firebase Console yet.": "Google sign-in failed. Please try again."; }\n finally{btn.disabled=false;}\n});\n$("signOut").addEventListener("click",()=>signOut(auth));
+$("googleLoginBtn").addEventListener("click",async()=>{
+ const btn=$("googleLoginBtn");btn.disabled=true;$("loginMessage").textContent="Opening Google sign-in…";
+ try{await signInWithPopup(auth,googleProvider);}
+ catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":err.code==="auth/operation-not-allowed"?"Google sign-in is not enabled in Firebase Console yet.": "Google sign-in failed. Please try again.";}
+ finally{btn.disabled=false;}
+});
+$("signOut").addEventListener("click",()=>signOut(auth));
 onAuthStateChanged(auth,async user=>{
  if(!user){admin=null;showAdmin(null);return;}
  if(user.uid!==ADMIN_UID){await signOut(auth);$("loginMessage").textContent="Access denied. This account is not an authorized administrator.";showAdmin(null);return;}
