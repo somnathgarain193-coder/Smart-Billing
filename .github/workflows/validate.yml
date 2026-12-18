@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main-pos-integration]
+    branches: [main, main-pos-integration]
 
 jobs:
   validate:
@@ -19,6 +19,9 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check advanced-pos.js
+          node --check desktop.cjs
+          node --check main.cjs
+          node --check electron/main.cjs
           node --input-type=module --check < admin-dashboard.js
           node --input-type=module --check < account-center.js
           node --input-type=module --check < support.js
