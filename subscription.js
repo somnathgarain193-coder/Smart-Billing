@@ -66,7 +66,6 @@ function render(state) {
   addSubscriptionPage();
   await window.firebaseReady;
   const app=getApp(); auth=getAuth(app); db=getDatabase(app,firebaseConfig.databaseURL);
-  addSubscriptionPage();
   applyLockState();
   onAuthStateChanged(auth,async user=>{
    currentUser=user;
