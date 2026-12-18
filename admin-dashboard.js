@@ -98,13 +98,23 @@ async function loadFeedback() {\n  if (!adminReady || !adminUser) return;\n  con
       button.disabled = true;
       try {
         const now = Date.now();
-        await set(ref(db, "subscriptions/" + uid), {
+        const subscriptionRef = ref(db, "subscriptions/" + uid);
+        const previousSnap = await get(subscriptionRef);
+        const previous = previousSnap.val() || {};
+        const history = Array.isArray(previous.history) ? previous.history.slice() : [];
+        if (previous.status || previous.startsAt || previous.expiresAt) {
+          history.push({status:previous.status || "UNKNOWN", startsAt:previous.startsAt || null,
+            expiresAt:previous.expiresAt || null, durationDays:previous.durationDays || null,
+            archivedAt:now});
+        }
+        await set(subscriptionRef, {
           status: button.dataset.substatus,
           durationDays: days,
           startsAt: now,
           expiresAt: now + days * 86400000,
           updatedAt: now,
-          updatedBy: adminUser.uid
+          updatedBy: adminUser.uid,
+          history: history.slice(-50)
         });
         message.textContent = (button.dataset.substatus === "FREE" ? "Free" : "Paid") + " subscription " + days + " দিনের জন্য সংরক্ষিত হয়েছে।";
         await loadUsers();
