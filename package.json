@@ -1,6 +1,6 @@
 {
   "name": "universal-retail-smart-billing",
-  "version": "1.0.0",
+  "version": "18.0.0",
   "private": true,
   "description": "CounterStock - Retail POS, billing and inventory management for Android and Windows",
   "scripts": {

@@ -226,6 +226,24 @@ Object.assign(translations.hi, {
  "I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹449/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment.":"मैं CounterStock की वार्षिक सदस्यता खरीदना चाहता/चाहती हूँ। पहली सदस्यता का ऑफ़र ₹449/वर्ष और सामान्य वार्षिक सदस्यता/नवीनीकरण की कीमत ₹599/वर्ष है। भुगतान से पहले कृपया ऑफ़र की पात्रता, अंतिम कीमत और भुगतान विधि की पुष्टि करें।"
 });
 
+
+Object.assign(translations.bn, {
+ "Choose Purchase Subscription to request an annual plan. The Admin will confirm whether you qualify for the first-subscription offer.":"বার্ষিক সাবস্ক্রিপশনের অনুরোধ করতে Purchase Subscription বাটনে চাপুন। প্রথম সাবস্ক্রিপশনের বিশেষ অফারের জন্য আপনি যোগ্য কি না, তা Admin নিশ্চিত করবেন।",
+ "Special price for your first annual subscription.":"আপনার প্রথম বার্ষিক সাবস্ক্রিপশনের জন্য বিশেষ মূল্য।",
+ "Standard annual subscription price.":"সাধারণ বার্ষিক সাবস্ক্রিপশনের মূল্য।",
+ "First Subscription Offer":"প্রথম সাবস্ক্রিপশনের অফার",
+ "Annual Subscription / Renewal":"বার্ষিক সাবস্ক্রিপশন / নবায়ন",
+ "Purchase Subscription":"সাবস্ক্রিপশন কিনুন"
+});
+Object.assign(translations.hi, {
+ "Choose Purchase Subscription to request an annual plan. The Admin will confirm whether you qualify for the first-subscription offer.":"वार्षिक सदस्यता का अनुरोध करने के लिए Purchase Subscription बटन दबाएँ। एडमिन पुष्टि करेंगे कि आप पहली सदस्यता वाले विशेष ऑफर के पात्र हैं या नहीं।",
+ "Special price for your first annual subscription.":"आपकी पहली वार्षिक सदस्यता के लिए विशेष कीमत।",
+ "Standard annual subscription price.":"मानक वार्षिक सदस्यता मूल्य।",
+ "First Subscription Offer":"पहली सदस्यता का ऑफर",
+ "Annual Subscription / Renewal":"वार्षिक सदस्यता / नवीनीकरण",
+ "Purchase Subscription":"सदस्यता खरीदें"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";

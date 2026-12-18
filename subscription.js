@@ -21,7 +21,7 @@ function addSubscriptionPage() {
    <h3>Current Plan</h3>
    <p id="subscriptionStatus" role="status">লোড হচ্ছে...</p>
    <p>Expiry: <strong id="subscriptionExpiry">—</strong></p>
-   <p class="muted">Choose a plan below to request activation or purchase.</p>
+   <p class="muted">Choose Purchase Subscription to request an annual plan. The Admin will confirm whether you qualify for the first-subscription offer.</p>
    <button type="button" class="btn btn-light" id="subscriptionSupportButton">Open User Support</button>
   </div>
   <div class="card">
