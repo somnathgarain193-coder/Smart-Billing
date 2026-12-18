@@ -23,8 +23,9 @@ function addSupportUI() {
   <div class="card">
    <h3>Contact Support</h3>
    <p class="muted">দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।</p>
-   <div class="button-row"><a class="btn btn-success" style="display:inline-block;text-decoration:none" href="${WA_URL}" target="_blank" rel="noopener">WhatsApp Support</a></div>
-   <p class="muted mt-10">WhatsApp: +91 9239604178</p>
+   <div class="button-row"><a class="btn btn-success" style="display:inline-block;text-decoration:none" href="${WA_URL}" target="_blank" rel="noopener">WhatsApp Support</a>
+    <a class="btn" style="display:inline-block;text-decoration:none" href="tel:+919239604178">Call Support</a></div>
+   <p class="muted mt-10">WhatsApp / Call: +91 9239604178</p>
   </div>
   <div class="card">
    <h3>Create Support Ticket</h3>
