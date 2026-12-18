@@ -193,6 +193,10 @@ function bindTicketActions(admin) {
    Promise.resolve().then(() => {
     isAdmin = user.uid === ADMIN_UID;
     if ($("adminSupportPanel")) $("adminSupportPanel").hidden = !isAdmin;
+    if ($("supportPage")?.classList.contains("active")) {
+     loadMyTickets().catch(showError);
+     if (isAdmin) loadAllTickets().catch(showError);
+    }
    }).catch(error => {
     isAdmin = false;
     if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true;
