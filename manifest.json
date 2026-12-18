@@ -1,7 +1,7 @@
 {
-  "name": "Universal Retail Shop Management App",
-  "short_name": "Universal Retail",
-  "description": "Smart billing, inventory and retail shop management",
+  "name": "CounterStock",
+  "short_name": "CounterStock",
+  "description": "CounterStock - Retail POS, billing and inventory management",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
