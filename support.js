@@ -14,12 +14,12 @@ function addSupportUI() {
  const nav = document.querySelector("#appShell nav");
  const container = document.querySelector("#appShell .container");
  if (!nav || !container || $("supportPage")) return;
- const button = document.createElement("button");
+ const button = $("supportNavButton") || document.createElement("button");
  button.type = "button";
  button.textContent = "Help & Support";
-  button.dataset.lockAllowed = "true";
+ button.dataset.lockAllowed = "true";
  button.addEventListener("click", () => showSupportPage(button));
- nav.appendChild(button);
+ if (!button.isConnected) nav.appendChild(button);
  const page = document.createElement("section");
  page.id = "supportPage";
  page.className = "page";
@@ -64,6 +64,8 @@ function showSupportPage(button) {
  loadMyTickets().catch(showError);
  if (isAdmin) loadAllTickets().catch(showError);
 }
+
+window.loadSupportPage = () => { if (!currentUser) return; loadMyTickets().catch(showError); if (isAdmin) loadAllTickets().catch(showError); };
 
 function showError(error) {
  console.error("Support error:", error);
