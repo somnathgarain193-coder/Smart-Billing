@@ -1,14 +1,14 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, push, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
+import { firebaseConfig } from "./firebase-config.js";
 
 const WA_NUMBER = "919239604178";
 const WA_URL = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Hello, I need help with Smart Billing.");
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
-let database, auth, currentUser;
+let database, auth, currentUser, isAdmin = false;
 
 function addSupportUI() {
  const nav = document.querySelector("#appShell nav");
@@ -61,7 +61,7 @@ function showSupportPage(button) {
   $("supportPage").classList.add("active");
  }
  loadMyTickets().catch(showError);
- if (currentUser && currentUser.uid === ADMIN_UID) loadAllTickets().catch(showError);
+ if (isAdmin) loadAllTickets().catch(showError);
 }
 
 function showError(error) {
@@ -101,7 +101,7 @@ async function createTicket() {
   $("supportDescription").value = "";
   message.textContent = "Ticket সফলভাবে জমা হয়েছে। Ticket ID: " + ticket.ticketId;
   await loadMyTickets();
-  if (currentUser.uid === ADMIN_UID) await loadAllTickets();
+  if (isAdmin) await loadAllTickets();
  } catch (error) { console.error(error); message.textContent = "Ticket জমা হয়নি। Firebase Rules ও Internet পরীক্ষা করুন।"; }
  finally { button.disabled = false; }
 }
@@ -121,7 +121,7 @@ async function loadMyTickets() {
 }
 
 async function loadAllTickets() {
- if (currentUser.uid !== ADMIN_UID) return;
+ if (!isAdmin) return;
  $("adminSupportPanel").hidden = false;
  const snap = await get(ref(database, "supportTickets"));
  const tickets = [];
@@ -188,8 +188,12 @@ function bindTicketActions(admin) {
   addSupportUI();
   onAuthStateChanged(auth, user => {
    currentUser = user;
-   if (!user) return;
-   if (user.uid === ADMIN_UID && $("adminSupportPanel")) $("adminSupportPanel").hidden = false;
+   isAdmin = false;
+   if (!user) { if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true; return; }
+   getIdTokenResult(user).then(token => {
+    isAdmin = token.claims.admin === true;
+    if ($("adminSupportPanel")) $("adminSupportPanel").hidden = !isAdmin;
+   }).catch(error => console.error("Admin claim check failed:", error));
   });
  } catch (error) { console.error("Support initialization failed:", error); }
 })();
