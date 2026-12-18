@@ -654,6 +654,7 @@ img.preview{
 <body>
 
 <style>
+#authLoading{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#173b67;font-weight:bold;background:#f1f4f9}
 #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f1f4f9}
 #loginScreen .login-card{width:100%;max-width:420px;background:#fff;padding:24px;border-radius:14px;box-shadow:0 8px 30px #00000012}
 #loginScreen h2{color:#173b67;margin-bottom:8px}
@@ -664,7 +665,8 @@ img.preview{
 #appShell[hidden],#loginScreen[hidden]{display:none!important}
 </style>
 
-<section id="loginScreen" aria-labelledby="loginTitle">
+<div id="authLoading" role="status" aria-live="polite">আপনার Account যাচাই করা হচ্ছে...</div>
+<section id="loginScreen" aria-labelledby="loginTitle" hidden>
  <form class="login-card" onsubmit="accountSubmit(event)">
   <h2 id="loginTitle">Universal Retail Shop</h2>
   <p id="authIntro">আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।</p>
@@ -679,6 +681,7 @@ img.preview{
   <div class="button-row">
    <button id="loginButton" class="btn" type="submit">Login</button>
   </div>
+  <p class="auth-switch" id="forgotPasswordRow"><button id="forgotPasswordButton" type="button" onclick="forgotPassword()">Forgot Password?</button></p>
   <div class="auth-switch"><span id="authSwitchText">নতুন Account নেই?</span> <button id="authSwitchButton" type="button" onclick="toggleAuthMode()">Sign Up</button></div>
   <div id="loginMessage" role="status" aria-live="polite">Firebase configuration যাচাই হচ্ছে...</div>
  </form>
@@ -3054,12 +3057,13 @@ function closeBarcodeScanner(){
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const loginScreen = document.getElementById("loginScreen");
 const appShell = document.getElementById("appShell");
+const authLoading = document.getElementById("authLoading");
 const loginMessage = document.getElementById("loginMessage");
 const loginButton = document.getElementById("loginButton");
 const validKeys = new Set(["products", "salesHistory", "shopDetails", "userProfile"]);
@@ -3074,12 +3078,14 @@ function showLogin(message="") {
  window.isUserAuthenticated = false;
  if (typeof window.clearPrivateData === "function") window.clearPrivateData();
  document.body.classList.remove("admin-authenticated");
+ authLoading.hidden = true;
  appShell.hidden = true;
  loginScreen.hidden = false;
  if (message) loginMessage.textContent = message;
 }
 
 function showApp() {
+ authLoading.hidden = true;
  loginScreen.hidden = true;
  appShell.hidden = false;
  document.body.classList.add("admin-authenticated");
@@ -3208,6 +3214,29 @@ window.accountSubmit = async event => {
  } finally { loginButton.disabled = false; }
 };
 
+window.forgotPassword = async () => {
+ if (!auth) { loginMessage.textContent = "Firebase চালু হয়নি। পরে আবার চেষ্টা করুন।"; return; }
+ if (authMode !== "login") { loginMessage.textContent = "Password reset করতে আগে Login mode-এ ফিরে আসুন।"; return; }
+ const email = document.getElementById("adminEmail").value.trim();
+ if (!email) { loginMessage.textContent = "আগে উপরের Email Address লিখুন।"; document.getElementById("adminEmail").focus(); return; }
+ const button = document.getElementById("forgotPasswordButton");
+ button.disabled = true;
+ loginMessage.textContent = "Password reset link পাঠানো হচ্ছে...";
+ try {
+  await sendPasswordResetEmail(auth, email);
+  loginMessage.textContent = "যদি এই Email-এ Account থাকে, তাহলে Password Reset Link পাঠানো হয়েছে। Inbox ও Spam folder পরীক্ষা করুন।";
+ } catch (error) {
+  const messages = {
+   "auth/invalid-email": "সঠিক Email Address দিন।",
+   "auth/user-not-found": "এই Email দিয়ে Account পাওয়া যায়নি।",
+   "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+   "auth/network-request-failed": "Internet সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+   "auth/unauthorized-domain": "এই Website Domain Firebase Authentication-এর Authorized domains-এ যোগ করতে হবে।"
+  };
+  loginMessage.textContent = messages[error.code] || "Reset link পাঠানো যায়নি। Firebase Email/Password settings পরীক্ষা করুন।";
+ } finally { button.disabled = false; }
+};
+
 window.adminLogin = window.accountSubmit;
 
 window.adminLogout = async () => {
@@ -3218,6 +3247,7 @@ window.adminLogout = async () => {
 };
 
 if (!validateConfig()) {
+ authLoading.hidden = true;
  loginMessage.textContent = "প্রথমে firebase-config.js ফাইলে Firebase Project Configuration এবং Admin UID বসান। SETUP নির্দেশিকা দেখুন।";
  loginButton.disabled = true;
  authReadyResolve();
@@ -3243,6 +3273,8 @@ if (!validateConfig()) {
   });
  } catch (error) {
   console.error(error);
+  authLoading.hidden = true;
+  loginScreen.hidden = false;
   loginMessage.textContent = "Firebase চালু করা যায়নি: " + error.message;
   authReadyResolve();
  }

@@ -10,4 +10,4 @@ export const firebaseConfig = {
 };
 
 // Legacy Admin UID: used only to migrate the old single-admin data into this account on first login. Not a signup restriction.
-export const ADMIN_UID = "JgmxvwSAZWpiwahmg7dKv9S0q0m2";
+export const ADMIN_UID = "JgmxvwSAZWPiwahmg7dKv9SOqOm2";

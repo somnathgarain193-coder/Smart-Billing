@@ -190,10 +190,14 @@ function bindTicketActions(admin) {
    currentUser = user;
    isAdmin = false;
    if (!user) { if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true; return; }
-   getIdTokenResult(user).then(token => {
+   getIdTokenResult(user, true).then(token => {
     isAdmin = token.claims.admin === true;
     if ($("adminSupportPanel")) $("adminSupportPanel").hidden = !isAdmin;
-   }).catch(error => console.error("Admin claim check failed:", error));
+   }).catch(error => {
+    isAdmin = false;
+    if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true;
+    console.error("Admin claim check failed:", error);
+   });
   });
  } catch (error) { console.error("Support initialization failed:", error); }
 })();
