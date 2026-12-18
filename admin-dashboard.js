@@ -17,7 +17,8 @@ function addAdminPage() {
   button.hidden = true;
   button.addEventListener("click", () => {
     if (typeof window.showPage === "function") window.showPage("adminDashboardPage", button);
-    loadUsers().catch(showAdminError);\n    loadFeedback().catch(showAdminError);
+    loadUsers().catch(showAdminError);
+    loadFeedback().catch(showAdminError);
   });
   nav.appendChild(button);
 
@@ -50,7 +51,17 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
-async function loadFeedback() {\n  if (!adminReady || !adminUser) return;\n  const target = $("adminFeedbackList"); if (!target) return;\n  target.textContent = "Feedback লোড হচ্ছে...";\n  const snap = await get(ref(db, "userFeedback")); const items = [];\n  snap.forEach(userNode => userNode.forEach(child => items.push(child.val() || {})));\n  items.sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));\n  target.innerHTML = items.length ? items.map(item => `<div class="card" style="border:1px solid #e2e8f0;box-shadow:none"><strong>${escapeHtml(item.category || "Feedback")}</strong><p class="muted">${escapeHtml(item.shopName || "Shop")} · ${escapeHtml(item.ownerName || "Owner")} · ${escapeHtml(item.email || "")} · ${item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</p><p style="white-space:pre-wrap">${escapeHtml(item.message || "")}</p></div>`).join("") : "<p class=muted>এখনও কোনো Feedback আসেনি।</p>";\n}\n\nasync function loadUsers() {
+async function loadFeedback() {
+  if (!adminReady || !adminUser) return;
+  const target = $("adminFeedbackList"); if (!target) return;
+  target.textContent = "Feedback লোড হচ্ছে...";
+  const snap = await get(ref(db, "userFeedback")); const items = [];
+  snap.forEach(userNode => userNode.forEach(child => items.push(child.val() || {})));
+  items.sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));
+  target.innerHTML = items.length ? items.map(item => `<div class="card" style="border:1px solid #e2e8f0;box-shadow:none"><strong>${escapeHtml(item.category || "Feedback")}</strong><p class="muted">${escapeHtml(item.shopName || "Shop")} · ${escapeHtml(item.ownerName || "Owner")} · ${escapeHtml(item.email || "")} · ${item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</p><p style="white-space:pre-wrap">${escapeHtml(item.message || "")}</p></div>`).join("") : "<p class=muted>এখনও কোনো Feedback আসেনি।</p>";
+}
+
+async function loadUsers() {
   if (!adminReady || !adminUser) return;
   const target = $("adminUsersList");
   const message = $("adminDashboardMessage");
