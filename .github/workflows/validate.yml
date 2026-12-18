@@ -20,6 +20,7 @@ jobs:
         run: |
           node --check advanced-pos.js
           node --input-type=module --check < admin-dashboard.js
+          node --input-type=module --check < account-center.js
           node --input-type=module --check < support.js
           node --input-type=module --check < subscription.js
           node --input-type=module --check < language.js
@@ -36,4 +37,5 @@ jobs:
           test -f www/support.js
           test -f www/subscription.js
           test -f www/admin-dashboard.js
+          test -f www/account-center.js
           test -f www/service-worker.js
