@@ -709,7 +709,8 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
   </div>
   <div style="display:flex;gap:8px;align-items:center;position:relative">
    <button class="btn btn-light" onclick="showPage('dashboard')">Dashboard</button>
-   <button id="subscriptionShortcut" class="btn btn-light" data-lock-allowed="true" aria-label="Subscription" title="Subscription" onclick="showPage('subscriptionPage')">♙</button>
+   <button id="subscriptionShortcut" class="btn btn-light" data-lock-allowed="true" aria-label="Subscription" title="Subscription" onclick="showPage('subscriptionPage')">💳</button>
+   <button id="supportShortcut" class="btn btn-light" data-lock-allowed="true" aria-label="Help and Support" title="Help &amp; Support" onclick="showPage('supportPage');window.loadSupportPage?.()">🎧</button>
    <button id="settingsShortcut" class="btn btn-light" aria-label="Settings" title="Settings" onclick="showPage('settings')">⚙</button>
    <details id="profileMenu" class="profile-menu">
     <summary id="profileMenuButton" data-lock-allowed="true" aria-label="User Profile"><img id="headerProfileImage" alt="Profile"><span id="headerProfileInitial">U</span></summary>
@@ -731,7 +732,6 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
  <button onclick="showPage('billing',this)">Billing</button>
  <button onclick="showPage('history',this)">History</button>
  <button onclick="showPage('reports',this)">Reports</button>
- <button id="supportNavButton" type="button" onclick="showPage('supportPage',this);window.loadSupportPage?.()">Help &amp; Support</button>
 </nav>
 
 <!-- DASHBOARD -->
