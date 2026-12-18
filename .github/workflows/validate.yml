@@ -21,6 +21,7 @@ jobs:
           node --check advanced-pos.js
           node --input-type=module --check < admin-dashboard.js
           node --input-type=module --check < support.js
+          node --input-type=module --check < subscription.js
           node --input-type=module --check < language.js
           node --input-type=module --check < firebase-config.js
           node --check scripts/prepare-web.mjs
@@ -33,5 +34,6 @@ jobs:
           test -f www/index.html
           test -f www/advanced-pos.js
           test -f www/support.js
+          test -f www/subscription.js
           test -f www/admin-dashboard.js
           test -f www/service-worker.js
