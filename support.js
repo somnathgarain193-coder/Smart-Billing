@@ -17,6 +17,7 @@ function addSupportUI() {
  const button = document.createElement("button");
  button.type = "button";
  button.textContent = "Help & Support";
+  button.dataset.lockAllowed = "true";
  button.addEventListener("click", () => showSupportPage(button));
  nav.appendChild(button);
  const page = document.createElement("section");
