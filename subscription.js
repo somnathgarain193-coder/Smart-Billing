@@ -45,7 +45,10 @@ function applyLockState() {
  document.querySelectorAll("#appShell .page").forEach(page=>{
   page.inert=locked && !["subscriptionPage","supportPage"].includes(page.id);
  });
- document.querySelectorAll("#appShell nav button, #appShell header button, #appShell header select").forEach(control=>{
+ const invoiceCard=$("invoiceCard");
+ if(invoiceCard) invoiceCard.inert=locked;
+ if(locked && typeof window.closeBarcodeScanner==="function") window.closeBarcodeScanner();
+ document.querySelectorAll("#appShell header button, #appShell header select").forEach(control=>{
   const allowed=control.dataset.lockAllowed==="true" || control.id==="adminLogoutButton";
   if(!("disabled" in control)) return;
   if(control.dataset.subscriptionOriginalDisabled===undefined) control.dataset.subscriptionOriginalDisabled=control.disabled?"true":"false";
