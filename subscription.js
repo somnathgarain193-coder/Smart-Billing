@@ -30,16 +30,25 @@ function addSubscriptionPage() {
     <div class="card" style="border:1px solid #2563eb;box-shadow:none;margin:0">
      <h3>First Subscription Offer</h3>
      <p style="font-size:28px;font-weight:bold;color:#173b67">₹449 <span class="muted" style="font-size:14px">/ year</span></p>
-     <p class="muted">Special price for your first annual subscription.</p>
+     <p class="muted">Special price for your first annual subscription. Admin confirmation required.</p>
+     <button type="button" class="btn btn-success mt-10" data-upi-amount="449">Pay ₹449 with UPI</button>
     </div>
     <div class="card" style="border:1px solid #cbd5e1;box-shadow:none;margin:0">
      <h3>Annual Subscription / Renewal</h3>
      <p style="font-size:28px;font-weight:bold;color:#173b67">₹599 <span class="muted" style="font-size:14px">/ year</span></p>
      <p class="muted">Standard annual subscription price.</p>
+     <button type="button" class="btn btn-success mt-10" data-upi-amount="599">Pay ₹599 with UPI</button>
     </div>
    </div>
-   <button type="button" class="btn btn-success" id="purchasePaidPlan">Purchase Subscription</button>
-   <p class="muted mt-10">Online payment checkout is not connected yet. Submit a purchase request through Support. The Admin will verify first-subscription offer eligibility and confirm payment details before payment.</p>
+   <div class="card mt-15" style="border:1px solid #16a34a;box-shadow:none">
+    <h3>Pay by UPI</h3>
+    <p>Paytm UPI ID: <strong id="counterStockUpiId">somnath.09@ptyes</strong></p>
+    <button type="button" class="btn btn-light mt-10" id="copyCounterStockUpi">Copy UPI ID</button>
+    <p class="muted mt-10">Paytm, PhonePe, Google Pay অথবা সমর্থিত Bank UPI App থেকে পেমেন্ট করতে পারবেন। টাকা পাঠানোর আগে Admin-এর কাছ থেকে সঠিক Plan ও Amount নিশ্চিত করুন।</p>
+    <p class="muted">পেমেন্টের পর Transaction ID / UTR নম্বরটি User Support-এ পাঠান। Admin পেমেন্ট যাচাই করে Subscription চালু করবেন।</p>
+   </div>
+   <button type="button" class="btn btn-success" id="purchasePaidPlan">Purchase Subscription / Send Payment Details</button>
+   <p class="muted mt-10">Automatic payment verification বা auto-activation এখন চালু নেই। Admin manually payment verify করবেন।</p>
   </div>
   <div class="card"><h3>Previous Subscriptions</h3><div id="previousSubscriptions"><p class="muted">লোড হচ্ছে...</p></div></div>`;
  container.appendChild(page);
@@ -57,6 +66,20 @@ function addSubscriptionPage() {
  };
  $("subscriptionSupportButton").addEventListener("click",openPurchaseSupport);
  $("purchasePaidPlan").addEventListener("click",openPurchaseSupport);
+ $("copyCounterStockUpi").addEventListener("click",async()=>{
+  try{
+   await navigator.clipboard.writeText("somnath.09@ptyes");
+   $("copyCounterStockUpi").textContent="UPI ID Copied";
+  }catch(error){
+   window.prompt("Copy this Paytm UPI ID:", "somnath.09@ptyes");
+  }
+ });
+ page.querySelectorAll("[data-upi-amount]").forEach(button=>button.addEventListener("click",()=>{
+  const amount=button.dataset.upiAmount;
+  const note=encodeURIComponent("CounterStock annual subscription");
+  const uri="upi://pay?pa=somnath.09%40ptyes&pn=CounterStock&am="+amount+"&cu=INR&tn="+note;
+  window.location.href=uri;
+ }));
 }
 function applyLockState() {
  const locked=!!window.isSubscriptionLocked;
