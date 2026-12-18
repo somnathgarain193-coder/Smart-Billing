@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "universal-retail-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v7-support-admin-fix";
-const APP_FILES = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./support.js", "./admin-dashboard.js", "./language.js", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = CACHE_PREFIX + "v8-main-pos-integration";
+const APP_FILES = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./admin-dashboard.js", "./language.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
