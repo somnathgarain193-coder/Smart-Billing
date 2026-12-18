@@ -52,6 +52,7 @@ function addSupportUI() {
    <div id="allSupportTickets"><p class="muted">Loading...</p></div>
   </div>`;
  container.appendChild(page);
+ $("createSupportTicket").disabled = true;
  $("createSupportTicket").addEventListener("click", createTicket);
 }
 
@@ -182,6 +183,8 @@ function bindTicketActions(admin) {
 
 (async function initSupport() {
  try {
+  // Render the Support navigation and page immediately; do not wait for auth startup.
+  addSupportUI();
   await window.firebaseReady;
   const app = getApp();
   auth = getAuth(app);
@@ -189,6 +192,7 @@ function bindTicketActions(admin) {
   addSupportUI();
   onAuthStateChanged(auth, user => {
    currentUser = user;
+   if ($("createSupportTicket")) $("createSupportTicket").disabled = !user;
    isAdmin = false;
    if (!user) { if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true; return; }
    Promise.resolve().then(() => {
