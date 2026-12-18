@@ -82,7 +82,7 @@ function render(state) {
      const sub=snap.val()||{};
      const expiresAt=Number(sub.expiresAt)||0;
      const expired=(expiresAt>0&&expiresAt<=Date.now())||String(sub.status||"").toUpperCase()==="EXPIRED";
-     state={status:expired?"EXPIRED":(sub.status||"FREE"),expiresAt:expiresAt||null};
+     state={status:expired?"EXPIRED":(sub.status||"FREE"),expiresAt:expiresAt||null,history:Array.isArray(sub.history)?sub.history:[]};
      window.subscriptionState=state;
      window.isSubscriptionLocked=expired||String(sub.status||"").toUpperCase()==="SUSPENDED";
      document.body.classList.toggle("subscription-locked",!!window.isSubscriptionLocked);
