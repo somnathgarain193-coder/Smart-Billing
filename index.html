@@ -650,6 +650,10 @@ img.preview{
 }
 
 </style>
+
+<style>
+#advancedPosControls{border:1px solid #cbd5e1;background:#f8fafc}#advancedPosControls h3{margin-bottom:14px}#advancedPosControls .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}#advancedPosControls select,#advancedPosControls input{width:100%;min-height:42px}#advancedPosControls .button-row{display:flex;flex-wrap:wrap;gap:8px}body.pos-thermal[data-pos-paper-width="80"] #invoiceCard{width:80mm;max-width:80mm}body.pos-thermal[data-pos-paper-width="58"] #invoiceCard{width:58mm;max-width:58mm}body.pos-thermal #invoice{width:100%;padding:2mm;border:0}body.pos-thermal .invoice-table th,body.pos-thermal .invoice-table td{font-size:9px;padding:3px 2px}@media print{body.pos-thermal #invoiceCard{width:var(--pos-paper-width,80mm)!important;max-width:var(--pos-paper-width,80mm)!important}body.pos-thermal #invoice{width:100%!important;padding:2mm!important}}
+</style>
 </head>
 <body>
 
@@ -974,7 +978,18 @@ img.preview{
 
  <div class="card">
 
-  <h3>Customer Details</h3>
+  <div class="card" id="advancedPosControls">
+<h3>Advanced POS Controls</h3><div class="form-grid">
+<div class="form-group"><label>Billing Mode</label><select id="posGstMode"><option value="gst">GST Invoice</option><option value="non-gst">Non-GST Invoice</option></select></div>
+<div class="form-group"><label>GST Calculation</label><select id="posTaxMode"><option value="exclusive">GST Extra (Exclusive)</option><option value="inclusive">GST Included (Inclusive)</option></select></div>
+<div class="form-group"><label>Supply Type</label><select id="posSupplyType"><option value="intra">Within State (CGST + SGST)</option><option value="inter">Other State (IGST)</option></select></div>
+<div class="form-group"><label>Billing Counter</label><select id="posCounter"><option>Counter 1</option><option>Counter 2</option></select></div>
+<div class="form-group"><label>Payment Method</label><select id="posPayment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit</option><option>Partial Payment</option></select></div>
+<div class="form-group"><label>Thermal Paper Width</label><select id="posPaperWidth"><option value="58">58mm</option><option value="80" selected>80mm</option></select></div>
+<div class="form-group"><label>Amount Received (₹)</label><input id="posReceived" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div class="form-group"><label>Counter Setup</label><select id="posCounterMode"><option value="single">Single Counter</option><option value="multi" selected>Multiple Counters</option></select></div>
+</div><p class="muted mt-10">GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।</p>
+<div class="button-row"><button class="btn btn-warning" type="button" onclick="holdPosBill()">Hold Bill</button><button class="btn btn-light" type="button" onclick="resumePosBill()">Resume Held Bill</button></div><p id="posHeldStatus" class="muted mt-10">No held bills.</p></div><h3>Customer Details</h3>
 
   <div class="form-grid">
 
@@ -2822,6 +2837,7 @@ async function startApp(){
   await openDatabase();
   await loadAllData();
 
+  if(typeof window.initAdvancedPOS==="function") window.initAdvancedPOS();
   refreshAll();
   renderCart();
 
@@ -3283,6 +3299,7 @@ if (!validateConfig()) {
 }
 </script>
 
+<script src="./advanced-pos.js"></script>
 <script type="module" src="./support.js"></script>
 <script type="module" src="./admin-dashboard.js"></script>
 <script type="module" src="./language.js"></script>
