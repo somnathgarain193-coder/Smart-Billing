@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "universal-retail-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v12-subscription-header-icon";
+const CACHE_NAME = CACHE_PREFIX + "v13-counterstock-support-ui";
 const APP_FILES = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./subscription.js", "./admin-dashboard.js", "./account-center.js", "./language.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
