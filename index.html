@@ -650,6 +650,7 @@ img.preview{
 }
 
 </style>
+<style>@media print{body.pos-thermal #invoiceCard{width:80mm!important;max-width:80mm!important}body.pos-thermal #invoice{width:80mm!important;padding:2mm!important;border:0!important}body.pos-thermal .invoice-table th,body.pos-thermal .invoice-table td{font-size:9px!important;padding:3px 2px!important}}</style>
 </head>
 <body>
 
@@ -974,7 +975,17 @@ img.preview{
 
  <div class="card">
 
-  <h3>Customer Details</h3>
+  <div class="card" id="advancedPosControls">
+<h3>Advanced POS Controls</h3><div class="form-grid">
+<div class="form-group"><label>Billing Mode</label><select id="posGstMode"><option value="gst">GST Invoice</option><option value="non-gst">Non-GST Invoice</option></select></div>
+<div class="form-group"><label>GST Calculation</label><select id="posTaxMode"><option value="exclusive">GST Extra (Exclusive)</option><option value="inclusive">GST Included (Inclusive)</option></select></div>
+<div class="form-group"><label>Supply Type</label><select id="posSupplyType"><option value="intra">Within State (CGST + SGST)</option><option value="inter">Other State (IGST)</option></select></div>
+<div class="form-group"><label>Billing Counter</label><select id="posCounter"><option>Counter 1</option><option>Counter 2</option></select></div>
+<div class="form-group"><label>Payment Method</label><select id="posPayment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit</option><option>Split</option></select></div>
+<div class="form-group"><label>Amount Received (₹)</label><input id="posReceived" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div class="form-group"><label>Counter Setup</label><select id="posCounterMode"><option value="single">Single Counter</option><option value="multi" selected>Multiple Counters</option></select></div>
+</div><p class="muted mt-10">GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।</p>
+<div class="button-row"><button class="btn btn-warning" type="button" onclick="holdPosBill()">Hold Bill</button><button class="btn btn-light" type="button" onclick="resumePosBill()">Resume Held Bill</button></div><p id="posHeldStatus" class="muted mt-10">No held bills.</p></div><h3>Customer Details</h3>
 
   <div class="form-grid">
 
@@ -3283,6 +3294,7 @@ if (!validateConfig()) {
 }
 </script>
 
+<script src="./advanced-pos.js"></script>
 <script type="module" src="./support.js"></script>
 <script type="module" src="./admin-dashboard.js"></script>
 <script type="module" src="./language.js"></script>
