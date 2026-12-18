@@ -31,7 +31,7 @@ function addSubscriptionPage() {
      <h3>First Subscription Offer</h3>
      <p style="font-size:28px;font-weight:bold;color:#173b67">₹449 <span class="muted" style="font-size:14px">/ year</span></p>
      <p class="muted">Special price for your first annual subscription. Admin confirmation required.</p>
-     <button type="button" class="btn btn-success mt-10" data-upi-amount="449">Pay ₹449 with UPI</button>
+     <button type="button" class="btn btn-success mt-10" id="firstYearOfferButton" data-upi-amount="449">Pay ₹449 with UPI</button><p id="firstYearOfferUsed" class="muted mt-10" hidden>✓ First-year offer ইতিমধ্যে ব্যবহার করা হয়েছে। এই অফার আবার নেওয়া যাবে না।</p>
     </div>
     <div class="card" style="border:1px solid #cbd5e1;box-shadow:none;margin:0">
      <h3>Annual Subscription / Renewal</h3>
@@ -42,7 +42,7 @@ function addSubscriptionPage() {
    </div>
    <div class="card mt-15" style="border:1px solid #16a34a;box-shadow:none">
     <h3>Pay by UPI</h3>
-    <p>Paytm UPI ID: <strong id="counterStockUpiId">somnath.09@ptyes</strong></p>
+    <p style="font-weight:bold;color:#173b67;font-size:16px">Paytm UPI ID</p><p style="display:block!important;visibility:visible!important;color:#111827!important;background:#f0fdf4;padding:12px;border-radius:8px;font-size:19px;font-weight:bold;letter-spacing:.3px"><strong id="counterStockUpiId">somnath.09@ptyes</strong></p>
     <button type="button" class="btn btn-light mt-10" id="copyCounterStockUpi">Copy UPI ID</button>
     <p class="muted mt-10">Paytm, PhonePe, Google Pay অথবা সমর্থিত Bank UPI App থেকে পেমেন্ট করতে পারবেন। টাকা পাঠানোর আগে Admin-এর কাছ থেকে সঠিক Plan ও Amount নিশ্চিত করুন।</p>
     <p class="muted">পেমেন্টের পর Transaction ID / UTR নম্বরটি User Support-এ পাঠান। Admin পেমেন্ট যাচাই করে Subscription চালু করবেন।</p>
@@ -102,7 +102,13 @@ function render(state) {
  const locked=!!window.isSubscriptionLocked;
  status.textContent=state.status==="ADMIN"?"Administrator — unrestricted":locked?"EXPIRED / SUSPENDED":(state.status||"FREE")+" — Active";
  expiry.textContent=dateLabel(state.expiresAt);
- const history = Array.isArray(state.history) ? state.history.slice().reverse() : [];
+ const rawHistory = Array.isArray(state.history) ? state.history : [];
+ const firstOfferUsed = String(state.status || "").toUpperCase() === "PAID" || rawHistory.some(item => String(item?.status || "").toUpperCase() === "PAID");
+ const firstOfferButton = $("firstYearOfferButton");
+ const firstOfferUsedNote = $("firstYearOfferUsed");
+ if (firstOfferButton) { firstOfferButton.disabled = firstOfferUsed; firstOfferButton.textContent = firstOfferUsed ? "First-year offer already used" : "Pay ₹449 with UPI"; firstOfferButton.style.opacity = firstOfferUsed ? ".55" : "1"; firstOfferButton.style.textDecoration = firstOfferUsed ? "line-through" : "none"; }
+ if (firstOfferUsedNote) firstOfferUsedNote.hidden = !firstOfferUsed;
+ const history = rawHistory.slice().reverse();
  const target = $("previousSubscriptions");
  if (target) target.innerHTML = history.length ? history.map(item => `<div style="padding:10px 0;border-bottom:1px solid #e2e8f0"><strong>${String(item.status || "Plan")}</strong><p class="muted">Started: ${dateLabel(item.startsAt)} · Expired: ${dateLabel(item.expiresAt)}</p></div>`).join("") : '<p class="muted">এখনও কোনো Previous Subscription History নেই।</p>';
 }
