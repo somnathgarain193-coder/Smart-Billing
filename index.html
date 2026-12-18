@@ -651,7 +651,7 @@ img.preview{
 
 
 /* Expired subscription keeps pages visible but disables business actions. */
-body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) button,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) input,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) select,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) textarea,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) a.btn,body.subscription-locked #appShell nav button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header select{pointer-events:none!important;opacity:.48!important;filter:grayscale(.35)}
+body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) button,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) input,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) select,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) textarea,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) a.btn,body.subscription-locked #appShell header button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header select{pointer-events:none!important;opacity:.48!important;filter:grayscale(.35)}
 #subscriptionLockNotice{display:none}body.subscription-locked #subscriptionLockNotice{display:block}
 </style>
 
@@ -1730,7 +1730,6 @@ function readImageFile(file,maxSize=1024*1024){
 /* PAGE NAVIGATION */
 
 function showPage(pageId,button){
- if(window.isSubscriptionLocked && !["subscriptionPage","supportPage"].includes(pageId)){const n=document.getElementById("subscriptionLockNotice");if(n)n.scrollIntoView({behavior:"smooth",block:"center"});return;}
 
  // Hide the previous invoice whenever the user opens another app section.
  const invoiceCard=document.getElementById("invoiceCard");
