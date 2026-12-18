@@ -3192,6 +3192,7 @@ window.firebaseGetData = async key => {
 
 window.firebaseSaveData = async (key, value) => {
  if (!validKeys.has(key) || !window.isUserAuthenticated) throw new Error("Unauthorized data update.");
+ if (window.isSubscriptionLocked && auth.currentUser?.uid !== ADMIN_UID) throw new Error("Subscription expired. Shop data cannot be changed until renewal.");
  await set(ref(database, `users/${auth.currentUser.uid}/${key}`), value);
  return true;
 };
