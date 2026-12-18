@@ -671,6 +671,7 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
 #loginScreen p{color:#64748b;font-size:13px;line-height:1.6}
 #loginScreen .form-group{margin-top:14px}
 #loginMessage{margin-top:12px;min-height:18px;color:#dc2626;font-size:13px}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:15px 0;color:#94a3b8;font-size:12px}.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e2e8f0;flex:1}.google-login-button{width:100%;min-height:44px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#334155;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px}.google-login-button:disabled{opacity:.55;cursor:wait}.google-mark{font-size:19px;font-weight:bold;color:#4285f4}
 .auth-switch{margin-top:14px;font-size:13px;color:#475569}.auth-switch button{background:none;color:#2563eb;text-decoration:underline;padding:0;font-weight:bold}
 #appShell[hidden],#loginScreen[hidden]{display:none!important}
 </style>
@@ -691,6 +692,8 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
   <div class="button-row">
    <button id="loginButton" class="btn" type="submit">Login</button>
   </div>
+  <div class="auth-divider" aria-hidden="true">অথবা</div>
+  <button id="googleLoginButton" class="google-login-button" type="button" onclick="googleLogin()"><span class="google-mark" aria-hidden="true">G</span> Continue with Google</button>
   <p class="auth-switch" id="forgotPasswordRow"><button id="forgotPasswordButton" type="button" onclick="forgotPassword()">Forgot Password?</button></p>
   <div class="auth-switch"><span id="authSwitchText">নতুন Account নেই?</span> <button id="authSwitchButton" type="button" onclick="toggleAuthMode()">Sign Up</button></div>
   <div id="loginMessage" role="status" aria-live="polite">Firebase configuration যাচাই হচ্ছে...</div>
@@ -3101,7 +3104,7 @@ function closeBarcodeScanner(){
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, linkWithCredential } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
@@ -3114,6 +3117,8 @@ const validKeys = new Set(["products", "salesHistory", "shopDetails", "userProfi
 let auth = null;
 let database = null;
 let authMode = "login";
+let pendingGoogleCredential = null;
+let pendingGoogleEmail = "";
 let authReadyResolve;
 window.firebaseReady = new Promise(resolve => { authReadyResolve = resolve; });
 window.isUserAuthenticated = false;
@@ -3239,6 +3244,13 @@ window.accountSubmit = async event => {
    await createUserWithEmailAndPassword(auth, email, password);
   } else {
    await signInWithEmailAndPassword(auth, email, password);
+   if (pendingGoogleCredential) {
+    if (email.toLowerCase() !== pendingGoogleEmail.toLowerCase()) throw new Error("যে Email-এর Google Account যুক্ত করতে চান, সেই একই Email দিয়ে Login করুন।");
+    await linkWithCredential(auth.currentUser, pendingGoogleCredential);
+    pendingGoogleCredential = null;
+    pendingGoogleEmail = "";
+    loginMessage.textContent = "Google Account সফলভাবে আপনার আগের Account-এর সঙ্গে যুক্ত হয়েছে।";
+   }
   }
  } catch (error) {
   const messages = {
@@ -3279,6 +3291,42 @@ window.forgotPassword = async () => {
    "auth/unauthorized-domain": "এই Website Domain Firebase Authentication-এর Authorized domains-এ যোগ করতে হবে।"
   };
   loginMessage.textContent = messages[error.code] || "Reset link পাঠানো যায়নি। Firebase Email/Password settings পরীক্ষা করুন।";
+ } finally { button.disabled = false; }
+};
+
+window.googleLogin = async () => {
+ if (!auth) { loginMessage.textContent = "Firebase configuration সম্পূর্ণ হয়নি।"; return; }
+ const button = document.getElementById("googleLoginButton");
+ button.disabled = true;
+ loginMessage.textContent = "Google Account যাচাই করা হচ্ছে...";
+ try {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  await signInWithPopup(auth, provider);
+  pendingGoogleCredential = null;
+  pendingGoogleEmail = "";
+ } catch (error) {
+  if (error.code === "auth/account-exists-with-different-credential") {
+   pendingGoogleCredential = GoogleAuthProvider.credentialFromError(error);
+   pendingGoogleEmail = error.customData?.email || "";
+   if (pendingGoogleEmail) document.getElementById("adminEmail").value = pendingGoogleEmail;
+   authMode = "login";
+   document.getElementById("loginButton").textContent = "Login & Link Google";
+   document.getElementById("authSwitchText").textContent = "নতুন Account নেই?";
+   document.getElementById("authSwitchButton").textContent = "Sign Up";
+   document.getElementById("adminPassword").setAttribute("autocomplete", "current-password");
+   loginMessage.textContent = "এই Google Email দিয়ে আগে Email/Password Account তৈরি হয়েছে। পুরোনো Account-এর Password দিয়ে Login করুন—তাহলেই Google Login একই Account-এ যুক্ত হবে।";
+  } else {
+   const messages = {
+    "auth/popup-closed-by-user": "Google Login বাতিল হয়েছে।",
+    "auth/popup-blocked": "Browser popup আটকে দিয়েছে। Popup অনুমতি দিয়ে আবার চেষ্টা করুন।",
+    "auth/operation-not-allowed": "Firebase Console → Authentication → Sign-in method থেকে Google provider চালু করুন।",
+    "auth/unauthorized-domain": "এই Website Domain Firebase Authentication-এর Authorized domains-এ যোগ করুন।",
+    "auth/network-request-failed": "Internet সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+    "auth/credential-already-in-use": "এই Google Account অন্য একটি Firebase Account-এর সঙ্গে যুক্ত। স্বয়ংক্রিয়ভাবে Account merge করা হয়নি।"
+   };
+   loginMessage.textContent = messages[error.code] || ("Google Login করা যায়নি: " + (error.message || error.code));
+  }
  } finally { button.disabled = false; }
 };
 
