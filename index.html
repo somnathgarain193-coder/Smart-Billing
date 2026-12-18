@@ -3243,9 +3243,9 @@ window.accountSubmit = async event => {
   if (authMode === "signup") {
    await createUserWithEmailAndPassword(auth, email, password);
   } else {
+   if (pendingGoogleCredential && email.toLowerCase() !== pendingGoogleEmail.toLowerCase()) throw new Error("যে Email-এর Google Account যুক্ত করতে চান, সেই একই Email দিয়ে Login করুন।");
    await signInWithEmailAndPassword(auth, email, password);
    if (pendingGoogleCredential) {
-    if (email.toLowerCase() !== pendingGoogleEmail.toLowerCase()) throw new Error("যে Email-এর Google Account যুক্ত করতে চান, সেই একই Email দিয়ে Login করুন।");
     await linkWithCredential(auth.currentUser, pendingGoogleCredential);
     pendingGoogleCredential = null;
     pendingGoogleEmail = "";
