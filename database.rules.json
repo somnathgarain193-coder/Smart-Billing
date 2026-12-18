@@ -13,6 +13,20 @@
         ".read": "auth != null && auth.uid == $uid",
         ".write": "auth != null && auth.uid == $uid"
       }
+    },
+    "supportTickets": {
+      ".read": "auth != null && auth.uid == 'JgmxvwSAZWpiwahmg7dKv9S0q0m2'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWpiwahmg7dKv9S0q0m2')",
+        "$ticketId": {
+          ".write": "auth != null && (auth.uid == 'JgmxvwSAZWpiwahmg7dKv9S0q0m2' || (auth.uid == $uid && !data.exists() && newData.child('ownerUid').val() == auth.uid))",
+          "messages": {
+            "$messageId": {
+              ".write": "auth != null && (auth.uid == 'JgmxvwSAZWpiwahmg7dKv9S0q0m2' || (auth.uid == $uid && data.parent().parent().exists() && !data.exists() && newData.child('senderUid').val() == auth.uid && newData.child('senderRole').val() == 'user'))"
+            }
+          }
+        }
+      }
     }
   }
 }
