@@ -1546,6 +1546,10 @@ let cart=[];
 let currentInvoice=null;
 let confirmCallback=null;
 
+// Expose read-only app profile state to the account-center module.
+Object.defineProperty(window, "shopDetails", { configurable:true, get:()=>shopDetails });
+Object.defineProperty(window, "userProfile", { configurable:true, get:()=>userProfile });
+
 function openDatabase(){
  return Promise.resolve(window.firebaseReady).then(()=>{
   if(!window.isUserAuthenticated) throw new Error("Login required.");
@@ -1579,6 +1583,7 @@ async function loadAllData(){
 
  userProfile=await dbGet("userProfile")||{};
 
+ window.dispatchEvent(new Event("shop-profile-updated"));
 }
 
 /* BASIC HELPERS */
