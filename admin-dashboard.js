@@ -1,7 +1,7 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
 let db, auth, adminUser = null, adminReady = false;
@@ -18,6 +18,7 @@ function addAdminPage() {
   button.addEventListener("click", () => {
     if (typeof window.showPage === "function") window.showPage("adminDashboardPage", button);
     loadUsers().catch(showAdminError);
+    loadFeedback().catch(showAdminError);
   });
   nav.appendChild(button);
 
@@ -31,7 +32,8 @@ function addAdminPage() {
       <p class="muted">এখানে নিবন্ধিত Shop, Owner এবং Subscription-এর অবস্থা দেখা ও পরিবর্তন করা যাবে। Free/ Paid মেয়াদ দিন হিসেবে নির্ধারণ করুন।</p>
       <p id="adminDashboardMessage" class="muted" role="status">Admin permission যাচাই হচ্ছে...</p>
       <div id="adminUsersList" style="overflow-x:auto"></div>
-    </div>`;
+    </div>
+    <div class="card"><h3>User Feedback</h3><p class="muted">ব্যবহারকারীদের পাঠানো মতামত এখানে দেখা যাবে।</p><div id="adminFeedbackList">Loading...</div></div>`;
   container.appendChild(page);
 }
 
@@ -47,6 +49,16 @@ function dateLabel(ms) {
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+async function loadFeedback() {
+  if (!adminReady || !adminUser) return;
+  const target = $("adminFeedbackList"); if (!target) return;
+  target.textContent = "Feedback লোড হচ্ছে...";
+  const snap = await get(ref(db, "userFeedback")); const items = [];
+  snap.forEach(userNode => userNode.forEach(child => items.push(child.val() || {})));
+  items.sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));
+  target.innerHTML = items.length ? items.map(item => `<div class="card" style="border:1px solid #e2e8f0;box-shadow:none"><strong>${escapeHtml(item.category || "Feedback")}</strong><p class="muted">${escapeHtml(item.shopName || "Shop")} · ${escapeHtml(item.ownerName || "Owner")} · ${escapeHtml(item.email || "")} · ${item.createdAt ? new Date(item.createdAt).toLocaleString() : ""}</p><p style="white-space:pre-wrap">${escapeHtml(item.message || "")}</p></div>`).join("") : "<p class=muted>এখনও কোনো Feedback আসেনি।</p>";
 }
 
 async function loadUsers() {
@@ -97,13 +109,23 @@ async function loadUsers() {
       button.disabled = true;
       try {
         const now = Date.now();
-        await set(ref(db, "subscriptions/" + uid), {
+        const subscriptionRef = ref(db, "subscriptions/" + uid);
+        const previousSnap = await get(subscriptionRef);
+        const previous = previousSnap.val() || {};
+        const history = Array.isArray(previous.history) ? previous.history.slice() : [];
+        if (previous.status || previous.startsAt || previous.expiresAt) {
+          history.push({status:previous.status || "UNKNOWN", startsAt:previous.startsAt || null,
+            expiresAt:previous.expiresAt || null, durationDays:previous.durationDays || null,
+            archivedAt:now});
+        }
+        await set(subscriptionRef, {
           status: button.dataset.substatus,
           durationDays: days,
           startsAt: now,
           expiresAt: now + days * 86400000,
           updatedAt: now,
-          updatedBy: adminUser.uid
+          updatedBy: adminUser.uid,
+          history: history.slice(-50)
         });
         message.textContent = (button.dataset.substatus === "FREE" ? "Free" : "Paid") + " subscription " + days + " দিনের জন্য সংরক্ষিত হয়েছে।";
         await loadUsers();
@@ -131,10 +153,9 @@ async function loadUsers() {
       if (button) button.hidden = true;
       if (!user) return;
       try {
-        const token = await getIdTokenResult(user, true);
-        adminReady = token.claims.admin === true;
+        adminReady = user.uid === ADMIN_UID;
         if (button) button.hidden = !adminReady;
-        if (adminReady && $("adminDashboardPage")?.classList.contains("active")) await loadUsers();
+        if (adminReady && $("adminDashboardPage")?.classList.contains("active")) { await loadUsers(); await loadFeedback(); }
       } catch (error) {
         adminReady = false;
         if (button) button.hidden = true;

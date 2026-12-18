@@ -649,6 +649,15 @@ img.preview{
  margin-top:15px;
 }
 
+
+.profile-menu{position:relative}.profile-menu summary{list-style:none;width:42px;height:42px;border-radius:50%;background:#fff;color:#173b67;display:flex;align-items:center;justify-content:center;font-weight:bold;overflow:hidden;border:2px solid #fff;cursor:pointer}.profile-menu summary::-webkit-details-marker{display:none}.profile-menu summary img{width:100%;height:100%;object-fit:cover;display:none}.profile-popover{position:absolute;right:0;top:50px;width:min(280px,calc(100vw - 30px));background:#fff;color:#202938;padding:14px;border-radius:12px;box-shadow:0 8px 28px #0003;z-index:500;display:grid;gap:9px}.profile-popover p{font-size:13px;color:#64748b}.profile-popover button{width:100%}
+/* Expired subscription keeps pages visible but disables business actions. */
+body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) button,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) input,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) select,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) textarea,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) a.btn,body.subscription-locked #appShell header button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header select{pointer-events:none!important;opacity:.48!important;filter:grayscale(.35)}
+#subscriptionLockNotice{display:none}body.subscription-locked #subscriptionLockNotice{display:block}
+</style>
+
+<style>
+#advancedPosControls{border:1px solid #cbd5e1;background:#f8fafc}#advancedPosControls h3{margin-bottom:14px}#advancedPosControls .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}#advancedPosControls select,#advancedPosControls input{width:100%;min-height:42px}#advancedPosControls .button-row{display:flex;flex-wrap:wrap;gap:8px}@media print{body.pos-thermal[data-pos-paper-width="80"] #invoiceCard{width:80mm!important;max-width:80mm!important}body.pos-thermal[data-pos-paper-width="58"] #invoiceCard{width:58mm!important;max-width:58mm!important}body.pos-thermal #invoice{width:100%!important;padding:2mm!important;border:0!important}body.pos-thermal .invoice-table th,body.pos-thermal .invoice-table td{font-size:9px!important;padding:3px 2px!important}}
 </style>
 </head>
 <body>
@@ -695,10 +704,16 @@ img.preview{
    <h2 id="headerShopName">Universal Retail Shop</h2>
    <p>Shop Management & Billing Software</p>
   </div>
-  <div style="display:flex;gap:7px;align-items:center">
+  <div style="display:flex;gap:8px;align-items:center;position:relative">
    <button class="btn btn-light" onclick="showPage('dashboard')">Dashboard</button>
-   <select id="languageSelector" aria-label="Language" style="width:auto;min-width:92px;padding:9px;border-radius:7px"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select>
-   <button class="btn btn-danger" onclick="adminLogout()">Logout</button>
+   <button id="settingsShortcut" class="btn btn-light" aria-label="Settings" title="Settings" onclick="showPage('settings')">⚙</button>
+   <details id="profileMenu" class="profile-menu">
+    <summary id="profileMenuButton" data-lock-allowed="true" aria-label="User Profile"><img id="headerProfileImage" alt="Profile"><span id="headerProfileInitial">U</span></summary>
+    <div class="profile-popover"><strong id="menuShopName">Shop name</strong><p id="menuOwnerName">Owner name</p><p id="menuBusinessCategory">Business category</p>
+     <button type="button" class="btn btn-light" onclick="showPage('settings');document.getElementById('profileMenu').open=false">Edit Profile</button>
+     <button type="button" class="btn btn-danger" data-lock-allowed="true" onclick="adminLogout()">Logout</button>
+    </div>
+   </details>
   </div>
  </div>
 </header>
@@ -974,7 +989,18 @@ img.preview{
 
  <div class="card">
 
-  <h3>Customer Details</h3>
+  <div class="card" id="advancedPosControls">
+<h3>Advanced POS Controls</h3><div class="form-grid">
+<div class="form-group"><label>Billing Mode</label><select id="posGstMode"><option value="gst">GST Invoice</option><option value="non-gst">Non-GST Invoice</option></select></div>
+<div class="form-group"><label>GST Calculation</label><select id="posTaxMode"><option value="exclusive">GST Extra (Exclusive)</option><option value="inclusive">GST Included (Inclusive)</option></select></div>
+<div class="form-group"><label>Supply Type</label><select id="posSupplyType"><option value="intra">Within State (CGST + SGST)</option><option value="inter">Other State (IGST)</option></select></div>
+<div class="form-group"><label>Billing Counter</label><select id="posCounter"><option>Counter 1</option><option>Counter 2</option></select></div>
+<div class="form-group"><label>Payment Method</label><select id="posPayment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit</option><option>Partial Payment</option></select></div>
+<div class="form-group"><label>Thermal Paper Width</label><select id="posPaperWidth"><option value="58">58mm</option><option value="80" selected>80mm</option></select></div>
+<div class="form-group"><label>Amount Received (₹)</label><input id="posReceived" type="number" min="0" step="0.01" placeholder="0.00"></div>
+<div class="form-group"><label>Counter Setup</label><select id="posCounterMode"><option value="single">Single Counter</option><option value="multi" selected>Multiple Counters</option></select></div>
+</div><p class="muted mt-10">GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।</p>
+<div class="button-row"><button class="btn btn-warning" type="button" onclick="holdPosBill()">Hold Bill</button><button class="btn btn-light" type="button" onclick="resumePosBill()">Resume Held Bill</button></div><p id="posHeldStatus" class="muted mt-10">No held bills.</p></div><h3>Customer Details</h3>
 
   <div class="form-grid">
 
@@ -1299,6 +1325,17 @@ img.preview{
 
  <div class="card">
 
+  <div class="card">
+   <h3>App Settings</h3>
+   <div class="form-group"><label for="languageSelector">Language</label><select id="languageSelector"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select></div>
+   <div class="button-row"><button class="btn btn-light" type="button" onclick="showTermsOfService()">App Terms of Service</button></div>
+   <div id="termsOfServicePanel" class="card" hidden><h3>Terms of Service</h3><p class="muted">Use this application for lawful shop management and billing. Keep your login credentials private. You are responsible for invoice accuracy, tax settings, backups and business records. Subscription access is subject to the active plan.</p></div>
+  </div>
+  <div class="card"><h3>Send Feedback</h3><p class="muted">আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।</p>
+   <div class="form-group"><label for="feedbackCategory">Feedback Category</label><select id="feedbackCategory"><option>Suggestion</option><option>Bug Report</option><option>App Experience</option><option>Other</option></select></div>
+   <div class="form-group mt-10"><label for="feedbackText">Your Feedback</label><textarea id="feedbackText" rows="4" maxlength="2000" placeholder="আপনার মতামত লিখুন..."></textarea></div>
+   <div class="button-row"><button class="btn btn-success" id="sendFeedbackButton" type="button">Send Feedback</button></div><p id="feedbackMessage" class="muted" role="status"></p>
+  </div>
   <h3>Profile Settings</h3>
 
   <div class="profile-section">
@@ -1509,6 +1546,10 @@ let cart=[];
 let currentInvoice=null;
 let confirmCallback=null;
 
+// Expose read-only app profile state to the account-center module.
+Object.defineProperty(window, "shopDetails", { configurable:true, get:()=>shopDetails });
+Object.defineProperty(window, "userProfile", { configurable:true, get:()=>userProfile });
+
 function openDatabase(){
  return Promise.resolve(window.firebaseReady).then(()=>{
   if(!window.isUserAuthenticated) throw new Error("Login required.");
@@ -1542,6 +1583,7 @@ async function loadAllData(){
 
  userProfile=await dbGet("userProfile")||{};
 
+ window.dispatchEvent(new Event("shop-profile-updated"));
 }
 
 /* BASIC HELPERS */
@@ -2416,11 +2458,7 @@ function renderHistory(){
    <td>${escapeHTML(inv.customer||"")}</td>
    <td>${escapeHTML(inv.mobile||"")}</td>
    <td>${money(inv.grandTotal)}</td>
-   <td>
-    <button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">
-     View
-    </button>
-   </td>
+   <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button></div></td>
   </tr>
 
  `).join("");
@@ -2656,6 +2694,7 @@ function loadSettingsForm(){
  if(userProfile.image){
   document.getElementById("profileAvatar").src=userProfile.image;
  }
+ if(typeof window.updateProfileMenu==="function") window.updateProfileMenu();
 }
 
 async function saveProfile(){
@@ -2822,6 +2861,7 @@ async function startApp(){
   await openDatabase();
   await loadAllData();
 
+  if(typeof window.initAdvancedPOS==="function") window.initAdvancedPOS();
   refreshAll();
   renderCart();
 
@@ -2848,6 +2888,8 @@ if("serviceWorker" in navigator){
 }
 
 window.startApp = startApp;
+window.showTermsOfService = function(){const p=document.getElementById("termsOfServicePanel");if(p)p.hidden=!p.hidden;};
+window.reprintInvoice = function(id){const inv=salesHistory.find(x=>x.id===id);if(!inv){notify("Invoice not found.","error");return;}currentInvoice=inv;renderInvoice(inv);window.print();};
 window.clearPrivateData = function(){
  products=[];
  salesHistory=[];
@@ -3171,6 +3213,7 @@ window.firebaseGetData = async key => {
 
 window.firebaseSaveData = async (key, value) => {
  if (!validKeys.has(key) || !window.isUserAuthenticated) throw new Error("Unauthorized data update.");
+ if (window.isSubscriptionLocked && auth.currentUser?.uid !== ADMIN_UID) throw new Error("Subscription expired. Shop data cannot be changed until renewal.");
  await set(ref(database, `users/${auth.currentUser.uid}/${key}`), value);
  return true;
 };
@@ -3261,8 +3304,20 @@ if (!validateConfig()) {
   await setPersistence(auth, browserLocalPersistence);
   authReadyResolve();
   onAuthStateChanged(auth, async user => {
-   if (!user) { showLogin(); return; }
+   if (!user) { window.isSubscriptionLocked=false; document.body.classList.remove("subscription-locked"); showLogin(); return; }
    try {
+    window.isSubscriptionLocked = user.uid !== ADMIN_UID;
+    if(user.uid===ADMIN_UID){window.subscriptionState={status:"ADMIN",expiresAt:null};window.isSubscriptionLocked=false;}
+    else {
+     const subscriptionSnap=await get(ref(database,"subscriptions/"+user.uid));
+     const sub=subscriptionSnap.val()||{};
+     const expiresAt=Number(sub.expiresAt)||0;
+     const expired=(expiresAt>0 && expiresAt<=Date.now()) || String(sub.status||"").toUpperCase()==="EXPIRED";
+     window.subscriptionState={status:expired?"EXPIRED":(sub.status||"FREE"),expiresAt:expiresAt||null};
+     window.isSubscriptionLocked=expired||String(sub.status||"").toUpperCase()==="SUSPENDED";
+    }
+    document.body.classList.toggle("subscription-locked",!!window.isSubscriptionLocked);
+    window.dispatchEvent(new CustomEvent("subscription-state-changed"));
     window.isUserAuthenticated = true;
     await migrateLegacyData(user.uid);
     await window.startApp();
@@ -3283,8 +3338,11 @@ if (!validateConfig()) {
 }
 </script>
 
+<script src="./advanced-pos.js"></script>
 <script type="module" src="./support.js"></script>
+<script type="module" src="./subscription.js"></script>
 <script type="module" src="./admin-dashboard.js"></script>
+<script type="module" src="./account-center.js"></script>
 <script type="module" src="./language.js"></script>
 
 </body>

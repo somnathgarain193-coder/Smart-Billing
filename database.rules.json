@@ -3,10 +3,10 @@
     ".read": false,
     ".write": false,
     "users": {
-      ".read": "auth != null && auth.token.admin == true",
+      ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
-        ".read": "auth != null && (auth.uid == $uid || auth.token.admin == true)",
-        ".write": "auth != null && auth.uid == $uid"
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
+        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && (!root.child('subscriptions').child($uid).exists() || ((root.child('subscriptions').child($uid).child('status').val() != 'EXPIRED') && (root.child('subscriptions').child($uid).child('status').val() != 'SUSPENDED') && (!root.child('subscriptions').child($uid).child('expiresAt').exists() || root.child('subscriptions').child($uid).child('expiresAt').val() > now)))))"
       }
     },
     "admins": {
@@ -16,24 +16,33 @@
       }
     },
     "supportTickets": {
-      ".read": "auth != null && auth.token.admin == true",
+      ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
-        ".read": "auth != null && (auth.uid == $uid || auth.token.admin == true)",
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
         "$ticketId": {
-          ".write": "auth != null && (auth.token.admin == true || (auth.uid == $uid && !data.exists() && newData.child('ownerUid').val() == auth.uid && newData.child('status').val() == 'Pending' && newData.child('subject').isString() && newData.child('subject').val().length > 0 && newData.child('subject').val().length <= 100 && newData.child('description').isString() && newData.child('description').val().length > 0 && newData.child('description').val().length <= 3000))",
+          ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && !data.exists() && newData.child('ownerUid').val() == auth.uid && newData.child('status').val() == 'Pending' && newData.child('subject').isString() && newData.child('subject').val().length > 0 && newData.child('subject').val().length <= 100 && newData.child('description').isString() && newData.child('description').val().length > 0 && newData.child('description').val().length <= 3000))",
           "messages": {
             "$messageId": {
-              ".write": "auth != null && (auth.token.admin == true || (auth.uid == $uid && data.parent().parent().exists() && !data.exists() && newData.child('senderUid').val() == auth.uid && newData.child('senderRole').val() == 'user' && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 2000))"
+              ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && data.parent().parent().exists() && !data.exists() && newData.child('senderUid').val() == auth.uid && newData.child('senderRole').val() == 'user' && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 2000))"
             }
           }
         }
       }
     },
     "subscriptions": {
-      ".read": "auth != null && auth.token.admin == true",
+      ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
-        ".read": "auth != null && (auth.uid == $uid || auth.token.admin == true)",
-        ".write": "auth != null && auth.token.admin == true"
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
+        ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'"
+      }
+    },
+    "userFeedback": {
+      ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
+        "$feedbackId": {
+          ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('message').isString() && newData.child('message').val().length > 0 && newData.child('message').val().length <= 2000 && newData.child('category').isString()"
+        }
       }
     }
   }
