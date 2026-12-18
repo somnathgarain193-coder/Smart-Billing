@@ -1,11 +1,13 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "../firebase-config.js";
 
 const $ = id => document.getElementById(id);
 const app = initializeApp(firebaseConfig, "CounterStockManagement");
 const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 const db = getDatabase(app, firebaseConfig.databaseURL);
 let admin = null, users = [], subscriptions = {}, tickets = [], feedback = [];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -30,6 +32,12 @@ $("loginForm").addEventListener("submit",async e=>{
  try { await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value); }
  catch(err){ $("loginMessage").textContent="Sign-in failed. Check your email, password and Firebase Authentication settings."; console.error(err); }
  finally{$("loginBtn").disabled=false;}
+});
+$("googleLoginBtn").addEventListener("click",async()=>{
+ const btn=$("googleLoginBtn");btn.disabled=true;$("loginMessage").textContent="Opening Google sign-in…";
+ try{await signInWithPopup(auth,googleProvider);}
+ catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":err.code==="auth/operation-not-allowed"?"Google sign-in is not enabled in Firebase Console yet.": "Google sign-in failed. Please try again.";}
+ finally{btn.disabled=false;}
 });
 $("signOut").addEventListener("click",()=>signOut(auth));
 onAuthStateChanged(auth,async user=>{
