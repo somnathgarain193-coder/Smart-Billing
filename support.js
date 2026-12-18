@@ -4,7 +4,8 @@ import { getDatabase, ref, get, push, set, update } from "https://www.gstatic.co
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const WA_NUMBER = "919239604178";
-const WA_URL = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Hello, I need help with Smart Billing.");
+const SUPPORT_EMAIL = "support.counterstock@gmail.com";
+const WA_URL = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Hello, I need help with CounterStock.");
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
