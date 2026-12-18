@@ -14,6 +14,7 @@ for (const name of [
   'support.js',
   'subscription.js',
   'admin-dashboard.js',
+  'account-center.js',
   'language.js',
   'manifest.json',
   'service-worker.js',
