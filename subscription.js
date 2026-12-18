@@ -61,7 +61,7 @@ function render(state) {
      const snap=await get(ref(db,"subscriptions/"+user.uid));
      const sub=snap.val()||{};
      const expiresAt=Number(sub.expiresAt)||0;
-     const expired=expiresAt>0&&expiresAt<=Date.now();
+     const expired=(expiresAt>0&&expiresAt<=Date.now())||String(sub.status||"").toUpperCase()==="EXPIRED";
      state={status:expired?"EXPIRED":(sub.status||"FREE"),expiresAt:expiresAt||null};
      window.subscriptionState=state;
      window.isSubscriptionLocked=expired||String(sub.status||"").toUpperCase()==="SUSPENDED";
