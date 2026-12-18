@@ -1,0 +1,73 @@
+const translations = {
+  bn: {
+    "Dashboard":"ড্যাশবোর্ড","Products":"পণ্য","Stock":"স্টক","Billing":"বিল তৈরি","History":"বিলের ইতিহাস","Reports":"রিপোর্ট","Settings":"সেটিংস","Logout":"লগআউট","Admin Dashboard":"অ্যাডমিন ড্যাশবোর্ড","Help & Support":"সহায়তা",
+    "Shop Dashboard":"দোকানের ড্যাশবোর্ড","Total Products":"মোট পণ্য","Available Stock":"বর্তমান স্টক","Today's Sales":"আজকের বিক্রি","Total Bills":"মোট বিল","Monthly Revenue (12 Months)":"মাসিক আয় (১২ মাস)","Best Selling Products":"সবচেয়ে বেশি বিক্রি হওয়া পণ্য","Storage Status":"ডেটা সংরক্ষণের অবস্থা",
+    "Profile Settings":"প্রোফাইল সেটিংস","Shop Owner":"দোকানের মালিক","Shop Owner Profile":"দোকান মালিকের প্রোফাইল","Owner Name":"মালিকের নাম","Enter owner name":"মালিকের নাম লিখুন","Profile Image":"প্রোফাইল ছবি","Save Profile":"প্রোফাইল সংরক্ষণ করুন","Shop Information":"দোকানের তথ্য","Business Category":"ব্যবসার ধরন","Shop Name":"দোকানের নাম","Shop Address":"দোকানের ঠিকানা","Shop Mobile Number":"দোকানের মোবাইল নম্বর","GST Number":"GST নম্বর","Save Shop Settings":"দোকানের তথ্য সংরক্ষণ করুন","Backup & Restore":"ব্যাকআপ ও পুনরুদ্ধার",
+    "Add New Product":"নতুন পণ্য যোগ করুন","Product Name *":"পণ্যের নাম *","Brand":"ব্র্যান্ড","Model":"মডেল","Purchase Price":"ক্রয়মূল্য","Selling Price":"বিক্রয়মূল্য","Quantity":"পরিমাণ","Save Product":"পণ্য সংরক্ষণ করুন","Search Product":"পণ্য খুঁজুন","Customer Name":"ক্রেতার নাম","Customer Phone":"ক্রেতার ফোন","Create Bill":"বিল তৈরি করুন","Print Invoice":"ইনভয়েস প্রিন্ট","New Bill":"নতুন বিল","Close Scanner":"স্ক্যানার বন্ধ করুন",
+    "Universal Retail Shop":"ইউনিভার্সাল রিটেইল শপ","Shop Management & Billing Software":"দোকান পরিচালনা ও বিলিং সফটওয়্যার","English":"English","বাংলা":"বাংলা","हिन्दी":"हिन्दी"
+  },
+  hi: {
+    "Dashboard":"डैशबोर्ड","Products":"उत्पाद","Stock":"स्टॉक","Billing":"बिलिंग","History":"बिल इतिहास","Reports":"रिपोर्ट","Settings":"सेटिंग्स","Logout":"लॉगआउट","Admin Dashboard":"एडमिन डैशबोर्ड","Help & Support":"सहायता",
+    "Shop Dashboard":"दुकान डैशबोर्ड","Total Products":"कुल उत्पाद","Available Stock":"उपलब्ध स्टॉक","Today's Sales":"आज की बिक्री","Total Bills":"कुल बिल","Monthly Revenue (12 Months)":"मासिक आय (12 महीने)","Best Selling Products":"सबसे अधिक बिकने वाले उत्पाद","Storage Status":"स्टोरेज स्थिति",
+    "Profile Settings":"प्रोफ़ाइल सेटिंग्स","Shop Owner":"दुकान मालिक","Shop Owner Profile":"दुकान मालिक प्रोफ़ाइल","Owner Name":"मालिक का नाम","Enter owner name":"मालिक का नाम दर्ज करें","Profile Image":"प्रोफ़ाइल चित्र","Save Profile":"प्रोफ़ाइल सहेजें","Shop Information":"दुकान की जानकारी","Business Category":"व्यवसाय श्रेणी","Shop Name":"दुकान का नाम","Shop Address":"दुकान का पता","Shop Mobile Number":"दुकान का मोबाइल नंबर","GST Number":"GST नंबर","Save Shop Settings":"दुकान की सेटिंग्स सहेजें","Backup & Restore":"बैकअप और पुनर्स्थापना",
+    "Add New Product":"नया उत्पाद जोड़ें","Product Name *":"उत्पाद का नाम *","Brand":"ब्रांड","Model":"मॉडल","Purchase Price":"खरीद मूल्य","Selling Price":"बिक्री मूल्य","Quantity":"मात्रा","Save Product":"उत्पाद सहेजें","Search Product":"उत्पाद खोजें","Customer Name":"ग्राहक का नाम","Customer Phone":"ग्राहक का फ़ोन","Create Bill":"बिल बनाएं","Print Invoice":"इनवॉइस प्रिंट करें","New Bill":"नया बिल","Close Scanner":"स्कैनर बंद करें",
+    "Universal Retail Shop":"यूनिवर्सल रिटेल शॉप","Shop Management & Billing Software":"दुकान प्रबंधन और बिलिंग सॉफ्टवेयर"
+  }
+};
+
+translations.en = {};
+Object.assign(translations.en, {"আপনার Account যাচাই করা হচ্ছে...":"Verifying your account...","আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।":"Log in to your shop management account or create a new account.","নতুন Account নেই?":"No account yet?","Firebase configuration যাচাই হচ্ছে...":"Checking Firebase configuration...","দোকানের নাম":"Shop Name","দোকানের ঠিকানা":"Shop Address","দোকানের মোবাইল নম্বর":"Shop Mobile Number","মালিকের নাম":"Owner Name","প্রোফাইল সেটিংস":"Profile Settings","দোকানের তথ্য":"Shop Information","দোকানের মালিক":"Shop Owner","দোকান মালিকের প্রোফাইল":"Shop Owner Profile","পণ্য সংরক্ষণ করুন":"Save Product","পণ্য খুঁজুন":"Search Product","ক্রেতার নাম":"Customer Name","ক্রেতার ফোন":"Customer Phone","বিল তৈরি করুন":"Create Bill","ইনভয়েস প্রিন্ট":"Print Invoice","নতুন বিল":"New Bill","স্ক্যানার বন্ধ করুন":"Close Scanner","ব্যাকআপ ও পুনরুদ্ধার":"Backup & Restore"});
+Object.assign(translations.bn, {"Email Address":"ইমেল ঠিকানা","Password (কমপক্ষে ৬ অক্ষর)":"পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)","Forgot Password?":"পাসওয়ার্ড ভুলে গেছেন?","Sign Up":"নতুন অ্যাকাউন্ট খুলুন","No sales data available.":"এখনও বিক্রির তথ্য নেই।","Checking storage...":"ডেটা সংরক্ষণ পরীক্ষা হচ্ছে...","Product Image":"পণ্যের ছবি","Tracking Type":"ট্র্যাকিংয়ের ধরন","Quantity Based":"পরিমাণ অনুযায়ী","Individual Product":"আলাদা পণ্য","Size":"সাইজ","Colour":"রং","Weight / Volume":"ওজন / পরিমাণ","Unit":"একক","Barcode / Product ID":"বারকোড / পণ্য ID","Company Serial Number":"কোম্পানির সিরিয়াল নম্বর","Purchase Price (₹) *":"ক্রয়মূল্য (₹) *","Selling Price (₹) *":"বিক্রয়মূল্য (₹) *","Opening Stock *":"প্রাথমিক স্টক *","Warranty":"ওয়ারেন্টি","Expiry Date":"মেয়াদ শেষের তারিখ","Save Product":"পণ্য সংরক্ষণ করুন","Clear Form":"ফর্ম মুছুন","Product List":"পণ্যের তালিকা","Category":"বিভাগ","Price":"দাম","Action":"কাজ","Add Stock":"স্টক যোগ করুন","Select Product":"পণ্য নির্বাচন করুন","Quantity to Add":"যোগ করার পরিমাণ","Customer Details":"ক্রেতার বিবরণ","Mobile Number":"মোবাইল নম্বর","Add Product to Bill":"বিলে পণ্য যোগ করুন","Product Information":"পণ্যের তথ্য","Select a product to see details.":"বিবরণ দেখতে একটি পণ্য নির্বাচন করুন।","Find":"খুঁজুন","Item Discount Type":"পণ্যের ছাড়ের ধরন","Amount (₹)":"পরিমাণ (₹)","Percentage (%)":"শতাংশ (%)","Item Discount":"পণ্যের ছাড়","Add to Bill":"বিলে যোগ করুন","Shopping Cart":"শপিং কার্ট","Qty":"পরিমাণ","Rate":"দর","Discount":"ছাড়","Total":"মোট","Bill Discount Type":"বিল ছাড়ের ধরন","Bill Discount":"বিলে ছাড়","GST Rate (%)":"GST হার (%)","Gross Subtotal":"মোট উপ-যোগফল","Subtotal":"উপ-যোগফল","GST Amount":"GST-এর পরিমাণ","Grand Total":"সর্বমোট","Generate Bill":"বিল তৈরি করুন","Clear Cart":"কার্ট খালি করুন","Thanks for Visiting!":"আবার আসার জন্য ধন্যবাদ!","Visit Again":"আবার আসবেন","Sales History":"বিক্রির ইতিহাস","Invoice ID":"ইনভয়েস ID","Date":"তারিখ","Customer":"ক্রেতা","Mobile":"মোবাইল","Business Reports":"ব্যবসার রিপোর্ট","Today's Revenue":"আজকের আয়","Today's Bills":"আজকের বিল","Total Revenue":"মোট আয়","Stock Report":"স্টক রিপোর্ট","Download your shop data as a backup file.":"দোকানের ডেটা ব্যাকআপ ফাইল হিসেবে ডাউনলোড করুন।","Download Backup":"ব্যাকআপ ডাউনলোড","Restore Backup File":"ব্যাকআপ ফাইল পুনরুদ্ধার","Restore Backup":"ব্যাকআপ পুনরুদ্ধার","Confirmation":"নিশ্চিতকরণ","Are you sure?":"আপনি কি নিশ্চিত?","Cancel":"বাতিল","Confirm":"নিশ্চিত করুন","Barcode Scanner":"বারকোড স্ক্যানার","Starting camera...":"ক্যামেরা চালু হচ্ছে..."});
+Object.assign(translations.hi, {"আপনার Account যাচাই করা হচ্ছে...":"आपका अकाउंट सत्यापित किया जा रहा है...","আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।":"अपने शॉप मैनेजमेंट अकाउंट में लॉगिन करें या नया अकाउंट बनाएं।","নতুন Account নেই?":"अभी अकाउंट नहीं है?","Firebase configuration যাচাই হচ্ছে...":"Firebase कॉन्फ़िगरेशन जाँचा जा रहा है...","Email Address":"ईमेल पता","Password (কমপক্ষে ৬ অক্ষর)":"पासवर्ड (कम से कम 6 अक्षर)","Forgot Password?":"पासवर्ड भूल गए?","Sign Up":"साइन अप","No sales data available.":"बिक्री का कोई डेटा उपलब्ध नहीं है।","Checking storage...":"स्टोरेज जाँचा जा रहा है...","Product Image":"उत्पाद की तस्वीर","Tracking Type":"ट्रैकिंग प्रकार","Quantity Based":"मात्रा आधारित","Individual Product":"व्यक्तिगत उत्पाद","Size":"आकार","Colour":"रंग","Weight / Volume":"वजन / मात्रा","Unit":"इकाई","Barcode / Product ID":"बारकोड / उत्पाद ID","Company Serial Number":"कंपनी सीरियल नंबर","Purchase Price (₹) *":"खरीद मूल्य (₹) *","Selling Price (₹) *":"बिक्री मूल्य (₹) *","Opening Stock *":"प्रारंभिक स्टॉक *","Warranty":"वारंटी","Expiry Date":"समाप्ति तिथि","Save Product":"उत्पाद सहेजें","Clear Form":"फॉर्म साफ़ करें","Product List":"उत्पाद सूची","Category":"श्रेणी","Price":"कीमत","Action":"कार्रवाई","Add Stock":"स्टॉक जोड़ें","Select Product":"उत्पाद चुनें","Quantity to Add":"जोड़ने की मात्रा","Customer Details":"ग्राहक विवरण","Mobile Number":"मोबाइल नंबर","Add Product to Bill":"बिल में उत्पाद जोड़ें","Product Information":"उत्पाद जानकारी","Select a product to see details.":"विवरण देखने के लिए उत्पाद चुनें।","Find":"खोजें","Item Discount Type":"आइटम छूट प्रकार","Amount (₹)":"राशि (₹)","Percentage (%)":"प्रतिशत (%)","Item Discount":"आइटम छूट","Add to Bill":"बिल में जोड़ें","Shopping Cart":"शॉपिंग कार्ट","Qty":"मात्रा","Rate":"दर","Discount":"छूट","Total":"कुल","Bill Discount Type":"बिल छूट प्रकार","Bill Discount":"बिल छूट","GST Rate (%)":"GST दर (%)","Gross Subtotal":"कुल उप-योग","Subtotal":"उप-योग","GST Amount":"GST राशि","Grand Total":"कुल योग","Generate Bill":"बिल बनाएं","Clear Cart":"कार्ट खाली करें","Thanks for Visiting!":"आने के लिए धन्यवाद!","Visit Again":"फिर आइए","Sales History":"बिक्री इतिहास","Invoice ID":"इनवॉइस ID","Date":"तारीख","Customer":"ग्राहक","Mobile":"मोबाइल","Business Reports":"व्यवसाय रिपोर्ट","Today's Revenue":"आज की आय","Today's Bills":"आज के बिल","Total Revenue":"कुल आय","Stock Report":"स्टॉक रिपोर्ट","Download your shop data as a backup file.":"अपने दुकान का डेटा बैकअप फ़ाइल के रूप में डाउनलोड करें।","Download Backup":"बैकअप डाउनलोड","Restore Backup File":"बैकअप फ़ाइल पुनर्स्थापित करें","Restore Backup":"बैकअप पुनर्स्थापित करें","Confirmation":"पुष्टि","Are you sure?":"क्या आप निश्चित हैं?","Cancel":"रद्द करें","Confirm":"पुष्टि करें","Barcode Scanner":"बारकोड स्कैनर","Starting camera...":"कैमरा शुरू हो रहा है..."});
+
+const selector = document.getElementById("languageSelector");
+const storageKey = "smartBillingLanguage";
+let currentLanguage = localStorage.getItem(storageKey) || "en";
+
+function translateNode(root = document.body) {
+  const dict = translations[currentLanguage];
+  if (!dict) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(node => {
+    const original = node.nodeValue;
+    const trimmed = original.trim();
+    if (!trimmed || !dict[trimmed]) return;
+    node.nodeValue = original.replace(trimmed, dict[trimmed]);
+  });
+  root.querySelectorAll?.("input[placeholder],textarea[placeholder],img[alt]").forEach(el => {
+    const attr = el.hasAttribute("placeholder") ? "placeholder" : "alt";
+    const value = el.getAttribute(attr);
+    if (dict[value]) el.setAttribute(attr, dict[value]);
+  });
+}
+
+function applyLanguage(language) {
+  currentLanguage = translations[language] ? language : "en";
+  localStorage.setItem(storageKey, currentLanguage);
+  document.documentElement.lang = currentLanguage;
+  if (selector) selector.value = currentLanguage;
+  translateNode(document.body);
+}
+
+if (selector) {
+  selector.value = currentLanguage;
+  selector.addEventListener("change", () => {
+    localStorage.setItem(storageKey, selector.value);
+    location.reload();
+  });
+}
+applyLanguage(currentLanguage);
+const observer = new MutationObserver(records => {
+  for (const record of records) {
+    record.addedNodes.forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const dict = translations[currentLanguage] || {};
+        const key = node.nodeValue.trim();
+        if (dict[key]) node.nodeValue = node.nodeValue.replace(key, dict[key]);
+      } else if (node.nodeType === Node.ELEMENT_NODE) translateNode(node);
+    });
+  }
+});
+observer.observe(document.body, {childList:true,subtree:true});
