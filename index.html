@@ -649,6 +649,10 @@ img.preview{
  margin-top:15px;
 }
 
+
+/* Expired subscription keeps pages visible but disables business actions. */
+body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) button,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) input,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) select,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) textarea,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) a.btn,body.subscription-locked #appShell nav button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header select{pointer-events:none!important;opacity:.48!important;filter:grayscale(.35)}
+#subscriptionLockNotice{display:none}body.subscription-locked #subscriptionLockNotice{display:block}
 </style>
 
 <style>
@@ -1726,6 +1730,7 @@ function readImageFile(file,maxSize=1024*1024){
 /* PAGE NAVIGATION */
 
 function showPage(pageId,button){
+ if(window.isSubscriptionLocked && !["subscriptionPage","supportPage"].includes(pageId)){const n=document.getElementById("subscriptionLockNotice");if(n)n.scrollIntoView({behavior:"smooth",block:"center"});return;}
 
  // Hide the previous invoice whenever the user opens another app section.
  const invoiceCard=document.getElementById("invoiceCard");
@@ -3277,8 +3282,20 @@ if (!validateConfig()) {
   await setPersistence(auth, browserLocalPersistence);
   authReadyResolve();
   onAuthStateChanged(auth, async user => {
-   if (!user) { showLogin(); return; }
+   if (!user) { window.isSubscriptionLocked=false; document.body.classList.remove("subscription-locked"); showLogin(); return; }
    try {
+    window.isSubscriptionLocked = user.uid !== ADMIN_UID;
+    if(user.uid===ADMIN_UID){window.subscriptionState={status:"ADMIN",expiresAt:null};window.isSubscriptionLocked=false;}
+    else {
+     const subscriptionSnap=await get(ref(database,"subscriptions/"+user.uid));
+     const sub=subscriptionSnap.val()||{};
+     const expiresAt=Number(sub.expiresAt)||0;
+     const expired=expiresAt>0 && expiresAt<=Date.now();
+     window.subscriptionState={status:expired?"EXPIRED":(sub.status||"FREE"),expiresAt:expiresAt||null};
+     window.isSubscriptionLocked=expired||String(sub.status||"").toUpperCase()==="SUSPENDED";
+    }
+    document.body.classList.toggle("subscription-locked",!!window.isSubscriptionLocked);
+    window.dispatchEvent(new CustomEvent("subscription-state-changed"));
     window.isUserAuthenticated = true;
     await migrateLegacyData(user.uid);
     await window.startApp();
