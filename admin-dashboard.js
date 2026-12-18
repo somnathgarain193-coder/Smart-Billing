@@ -1,7 +1,7 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const $ = id => document.getElementById(id);
 let db, auth, adminUser = null, adminReady = false;
@@ -131,8 +131,7 @@ async function loadUsers() {
       if (button) button.hidden = true;
       if (!user) return;
       try {
-        const token = await getIdTokenResult(user, true);
-        adminReady = token.claims.admin === true;
+        adminReady = user.uid === ADMIN_UID;
         if (button) button.hidden = !adminReady;
         if (adminReady && $("adminDashboardPage")?.classList.contains("active")) await loadUsers();
       } catch (error) {
