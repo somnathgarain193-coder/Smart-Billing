@@ -40,6 +40,18 @@ function addSubscriptionPage() {
   else window.showPage("supportPage");
  });
 }
+function applyLockState() {
+ const locked=!!window.isSubscriptionLocked;
+ document.querySelectorAll("#appShell .page").forEach(page=>{
+  page.inert=locked && !["subscriptionPage","supportPage"].includes(page.id);
+ });
+ document.querySelectorAll("#appShell nav button, #appShell header button, #appShell header select").forEach(control=>{
+  const allowed=control.dataset.lockAllowed==="true" || control.id==="adminLogoutButton";
+  if(!("disabled" in control)) return;
+  if(control.dataset.subscriptionOriginalDisabled===undefined) control.dataset.subscriptionOriginalDisabled=control.disabled?"true":"false";
+  control.disabled=locked ? !allowed : control.dataset.subscriptionOriginalDisabled==="true";
+ });
+}
 function render(state) {
  const status=$("subscriptionStatus"), expiry=$("subscriptionExpiry");
  if(!status||!expiry) return;
@@ -52,6 +64,7 @@ function render(state) {
   await window.firebaseReady;
   const app=getApp(); auth=getAuth(app); db=getDatabase(app,firebaseConfig.databaseURL);
   addSubscriptionPage();
+  applyLockState();
   onAuthStateChanged(auth,async user=>{
    currentUser=user;
    if(!user) return;
@@ -70,6 +83,6 @@ function render(state) {
     render(state);
    }catch(error){console.error("Subscription page:",error);if($("subscriptionStatus"))$("subscriptionStatus").textContent="Subscription তথ্য লোড করা যায়নি। Internet/Firebase Rules পরীক্ষা করুন।";}
   });
-  window.addEventListener("subscription-state-changed",()=>render(window.subscriptionState||{}));
+  window.addEventListener("subscription-state-changed",()=>{render(window.subscriptionState||{});applyLockState();});
  }catch(error){console.error("Subscription initialization failed:",error);}
 })();
