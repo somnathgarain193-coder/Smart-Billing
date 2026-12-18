@@ -11,15 +11,10 @@ const dateText = value => value ? new Date(Number(value)).toLocaleString() : "â€
 let database, auth, currentUser, isAdmin = false;
 
 function addSupportUI() {
- const nav = document.querySelector("#appShell nav");
  const container = document.querySelector("#appShell .container");
- if (!nav || !container || $("supportPage")) return;
- const button = $("supportNavButton") || document.createElement("button");
- button.type = "button";
- button.textContent = "Help & Support";
- button.dataset.lockAllowed = "true";
- button.addEventListener("click", () => showSupportPage(button));
- if (!button.isConnected) nav.appendChild(button);
+ if (!container || $("supportPage")) return;
+ const button = $("supportShortcut");
+ if (button) button.dataset.lockAllowed = "true";
  const page = document.createElement("section");
  page.id = "supportPage";
  page.className = "page";
