@@ -6,6 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
 let database, auth, currentUser, isAdmin = false;
+let ref, get, push, set, update, firebaseConfig, ADMIN_UID;
 
 function addSupportUI() {
  const container = document.querySelector("#appShell .container");
@@ -179,14 +180,16 @@ function bindTicketActions(admin) {
  try {
   addSupportUI();
   await window.firebaseReady;
-  const [{ getApp }, { getAuth, onAuthStateChanged }, { getDatabase, ref, get, push, set, update }, { firebaseConfig, ADMIN_UID }] = await Promise.all([
+  const [{ getApp }, { getAuth, onAuthStateChanged }, databaseModule, configModule] = await Promise.all([
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js"),
    import("./firebase-config.js")
   ]);
+  ({ ref, get, push, set, update } = databaseModule);
+  ({ firebaseConfig, ADMIN_UID } = configModule);
   auth = getAuth(getApp());
-  database = getDatabase(getApp(), firebaseConfig.databaseURL);
+  database = databaseModule.getDatabase(getApp(), firebaseConfig.databaseURL);
   onAuthStateChanged(auth, user => {
    currentUser = user;
    isAdmin = false;
