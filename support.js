@@ -8,7 +8,7 @@ const WA_URL = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Hel
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
-let database, auth, currentUser, activeTicketUid = null;
+let database, auth, currentUser;
 
 function addSupportUI() {
  const nav = document.querySelector("#appShell nav");
@@ -152,7 +152,9 @@ function ticketCard(ticket, admin) {
 }
 
 function bindTicketActions(admin) {
- document.querySelectorAll("#supportPage [data-reply]").forEach(button => {
+ const scope = admin ? $("allSupportTickets") : $("mySupportTickets");
+ if (!scope) return;
+ scope.querySelectorAll("[data-reply]").forEach(button => {
   button.onclick = async () => {
    const ticketId = button.dataset.reply, uid = button.dataset.uid;
    const text = $("reply-" + ticketId).value.trim();
@@ -167,7 +169,7 @@ function bindTicketActions(admin) {
    finally { button.disabled = false; }
   };
  });
- document.querySelectorAll("#supportPage [data-status]").forEach(select => {
+ scope.querySelectorAll("[data-status]").forEach(select => {
   select.onchange = async () => {
    try {
     await update(ref(database, `supportTickets/${select.dataset.uid}/${select.dataset.status}`), { status: select.value, updatedAt: Date.now() });
