@@ -12,6 +12,7 @@ for (const name of [
   'firebase-config.js',
   'advanced-pos.js',
   'support.js',
+  'subscription.js',
   'admin-dashboard.js',
   'language.js',
   'manifest.json',
