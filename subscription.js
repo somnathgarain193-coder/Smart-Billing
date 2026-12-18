@@ -21,6 +21,22 @@ function addSubscriptionPage() {
    <p>আপনার Subscription-এর মেয়াদ শেষ হয়েছে। সব পেজ দেখা যাবে, কিন্তু Subscription নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।</p>
    <p>Subscription নবায়নের জন্য User Support Page-এ Ticket তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।</p>
   </div>
+  <div class="card" id="subscriptionPricing">
+   <h3>Subscription Plans</h3>
+   <div class="form-grid">
+    <div class="card" style="border:1px solid #16a34a;box-shadow:none">
+     <h3>First Year — New Users Only</h3>
+     <p style="font-size:28px;font-weight:700;color:#15803d">₹999<span style="font-size:14px"> / year</span></p>
+     <p class="muted">শুধুমাত্র যোগ্য নতুন ব্যবহারকারীর প্রথম বছরের জন্য।</p>
+    </div>
+    <div class="card" style="border:1px solid #cbd5e1;box-shadow:none">
+     <h3>Annual Subscription / Renewal</h3>
+     <p style="font-size:28px;font-weight:700;color:#173b67">₹1499<span style="font-size:14px"> / year</span></p>
+     <p class="muted">পরবর্তী বছর ও Renewal-এর জন্য।</p>
+    </div>
+   </div>
+   <p class="muted">প্রথম বছরের অফার একজন যোগ্য নতুন গ্রাহকের জন্য একবার। অফার অনুমোদন ও Subscription চালুর জন্য Admin-এর সঙ্গে যোগাযোগ করুন।</p>
+  </div>
   <div class="card">
    <h3>Current Plan</h3>
    <p id="subscriptionStatus" role="status">লোড হচ্ছে...</p>
