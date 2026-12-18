@@ -194,6 +194,38 @@ Object.assign(translations.hi, {
  "I would like to request activation of the CounterStock Free Plan. Please confirm the available validity and terms.":"मैं CounterStock Free Plan सक्रिय करने का अनुरोध करता/करती हूँ। कृपया वैधता और शर्तों की पुष्टि करें।"
 });
 
+
+Object.assign(translations.en, {
+ "First Subscription Offer":"First Subscription Offer",
+ "₹449":"₹449",
+ "Special price for your first annual subscription.":"Special price for your first annual subscription.",
+ "Annual Subscription / Renewal":"Annual Subscription / Renewal",
+ "₹599":"₹599",
+ "Standard annual subscription price.":"Standard annual subscription price.",
+ "Purchase Subscription":"Purchase Subscription",
+ "Online payment checkout is not connected yet. Submit a purchase request through Support. The Admin will verify first-subscription offer eligibility and confirm payment details before payment.":"Online payment checkout is not connected yet. Submit a purchase request through Support. The Admin will verify first-subscription offer eligibility and confirm payment details before payment.",
+ "Annual Subscription Purchase Request":"Annual Subscription Purchase Request",
+ "I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹449/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment.":"I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹449/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment."
+});
+Object.assign(translations.bn, {
+ "First Subscription Offer":"প্রথম সাবস্ক্রিপশনের অফার",
+ "Special price for your first annual subscription.":"আপনার প্রথম বার্ষিক সাবস্ক্রিপশনের বিশেষ মূল্য।",
+ "Annual Subscription / Renewal":"বার্ষিক সাবস্ক্রিপশন / নবায়ন",
+ "Standard annual subscription price.":"সাধারণ বার্ষিক সাবস্ক্রিপশনের মূল্য।",
+ "Online payment checkout is not connected yet. Submit a purchase request through Support. The Admin will verify first-subscription offer eligibility and confirm payment details before payment.":"অনলাইন পেমেন্ট ব্যবস্থা এখনও যুক্ত হয়নি। Support-এর মাধ্যমে কেনার অনুরোধ পাঠান। পেমেন্টের আগে Admin প্রথম সাবস্ক্রিপশনের অফারের যোগ্যতা যাচাই করে চূড়ান্ত মূল্য ও পেমেন্টের তথ্য নিশ্চিত করবেন।",
+ "Annual Subscription Purchase Request":"বার্ষিক সাবস্ক্রিপশন কেনার অনুরোধ",
+ "I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹449/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment.":"আমি CounterStock-এর বার্ষিক সাবস্ক্রিপশন কিনতে চাই। প্রথম সাবস্ক্রিপশনের অফার ₹449/বছর এবং সাধারণ বার্ষিক সাবস্ক্রিপশন/নবায়নের মূল্য ₹599/বছর—এটি বুঝেছি। পেমেন্টের আগে প্রথম সাবস্ক্রিপশনের অফারের যোগ্যতা, চূড়ান্ত মূল্য ও পেমেন্ট পদ্ধতি নিশ্চিত করুন।"
+});
+Object.assign(translations.hi, {
+ "First Subscription Offer":"पहली सदस्यता का ऑफ़र",
+ "Special price for your first annual subscription.":"आपकी पहली वार्षिक सदस्यता के लिए विशेष कीमत।",
+ "Annual Subscription / Renewal":"वार्षिक सदस्यता / नवीनीकरण",
+ "Standard annual subscription price.":"मानक वार्षिक सदस्यता की कीमत।",
+ "Online payment checkout is not connected yet. Submit a purchase request through Support. The Admin will verify first-subscription offer eligibility and confirm payment details before payment.":"ऑनलाइन भुगतान अभी जुड़ा नहीं है। Support के माध्यम से खरीद अनुरोध भेजें। भुगतान से पहले एडमिन पहली सदस्यता ऑफ़र की पात्रता जाँचकर अंतिम कीमत और भुगतान विवरण की पुष्टि करेंगे।",
+ "Annual Subscription Purchase Request":"वार्षिक सदस्यता खरीद अनुरोध",
+ "I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹449/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment.":"मैं CounterStock की वार्षिक सदस्यता खरीदना चाहता/चाहती हूँ। पहली सदस्यता का ऑफ़र ₹449/वर्ष और सामान्य वार्षिक सदस्यता/नवीनीकरण की कीमत ₹599/वर्ष है। भुगतान से पहले कृपया ऑफ़र की पात्रता, अंतिम कीमत और भुगतान विधि की पुष्टि करें।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";

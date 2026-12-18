@@ -27,40 +27,36 @@ function addSubscriptionPage() {
   <div class="card">
    <h3>Available Plans</h3>
    <div class="form-grid">
-    <div class="card" style="border:1px solid #cbd5e1;box-shadow:none;margin:0">
-     <h3>Free Plan</h3>
-     <p style="font-size:24px;font-weight:bold;color:#173b67">₹0</p>
-     <p class="muted">Request free plan activation from the Admin.</p>
-     <button type="button" class="btn btn-light" id="requestFreePlan">Request Free Plan</button>
-    </div>
     <div class="card" style="border:1px solid #2563eb;box-shadow:none;margin:0">
-     <h3>Paid Plan</h3>
-     <p style="font-size:24px;font-weight:bold;color:#173b67">₹149</p>
-     <p class="muted">Request purchase details and validity before making payment.</p>
-     <button type="button" class="btn btn-success" id="purchasePaidPlan">Purchase Subscription</button>
+     <h3>First Subscription Offer</h3>
+     <p style="font-size:28px;font-weight:bold;color:#173b67">₹449 <span class="muted" style="font-size:14px">/ year</span></p>
+     <p class="muted">Special price for your first annual subscription.</p>
+    </div>
+    <div class="card" style="border:1px solid #cbd5e1;box-shadow:none;margin:0">
+     <h3>Annual Subscription / Renewal</h3>
+     <p style="font-size:28px;font-weight:bold;color:#173b67">₹599 <span class="muted" style="font-size:14px">/ year</span></p>
+     <p class="muted">Standard annual subscription price.</p>
     </div>
    </div>
-   <p class="muted mt-10">Online payment checkout is not connected yet. Your request will be sent through Support; the Admin will confirm payment method and subscription validity before payment.</p>
+   <button type="button" class="btn btn-success" id="purchasePaidPlan">Purchase Subscription</button>
+   <p class="muted mt-10">Online payment checkout is not connected yet. Submit a purchase request through Support. The Admin will verify first-subscription offer eligibility and confirm payment details before payment.</p>
   </div>
   <div class="card"><h3>Previous Subscriptions</h3><div id="previousSubscriptions"><p class="muted">লোড হচ্ছে...</p></div></div>`;
  container.appendChild(page);
  button.dataset.lockAllowed="true";
- const openPurchaseSupport = (plan) => {
+ const openPurchaseSupport = () => {
   window.showPage("supportPage");
   if (typeof window.loadSupportPage === "function") window.loadSupportPage();
   const category = $("supportCategory");
   const subject = $("supportSubject");
   const description = $("supportDescription");
   if (category) category.value = "Subscription / Payment";
-  if (subject) subject.value = plan === "PAID" ? "Paid Subscription Purchase Request" : "Free Plan Activation Request";
-  if (description) description.value = plan === "PAID"
-   ? "I would like to purchase the CounterStock Paid Subscription (listed price ₹149). Please confirm the subscription validity and payment method before I make payment."
-   : "I would like to request activation of the CounterStock Free Plan. Please confirm the available validity and terms.";
+  if (subject) subject.value = "Annual Subscription Purchase Request";
+  if (description) description.value = "I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹449/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment.";
   $("supportMessage")?.scrollIntoView({behavior:"smooth",block:"center"});
  };
- $("subscriptionSupportButton").addEventListener("click",()=>openPurchaseSupport("PAID"));
- $("purchasePaidPlan").addEventListener("click",()=>openPurchaseSupport("PAID"));
- $("requestFreePlan").addEventListener("click",()=>openPurchaseSupport("FREE"));
+ $("subscriptionSupportButton").addEventListener("click",openPurchaseSupport);
+ $("purchasePaidPlan").addEventListener("click",openPurchaseSupport);
 }
 function applyLockState() {
  const locked=!!window.isSubscriptionLocked;
