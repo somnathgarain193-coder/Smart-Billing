@@ -7,6 +7,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
 let database, auth, currentUser, isAdmin = false;
 let ref, get, push, set, update, ADMIN_UID;
+let storage, storageRef, uploadBytes, getDownloadURL;
 
 function addSupportUI() {
  const container = document.querySelector("#appShell .container");
@@ -31,6 +32,7 @@ function addSupportUI() {
     <div class="form-group"><label for="supportCategory">Category</label><select id="supportCategory"><option>Technical Issue</option><option>Billing / Invoice</option><option>Subscription / Payment</option><option>Account / Login</option><option>Feature Request</option><option>Other</option></select></div>
     <div class="form-group"><label for="supportSubject">Subject</label><input id="supportSubject" maxlength="100" placeholder="সমস্যার সংক্ষিপ্ত শিরোনাম"></div>
     <div class="form-group full"><label for="supportDescription">Description</label><textarea id="supportDescription" maxlength="3000" placeholder="সমস্যাটি বিস্তারিত লিখুন..." rows="5"></textarea></div>
+    <div class="form-group full"><label for="supportScreenshots">Screenshot (সর্বোচ্চ 3টি, প্রতিটি 5 MB)</label><input id="supportScreenshots" type="file" accept="image/*" multiple><small class="muted">সমস্যার Screenshot নির্বাচন করুন। শুধু Image ফাইল গ্রহণ করা হবে।</small><p id="supportFileList" class="muted"></p></div>
    </div>
    <p class="muted">নিরাপত্তার জন্য Password, OTP বা Payment PIN লিখবেন না।</p>
    <div class="button-row"><button id="createSupportTicket" class="btn btn-success" type="button">Submit Ticket</button></div>
@@ -47,6 +49,10 @@ function addSupportUI() {
   </div>`;
  container.appendChild(page);
  $("createSupportTicket").addEventListener("click", createTicket);
+ $("supportScreenshots").addEventListener("change", () => {
+  const files = Array.from($("supportScreenshots").files || []);
+  $("supportFileList").textContent = files.length ? files.map(f => f.name).join(" · ") : "কোনো Screenshot নির্বাচন করা হয়নি।";
+ });
 }
 
 function showSupportPage(button) {
@@ -78,6 +84,11 @@ async function createTicket() {
  const message = $("supportMessage");
  if (!subject || !description) { message.textContent = "Subject এবং Description পূরণ করুন।"; return; }
  if (subject.length > 100 || description.length > 3000) { message.textContent = "লেখার সীমা অতিক্রম হয়েছে।"; return; }
+ const files = Array.from($("supportScreenshots").files || []);
+ if (files.length > 3) { message.textContent = "সর্বোচ্চ 3টি Screenshot যোগ করতে পারবেন।"; return; }
+ if (files.some(file => !file.type.startsWith("image/") || file.size > 5 * 1024 * 1024)) {
+  message.textContent = "শুধু Image ফাইল দিন এবং প্রতিটি Screenshot 5 MB-এর মধ্যে রাখুন।"; return;
+ }
  const button = $("createSupportTicket");
  button.disabled = true;
  message.textContent = "Ticket জমা হচ্ছে...";
@@ -90,16 +101,27 @@ async function createTicket() {
   const shop = shopSnap.val() || {};
   const owner = ownerSnap.val() || {};
   const ticketRef = push(ref(database, `supportTickets/${uid}`));
+  const attachments = [];
+  for (let i = 0; i < files.length; i++) {
+   message.textContent = "Screenshot upload হচ্ছে... (" + (i + 1) + "/" + files.length + ")";
+   const safeName = files[i].name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80) || ("screenshot-" + (i + 1) + ".jpg");
+   const fileRef = storageRef(storage, `supportTickets/${uid}/${ticketRef.key}/${Date.now()}-${i}-${safeName}`);
+   const uploaded = await uploadBytes(fileRef, files[i], { contentType: files[i].type });
+   const url = await getDownloadURL(uploaded.ref);
+   attachments.push({ name: files[i].name.slice(0,120), url, contentType: files[i].type, size: files[i].size });
+  }
   const ticket = {
    ticketId: ticketRef.key, ownerUid: uid, ownerEmail: currentUser.email || "",
    shopName: String(shop.name || "Not provided").slice(0,120),
    ownerName: String(owner.name || "Not provided").slice(0,120),
    category, subject, description, status: "Pending",
-   createdAt: Date.now(), updatedAt: Date.now(), messages: {}
+   createdAt: Date.now(), updatedAt: Date.now(), attachments, messages: {}
   };
   await set(ticketRef, ticket);
   $("supportSubject").value = "";
   $("supportDescription").value = "";
+  $("supportScreenshots").value = "";
+  $("supportFileList").textContent = "";
   message.textContent = "Ticket সফলভাবে জমা হয়েছে। Ticket ID: " + ticket.ticketId;
   await loadMyTickets();
   if (isAdmin) await loadAllTickets();
@@ -140,6 +162,7 @@ function ticketCard(ticket, admin) {
   <p class="muted">Ticket: ${esc(ticket.ticketId)} · ${esc(ticket.category)} · ${dateText(ticket.createdAt)}</p>
   ${admin ? `<p class="muted">Shop: ${esc(ticket.shopName)} | Owner: ${esc(ticket.ownerName)} | Email: ${esc(ticket.ownerEmail)}</p>` : ""}
   <p style="white-space:pre-wrap;margin:10px 0">${esc(ticket.description)}</p>
+  ${Array.isArray(ticket.attachments) && ticket.attachments.length ? `<div style="margin:10px 0"><strong>Attached Screenshots</strong><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${ticket.attachments.map((file, index) => `<a href="${esc(file.url)}" target="_blank" rel="noopener" style="display:inline-block;padding:8px 12px;background:#eff6ff;border-radius:8px;text-decoration:none">📷 Screenshot ${index + 1}: ${esc(file.name || "View image")}</a>`).join("")}</div></div>` : ""}
   <div style="background:#f8fafc;padding:10px;border-radius:8px;margin:10px 0">
    <strong>Conversation</strong>
    ${messages.length ? messages.map(m => `<p style="white-space:pre-wrap;margin-top:8px"><strong>${esc(m.senderRole === "admin" ? "Support Team" : "You")}:</strong> ${esc(m.text)}<br><span class="muted">${dateText(m.createdAt)}</span></p>`).join("") : '<p class="muted">কোনো Reply নেই।</p>'}
@@ -194,6 +217,11 @@ function bindTicketActions(admin) {
   auth = getAuth(getApp());
   // Use the same default RTDB instance created by index.html; do not initialize a second URL-specific instance.
   database = databaseModule.getDatabase(getApp());
+  const storageModule = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-storage.js");
+  storage = storageModule.getStorage(getApp());
+  storageRef = storageModule.ref;
+  uploadBytes = storageModule.uploadBytes;
+  getDownloadURL = storageModule.getDownloadURL;
   onAuthStateChanged(auth, user => {
    currentUser = user;
    isAdmin = false;
