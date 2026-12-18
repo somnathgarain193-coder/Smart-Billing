@@ -181,11 +181,11 @@ function bindTicketActions(admin) {
 
 (async function initSupport() {
  try {
+  addSupportUI();
   await window.firebaseReady;
   const app = getApp();
   auth = getAuth(app);
   database = getDatabase(app, firebaseConfig.databaseURL);
-  addSupportUI();
   onAuthStateChanged(auth, user => {
    currentUser = user;
    isAdmin = false;
@@ -199,5 +199,5 @@ function bindTicketActions(admin) {
     console.error("Admin claim check failed:", error);
    });
   });
- } catch (error) { console.error("Support initialization failed:", error); }
+ } catch (error) { console.error("Support initialization failed:", error); showError(error); }
 })();
