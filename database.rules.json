@@ -13,6 +13,20 @@
         ".read": "auth != null && auth.uid == $uid",
         ".write": "auth != null && auth.uid == $uid"
       }
+    },
+    "supportTickets": {
+      ".read": "auth != null && auth.token.admin == true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || auth.token.admin == true)",
+        "$ticketId": {
+          ".write": "auth != null && (auth.token.admin == true || (auth.uid == $uid && !data.exists() && newData.child('ownerUid').val() == auth.uid && newData.child('status').val() == 'Pending' && newData.child('subject').isString() && newData.child('subject').val().length > 0 && newData.child('subject').val().length <= 100 && newData.child('description').isString() && newData.child('description').val().length > 0 && newData.child('description').val().length <= 3000))",
+          "messages": {
+            "$messageId": {
+              ".write": "auth != null && (auth.token.admin == true || (auth.uid == $uid && data.parent().parent().exists() && !data.exists() && newData.child('senderUid').val() == auth.uid && newData.child('senderRole').val() == 'user' && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 2000))"
+            }
+          }
+        }
+      }
     }
   }
 }
