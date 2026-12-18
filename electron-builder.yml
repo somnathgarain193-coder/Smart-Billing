@@ -1,5 +1,5 @@
 appId: com.universalretail.smartbilling
-productName: Universal Retail
+productName: CounterStock
 directories:
   output: release
 files:

@@ -181,11 +181,11 @@ function bindTicketActions(admin) {
 
 (async function initSupport() {
  try {
+  addSupportUI();
   await window.firebaseReady;
   const app = getApp();
   auth = getAuth(app);
   database = getDatabase(app, firebaseConfig.databaseURL);
-  addSupportUI();
   onAuthStateChanged(auth, user => {
    currentUser = user;
    isAdmin = false;
@@ -193,11 +193,15 @@ function bindTicketActions(admin) {
    Promise.resolve().then(() => {
     isAdmin = user.uid === ADMIN_UID;
     if ($("adminSupportPanel")) $("adminSupportPanel").hidden = !isAdmin;
+    if ($("supportPage")?.classList.contains("active")) {
+     loadMyTickets().catch(showError);
+     if (isAdmin) loadAllTickets().catch(showError);
+    }
    }).catch(error => {
     isAdmin = false;
     if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true;
     console.error("Admin claim check failed:", error);
    });
   });
- } catch (error) { console.error("Support initialization failed:", error); }
+ } catch (error) { console.error("Support initialization failed:", error); showError(error); }
 })();

@@ -1180,7 +1180,7 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
  <div id="invoice">
 
   <div class="invoice-header">
-   <h2 id="invoiceShopName">Universal Retail Shop</h2>
+   <h2 id="invoiceShopName">CounterStock</h2>
    <p id="invoiceShopInfo"></p>
   </div>
 
@@ -1592,6 +1592,12 @@ async function loadAllData(){
  salesHistory=await dbGet("salesHistory")||[];
 
  shopDetails=await dbGet("shopDetails")||{};
+
+ // Migrate only the old generic default; never overwrite a shop name entered by the user.
+ if (!shopDetails.name || shopDetails.name === "Universal Retail Shop") {
+  shopDetails.name = "CounterStock";
+  await saveData("shopDetails", shopDetails);
+ }
 
  userProfile=await dbGet("userProfile")||{};
 
@@ -2401,7 +2407,7 @@ function renderInvoice(inv){
  if(!inv) return;
 
  document.getElementById("invoiceShopName").textContent=
-  shopDetails.name||"Universal Retail Shop";
+  shopDetails.name||"CounterStock";
 
  document.getElementById("invoiceShopInfo").textContent=[
   shopDetails.address||"",
@@ -2748,7 +2754,7 @@ async function saveSettings(){
   shopDetails={
    ...shopDetails,
    category:document.getElementById("settingsBusinessCategory").value,
-   name:document.getElementById("shopName").value.trim()||"Universal Retail Shop",
+   name:document.getElementById("shopName").value.trim()||"CounterStock",
    address:document.getElementById("shopAddress").value.trim(),
    phone:document.getElementById("shopPhone").value.trim(),
    gst:document.getElementById("shopGST").value.trim()
@@ -2857,7 +2863,7 @@ function refreshAll(){
  const header=document.getElementById("headerShopName");
 
  if(header){
-  header.textContent=shopDetails.name||"Universal Retail Shop";
+  header.textContent=shopDetails.name||"CounterStock";
  }
 
  showDashboard();

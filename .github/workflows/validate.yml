@@ -1,4 +1,4 @@
-name: Validate Universal Retail
+name: Validate CounterStock
 
 on:
   pull_request:
@@ -26,6 +26,24 @@ jobs:
           node --input-type=module --check < language.js
           node --input-type=module --check < firebase-config.js
           node --check scripts/prepare-web.mjs
+      - name: Check inline scripts in index.html
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { spawnSync } from 'node:child_process';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          for (const [, attrs, code] of scripts) {
+            if (!code.trim()) continue;
+            const isModule = /\btype=["']module["']/i.test(attrs);
+            const result = spawnSync(process.execPath, isModule ? ['--input-type=module', '--check'] : ['--check'], { input: code, encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write(result.stderr || 'Inline script syntax check failed.\n');
+              process.exit(result.status ?? 1);
+            }
+          }
+          console.log('All inline scripts in index.html passed syntax checks.');
+          NODE
       - name: Validate JSON configuration
         run: |
           node -e "for (const f of ['database.rules.json','package.json','version.json','manifest.json']) JSON.parse(require('fs').readFileSync(f,'utf8'))"

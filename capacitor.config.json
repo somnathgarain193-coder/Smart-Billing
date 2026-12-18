@@ -1,6 +1,6 @@
 {
   "appId": "com.universalretail.smartbilling",
-  "appName": "Universal Retail",
+  "appName": "CounterStock",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
