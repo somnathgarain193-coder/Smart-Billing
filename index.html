@@ -730,7 +730,8 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
  <button onclick="showPage('billing',this)">Billing</button>
  <button onclick="showPage('history',this)">History</button>
  <button onclick="showPage('reports',this)">Reports</button>
- <button onclick="showPage('settings',this)">Settings</button>
+ <button id="supportNavButton" type="button" onclick="showPage('supportPage',this)">Help & Support</button>
+ <button id="feedbackNavButton" type="button" onclick="showPage('feedbackPage',this)">Feedback</button>
 </nav>
 
 <!-- DASHBOARD -->
@@ -1322,6 +1323,16 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
 
 </section>
 
+<!-- FEEDBACK PAGE -->
+<section id="feedbackPage" class="page">
+ <h3 class="section-title">Send Feedback</h3>
+ <div class="card"><p class="muted">আপনার মতামত, পরামর্শ বা সমস্যা সরাসরি Admin-এর কাছে পাঠান।</p>
+  <div class="form-group"><label for="feedbackCategory">Feedback Category</label><select id="feedbackCategory"><option>Suggestion</option><option>Bug Report</option><option>App Experience</option><option>Other</option></select></div>
+  <div class="form-group mt-10"><label for="feedbackText">Your Feedback</label><textarea id="feedbackText" rows="5" maxlength="2000" placeholder="আপনার মতামত লিখুন..."></textarea></div>
+  <div class="button-row"><button class="btn btn-success" id="sendFeedbackButton" type="button">Send Feedback</button></div><p id="feedbackMessage" class="muted" role="status"></p>
+ </div>
+</section>
+
 <!-- SETTINGS PAGE -->
 
 <section id="settings" class="page">
@@ -1333,11 +1344,6 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
    <div class="form-group"><label for="languageSelector">Language</label><select id="languageSelector"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select></div>
    <div class="button-row"><button class="btn btn-light" type="button" onclick="showTermsOfService()">App Terms of Service</button></div>
    <div id="termsOfServicePanel" class="card" hidden><h3>Terms of Service</h3><p class="muted">Use this application for lawful shop management and billing. Keep your login credentials private. You are responsible for invoice accuracy, tax settings, backups and business records. Subscription access is subject to the active plan.</p></div>
-  </div>
-  <div class="card"><h3>Send Feedback</h3><p class="muted">আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।</p>
-   <div class="form-group"><label for="feedbackCategory">Feedback Category</label><select id="feedbackCategory"><option>Suggestion</option><option>Bug Report</option><option>App Experience</option><option>Other</option></select></div>
-   <div class="form-group mt-10"><label for="feedbackText">Your Feedback</label><textarea id="feedbackText" rows="4" maxlength="2000" placeholder="আপনার মতামত লিখুন..."></textarea></div>
-   <div class="button-row"><button class="btn btn-success" id="sendFeedbackButton" type="button">Send Feedback</button></div><p id="feedbackMessage" class="muted" role="status"></p>
   </div>
   <h3>Profile Settings</h3>
 
