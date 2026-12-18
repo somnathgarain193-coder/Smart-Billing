@@ -20,6 +20,62 @@ Object.assign(translations.en, {"আপনার Account যাচাই কর�
 Object.assign(translations.bn, {"Email Address":"ইমেল ঠিকানা","Password (কমপক্ষে ৬ অক্ষর)":"পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)","Forgot Password?":"পাসওয়ার্ড ভুলে গেছেন?","Sign Up":"নতুন অ্যাকাউন্ট খুলুন","No sales data available.":"এখনও বিক্রির তথ্য নেই।","Checking storage...":"ডেটা সংরক্ষণ পরীক্ষা হচ্ছে...","Product Image":"পণ্যের ছবি","Tracking Type":"ট্র্যাকিংয়ের ধরন","Quantity Based":"পরিমাণ অনুযায়ী","Individual Product":"আলাদা পণ্য","Size":"সাইজ","Colour":"রং","Weight / Volume":"ওজন / পরিমাণ","Unit":"একক","Barcode / Product ID":"বারকোড / পণ্য ID","Company Serial Number":"কোম্পানির সিরিয়াল নম্বর","Purchase Price (₹) *":"ক্রয়মূল্য (₹) *","Selling Price (₹) *":"বিক্রয়মূল্য (₹) *","Opening Stock *":"প্রাথমিক স্টক *","Warranty":"ওয়ারেন্টি","Expiry Date":"মেয়াদ শেষের তারিখ","Save Product":"পণ্য সংরক্ষণ করুন","Clear Form":"ফর্ম মুছুন","Product List":"পণ্যের তালিকা","Category":"বিভাগ","Price":"দাম","Action":"কাজ","Add Stock":"স্টক যোগ করুন","Select Product":"পণ্য নির্বাচন করুন","Quantity to Add":"যোগ করার পরিমাণ","Customer Details":"ক্রেতার বিবরণ","Mobile Number":"মোবাইল নম্বর","Add Product to Bill":"বিলে পণ্য যোগ করুন","Product Information":"পণ্যের তথ্য","Select a product to see details.":"বিবরণ দেখতে একটি পণ্য নির্বাচন করুন।","Find":"খুঁজুন","Item Discount Type":"পণ্যের ছাড়ের ধরন","Amount (₹)":"পরিমাণ (₹)","Percentage (%)":"শতাংশ (%)","Item Discount":"পণ্যের ছাড়","Add to Bill":"বিলে যোগ করুন","Shopping Cart":"শপিং কার্ট","Qty":"পরিমাণ","Rate":"দর","Discount":"ছাড়","Total":"মোট","Bill Discount Type":"বিল ছাড়ের ধরন","Bill Discount":"বিলে ছাড়","GST Rate (%)":"GST হার (%)","Gross Subtotal":"মোট উপ-যোগফল","Subtotal":"উপ-যোগফল","GST Amount":"GST-এর পরিমাণ","Grand Total":"সর্বমোট","Generate Bill":"বিল তৈরি করুন","Clear Cart":"কার্ট খালি করুন","Thanks for Visiting!":"আবার আসার জন্য ধন্যবাদ!","Visit Again":"আবার আসবেন","Sales History":"বিক্রির ইতিহাস","Invoice ID":"ইনভয়েস ID","Date":"তারিখ","Customer":"ক্রেতা","Mobile":"মোবাইল","Business Reports":"ব্যবসার রিপোর্ট","Today's Revenue":"আজকের আয়","Today's Bills":"আজকের বিল","Total Revenue":"মোট আয়","Stock Report":"স্টক রিপোর্ট","Download your shop data as a backup file.":"দোকানের ডেটা ব্যাকআপ ফাইল হিসেবে ডাউনলোড করুন।","Download Backup":"ব্যাকআপ ডাউনলোড","Restore Backup File":"ব্যাকআপ ফাইল পুনরুদ্ধার","Restore Backup":"ব্যাকআপ পুনরুদ্ধার","Confirmation":"নিশ্চিতকরণ","Are you sure?":"আপনি কি নিশ্চিত?","Cancel":"বাতিল","Confirm":"নিশ্চিত করুন","Barcode Scanner":"বারকোড স্ক্যানার","Starting camera...":"ক্যামেরা চালু হচ্ছে..."});
 Object.assign(translations.hi, {"আপনার Account যাচাই করা হচ্ছে...":"आपका अकाउंट सत्यापित किया जा रहा है...","আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।":"अपने शॉप मैनेजमेंट अकाउंट में लॉगिन करें या नया अकाउंट बनाएं।","নতুন Account নেই?":"अभी अकाउंट नहीं है?","Firebase configuration যাচাই হচ্ছে...":"Firebase कॉन्फ़िगरेशन जाँचा जा रहा है...","Email Address":"ईमेल पता","Password (কমপক্ষে ৬ অক্ষর)":"पासवर्ड (कम से कम 6 अक्षर)","Forgot Password?":"पासवर्ड भूल गए?","Sign Up":"साइन अप","No sales data available.":"बिक्री का कोई डेटा उपलब्ध नहीं है।","Checking storage...":"स्टोरेज जाँचा जा रहा है...","Product Image":"उत्पाद की तस्वीर","Tracking Type":"ट्रैकिंग प्रकार","Quantity Based":"मात्रा आधारित","Individual Product":"व्यक्तिगत उत्पाद","Size":"आकार","Colour":"रंग","Weight / Volume":"वजन / मात्रा","Unit":"इकाई","Barcode / Product ID":"बारकोड / उत्पाद ID","Company Serial Number":"कंपनी सीरियल नंबर","Purchase Price (₹) *":"खरीद मूल्य (₹) *","Selling Price (₹) *":"बिक्री मूल्य (₹) *","Opening Stock *":"प्रारंभिक स्टॉक *","Warranty":"वारंटी","Expiry Date":"समाप्ति तिथि","Save Product":"उत्पाद सहेजें","Clear Form":"फॉर्म साफ़ करें","Product List":"उत्पाद सूची","Category":"श्रेणी","Price":"कीमत","Action":"कार्रवाई","Add Stock":"स्टॉक जोड़ें","Select Product":"उत्पाद चुनें","Quantity to Add":"जोड़ने की मात्रा","Customer Details":"ग्राहक विवरण","Mobile Number":"मोबाइल नंबर","Add Product to Bill":"बिल में उत्पाद जोड़ें","Product Information":"उत्पाद जानकारी","Select a product to see details.":"विवरण देखने के लिए उत्पाद चुनें।","Find":"खोजें","Item Discount Type":"आइटम छूट प्रकार","Amount (₹)":"राशि (₹)","Percentage (%)":"प्रतिशत (%)","Item Discount":"आइटम छूट","Add to Bill":"बिल में जोड़ें","Shopping Cart":"शॉपिंग कार्ट","Qty":"मात्रा","Rate":"दर","Discount":"छूट","Total":"कुल","Bill Discount Type":"बिल छूट प्रकार","Bill Discount":"बिल छूट","GST Rate (%)":"GST दर (%)","Gross Subtotal":"कुल उप-योग","Subtotal":"उप-योग","GST Amount":"GST राशि","Grand Total":"कुल योग","Generate Bill":"बिल बनाएं","Clear Cart":"कार्ट खाली करें","Thanks for Visiting!":"आने के लिए धन्यवाद!","Visit Again":"फिर आइए","Sales History":"बिक्री इतिहास","Invoice ID":"इनवॉइस ID","Date":"तारीख","Customer":"ग्राहक","Mobile":"मोबाइल","Business Reports":"व्यवसाय रिपोर्ट","Today's Revenue":"आज की आय","Today's Bills":"आज के बिल","Total Revenue":"कुल आय","Stock Report":"स्टॉक रिपोर्ट","Download your shop data as a backup file.":"अपने दुकान का डेटा बैकअप फ़ाइल के रूप में डाउनलोड करें।","Download Backup":"बैकअप डाउनलोड","Restore Backup File":"बैकअप फ़ाइल पुनर्स्थापित करें","Restore Backup":"बैकअप पुनर्स्थापित करें","Confirmation":"पुष्टि","Are you sure?":"क्या आप निश्चित हैं?","Cancel":"रद्द करें","Confirm":"पुष्टि करें","Barcode Scanner":"बारकोड स्कैनर","Starting camera...":"कैमरा शुरू हो रहा है..."});
 
+
+/* Shared translations for Settings, Feedback, Support and Subscription pages. */
+Object.assign(translations.en, {
+ "আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।":"Your feedback will be sent directly to the Admin Feedback Page.",
+ "আপনার মতামত লিখুন...":"Write your feedback...",
+ "Feedback লিখুন।":"Please enter your feedback.",
+ "Feedback ২০০০ অক্ষরের মধ্যে লিখুন।":"Feedback must be within 2,000 characters.",
+ "আবার Login করুন।":"Please log in again.",
+ "Feedback পাঠানো হচ্ছে...":"Sending feedback...",
+ "ধন্যবাদ! আপনার Feedback Admin-এর কাছে পাঠানো হয়েছে।":"Thank you! Your feedback has been sent to the Admin.",
+ "Feedback পাঠানো যায়নি। Firebase Rules/Internet পরীক্ষা করুন।":"Could not send feedback. Check Firebase Rules and your internet connection.",
+ "দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।":"For quick help, contact us on WhatsApp or create an in-app support ticket.",
+ "সমস্যার সংক্ষিপ্ত শিরোনাম":"Briefly describe the issue",
+ "সমস্যাটি বিস্তারিত লিখুন...":"Describe the issue in detail...",
+ "নিরাপত্তার জন্য Password, OTP বা Payment PIN লিখবেন না।":"For your security, do not enter your password, OTP or payment PIN.",
+ "Subject এবং Description পূরণ করুন।":"Please complete the subject and description.",
+ "লেখার সীমা অতিক্রম হয়েছে।":"The text exceeds the allowed limit.",
+ "Ticket জমা হচ্ছে...":"Submitting ticket...",
+ "Ticket সফলভাবে জমা হয়েছে। Ticket ID: ":"Ticket submitted successfully. Ticket ID: ",
+ "Ticket জমা হয়নি। Firebase Rules ও Internet পরীক্ষা করুন।":"Ticket was not submitted. Check Firebase Rules and your internet connection.",
+ "এখনও কোনো Ticket তৈরি করা হয়নি।":"You have not created any tickets yet.",
+ "কোনো Reply নেই।":"No replies yet.",
+ "আপনার Reply লিখুন...":"Write your reply...",
+ "সমস্যা হয়েছে। Internet এবং Firebase Rules পরীক্ষা করুন।":"An error occurred. Check your internet connection and Firebase Rules.",
+ "আপনার Subscription-এর মেয়াদ শেষ হয়েছে। সব পেজ দেখা যাবে, কিন্তু Subscription নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।":"Your subscription has expired. You can view all pages, but business actions will remain disabled until you renew.",
+ "Subscription নবায়নের জন্য User Support Page-এ Ticket তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।":"To renew your subscription, create a ticket on the User Support page or contact WhatsApp Support.",
+ "লোড হচ্ছে...":"Loading...",
+ "Free/Paid Subscription চালু বা নবায়ন করার জন্য Admin-এর সঙ্গে যোগাযোগ করুন।":"Contact the Admin to activate or renew a Free/Paid subscription.",
+ "এখনও কোনো Previous Subscription History নেই।":"There is no previous subscription history yet.",
+ "Subscription তথ্য লোড করা যায়নি। Internet/Firebase Rules পরীক্ষা করুন।":"Could not load subscription information. Check your internet connection and Firebase Rules.",
+ "Subscription page চালু করা যায়নি। ":"Could not initialize the subscription page. ",
+ "ডেটা লোড করা যায়নি। Internet ও Firebase Rules পরীক্ষা করুন।":"Could not load data. Check your internet connection and Firebase Rules."
+});
+Object.assign(translations.bn, {
+ "Send Feedback":"মতামত পাঠান","Feedback Category":"মতামতের বিভাগ","Your Feedback":"আপনার মতামত",
+ "Help & Support":"সহায়তা ও সাপোর্ট","Contact Support":"সাপোর্টে যোগাযোগ","WhatsApp Support":"হোয়াটসঅ্যাপ সাপোর্ট",
+ "Create Support Ticket":"সাপোর্ট টিকিট তৈরি করুন","My Support Tickets":"আমার সাপোর্ট টিকিট",
+ "Admin Support Dashboard":"অ্যাডমিন সাপোর্ট ড্যাশবোর্ড","Submit Ticket":"টিকিট জমা দিন",
+ "Subscription":"সাবস্ক্রিপশন","Subscription expired":"সাবস্ক্রিপশনের মেয়াদ শেষ",
+ "Current Plan":"বর্তমান প্ল্যান","Expiry:":"মেয়াদ শেষ:","Previous Subscriptions":"পূর্ববর্তী সাবস্ক্রিপশন",
+ "Open User Support":"ইউজার সাপোর্ট খুলুন","Category":"বিভাগ","Subject":"বিষয়","Description":"বিবরণ","Reply":"উত্তর","Send Reply":"উত্তর পাঠান",
+ "আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।":"আপনার মতামত সরাসরি অ্যাডমিন ফিডব্যাক পেজে পৌঁছাবে।",
+ "আপনার মতামত লিখুন...":"আপনার মতামত লিখুন..."
+});
+Object.assign(translations.hi, {
+ "Send Feedback":"प्रतिक्रिया भेजें","Feedback Category":"प्रतिक्रिया श्रेणी","Your Feedback":"आपकी प्रतिक्रिया",
+ "Help & Support":"सहायता और समर्थन","Contact Support":"सहायता से संपर्क करें","WhatsApp Support":"WhatsApp सहायता",
+ "Create Support Ticket":"सहायता टिकट बनाएं","My Support Tickets":"मेरे सहायता टिकट",
+ "Admin Support Dashboard":"एडमिन सहायता डैशबोर्ड","Submit Ticket":"टिकट जमा करें",
+ "Subscription":"सदस्यता","Subscription expired":"सदस्यता समाप्त","Current Plan":"वर्तमान योजना",
+ "Expiry:":"समाप्ति:","Previous Subscriptions":"पिछली सदस्यताएँ","Open User Support":"यूज़र सहायता खोलें",
+ "Category":"श्रेणी","Subject":"विषय","Description":"विवरण","Reply":"जवाब","Send Reply":"जवाब भेजें",
+ "আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।":"आपकी प्रतिक्रिया सीधे एडमिन फीडबैक पेज पर भेजी जाएगी।",
+ "আপনার মতামত লিখুন...":"अपनी प्रतिक्रिया लिखें..."
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
