@@ -1,7 +1,7 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, getIdTokenResult } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, push, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const WA_NUMBER = "919239604178";
 const WA_URL = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Hello, I need help with Smart Billing.");
@@ -190,8 +190,8 @@ function bindTicketActions(admin) {
    currentUser = user;
    isAdmin = false;
    if (!user) { if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true; return; }
-   getIdTokenResult(user, true).then(token => {
-    isAdmin = token.claims.admin === true;
+   Promise.resolve().then(() => {
+    isAdmin = user.uid === ADMIN_UID;
     if ($("adminSupportPanel")) $("adminSupportPanel").hidden = !isAdmin;
    }).catch(error => {
     isAdmin = false;
