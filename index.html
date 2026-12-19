@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<meta name="theme-color" content="#173b67">
+<meta name="theme-color" content="#5420d8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 
 <link rel="manifest" href="./manifest.json">
@@ -659,6 +659,81 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
 <style>
 #advancedPosControls{border:1px solid #cbd5e1;background:#f8fafc}#advancedPosControls h3{margin-bottom:14px}#advancedPosControls .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}#advancedPosControls select,#advancedPosControls input{width:100%;min-height:42px}#advancedPosControls .button-row{display:flex;flex-wrap:wrap;gap:8px}@media print{body.pos-thermal[data-pos-paper-width="80"] #invoiceCard{width:80mm!important;max-width:80mm!important}body.pos-thermal[data-pos-paper-width="58"] #invoiceCard{width:58mm!important;max-width:58mm!important}body.pos-thermal #invoice{width:100%!important;padding:2mm!important;border:0!important}body.pos-thermal .invoice-table th,body.pos-thermal .invoice-table td{font-size:9px!important;padding:3px 2px!important}}
 </style>
+<style> 
+/* CounterStock mobile visual refresh — aligned with approved sample */
+:root{color-scheme:light;--cs-purple:#5420d8;--cs-purple-dark:#35109b;--cs-lavender:#f2eaff;--cs-ink:#19143b;--cs-line:#e7ddff}
+html{background:#f4efff}
+body{font-family:Inter,Roboto,"Noto Sans Bengali",Arial,sans-serif;background:linear-gradient(180deg,#f4efff 0%,#faf8ff 42%,#f5f2ff 100%);color:var(--cs-ink);padding-bottom:28px}
+header{background:linear-gradient(115deg,#32109c 0%,#6325df 58%,#9a35ed 100%);padding:15px 14px;border-radius:0 0 22px 22px;box-shadow:0 6px 20px #5420d833}
+header h2{font-weight:850;letter-spacing:.2px}
+header p{opacity:.9}
+header .btn-light{background:#ffffff20;color:#fff;border:1px solid #ffffff40;border-radius:13px;min-width:39px;min-height:39px;padding:8px 10px}
+.profile-menu summary{background:#fff;color:#5420d8;border:2px solid #e9dfff}
+.container{max-width:980px;padding:12px}
+nav{gap:8px;padding:13px 0 15px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:#fff;color:#5630a8;border:1px solid #e8ddff;border-radius:14px;padding:11px 14px;box-shadow:0 3px 10px #4820a30d;font-weight:750}
+nav button.active{background:linear-gradient(135deg,#4b17c5,#8c2de7);color:#fff;box-shadow:0 5px 13px #6124d944}
+.page{animation:csPageIn .18s ease}
+@keyframes csPageIn{from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:none}}
+.section-title{color:#32109c;font-weight:850;font-size:19px;margin:16px 2px 13px}
+.card{background:#fff;border:1px solid #eee7ff;border-radius:18px;padding:16px;box-shadow:0 5px 18px #40208b0d;margin-bottom:14px}
+.card h3{color:#4520a9;font-weight:800}
+.dashboard-grid{gap:10px}
+.stat-card{border:1px solid #eee7ff;border-left:5px solid #8b5cf6;border-radius:16px;box-shadow:0 4px 14px #47219c10}
+.stat-card.green{border-left-color:#16c784}.stat-card.orange{border-left-color:#ff9f1c}.stat-card.red{border-left-color:#f04478}
+.stat-card strong{color:#301078}
+.quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:0 0 17px}
+.quick-tile{min-height:106px;border:0;border-radius:18px;padding:13px 7px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;box-shadow:0 6px 14px #3c1c8c26;transition:transform .15s ease,filter .15s ease}
+.quick-tile:active{transform:scale(.96);filter:brightness(.96)}
+.quick-tile strong{font-size:13px;letter-spacing:.1px}
+.quick-icon{width:46px;height:46px;border-radius:14px;background:#ffffff26;display:grid;place-items:center;font-size:25px}
+.tile-products{background:linear-gradient(145deg,#1389f8,#0754d9)}
+.tile-stock{background:linear-gradient(145deg,#25d66d,#079b50)}
+.tile-billing{background:linear-gradient(145deg,#ffad22,#f07800)}
+.tile-history{background:linear-gradient(145deg,#fb4e91,#dc2470)}
+.tile-reports{background:linear-gradient(145deg,#20c9c4,#079a9b)}
+.tile-profile{background:linear-gradient(145deg,#a43af1,#6722d8)}
+.btn{background:linear-gradient(135deg,#5520d5,#8c2be8);border-radius:12px;box-shadow:0 3px 9px #5520d526;min-height:42px}
+.btn-success{background:linear-gradient(135deg,#12b76a,#079455)}
+.btn-danger{background:linear-gradient(135deg,#fa4778,#dc2457)}
+.btn-warning{background:linear-gradient(135deg,#ffad22,#e87900)}
+.btn-light{background:#f1eaff;color:#5420b4;box-shadow:none}
+input,select,textarea{border:1px solid #ded3fa;border-radius:11px;min-height:42px;background:#fff;color:#25194b}
+input:focus,select:focus,textarea:focus{border-color:#7b3fe4;box-shadow:0 0 0 3px #7b3fe41a}
+label{color:#554879;font-weight:700}
+th{background:#eee7ff;color:#43209d}
+td,th{border-color:#eee8fb}
+.report-box{background:#f5f0ff;border:1px solid #e9ddff;border-radius:13px}
+.report-box strong{color:#4c20b3}
+.best-item{background:#f6f1ff;border:1px solid #eee5ff;border-radius:12px}
+#loginScreen{background:radial-gradient(circle at 80% 0%,#d9c2ff 0,transparent 35%),linear-gradient(145deg,#eee5ff,#fff 58%,#f3eaff)}
+#loginScreen .login-card{border:1px solid #e8dcff;border-radius:24px;padding:25px;box-shadow:0 15px 42px #4520a31b}
+#loginScreen h2{font-size:27px;font-weight:900;color:#4f1bc8;text-align:center}
+#loginScreen h2:before{content:"🛍️";display:block;font-size:42px;margin-bottom:7px}
+#loginScreen .btn{width:100%;border-radius:24px}
+.google-login-button{border-radius:24px;min-height:46px}
+#profileAvatar{border:3px solid #8b5cf6;background:#eee7ff}
+#profilePage .profile-section{background:#f6f1ff;border:1px solid #e9ddff;border-radius:16px;padding:14px}
+#toastContainer .toast{border-radius:14px;background:#5520c9}
+#toastContainer .toast.success{background:#079455}
+#toastContainer .toast.error{background:#dc2457}
+@media(max-width:600px){
+ .container{padding:9px}
+ header{padding:13px 10px}
+ header .header-content{gap:6px}
+ header .header-content>div:last-child{gap:5px!important}
+ header .header-content>div:last-child>.btn{font-size:0;min-width:37px;padding:7px}
+ header .header-content>div:last-child>.btn:first-child{font-size:11px}
+ .quick-actions{gap:9px}
+ .quick-tile{min-height:98px;border-radius:16px}
+ .card{padding:13px;border-radius:16px}
+ .dashboard-grid{gap:9px}
+ nav button{padding:10px 12px;font-size:12px}
+ .button-row{gap:8px}
+}
+@media(max-width:360px){.quick-actions{gap:7px}.quick-tile{min-height:90px}.quick-icon{width:40px;height:40px}}
+</style>
 </head>
 <body>
 
@@ -741,13 +816,13 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
 
 <div class="container">
 
-<nav>
- <button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
- <button onclick="showPage('products',this)">Products</button>
- <button onclick="showPage('stock',this)">Stock</button>
- <button onclick="showPage('billing',this)">Billing</button>
- <button onclick="showPage('history',this)">History</button>
- <button onclick="showPage('reports',this)">Reports</button>
+<nav aria-label="App navigation">
+ <button class="active" onclick="showPage('dashboard',this)">🏠 Dashboard</button>
+ <button onclick="showPage('products',this)">📦 Products</button>
+ <button onclick="showPage('stock',this)">🗃️ Stock</button>
+ <button onclick="showPage('billing',this)">🛒 Billing</button>
+ <button onclick="showPage('history',this)">🧾 History</button>
+ <button onclick="showPage('reports',this)">📊 Reports</button>
 </nav>
 
 <!-- DASHBOARD -->
@@ -755,6 +830,15 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
 <section id="dashboard" class="page active">
 
  <h3 class="section-title">Shop Dashboard</h3>
+
+ <div class="quick-actions" aria-label="Main app shortcuts">
+  <button type="button" class="quick-tile tile-products" onclick="showPage('products')"><span class="quick-icon">📦</span><strong>Products</strong></button>
+  <button type="button" class="quick-tile tile-stock" onclick="showPage('stock')"><span class="quick-icon">🗃️</span><strong>Stock</strong></button>
+  <button type="button" class="quick-tile tile-billing" onclick="showPage('billing')"><span class="quick-icon">🛒</span><strong>Billing</strong></button>
+  <button type="button" class="quick-tile tile-history" onclick="showPage('history')"><span class="quick-icon">🧾</span><strong>Bills</strong></button>
+  <button type="button" class="quick-tile tile-reports" onclick="showPage('reports')"><span class="quick-icon">📊</span><strong>Reports</strong></button>
+  <button type="button" class="quick-tile tile-profile" onclick="showPage('profilePage')"><span class="quick-icon">👤</span><strong>Profile</strong></button>
+ </div>
 
  <div class="dashboard-grid">
 
