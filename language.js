@@ -346,6 +346,28 @@ for (const [code, dict] of Object.entries(extraLanguageLabels)) {
   translations[code] = dict;
 }
 
+translations.en = {
+  "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে।":"Products with an expiry date entered in the product form will appear here.",
+  "৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"Products expiring within 30 days will be shown separately.",
+  "আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।":"Your feedback will be sent directly to the Admin Feedback page.",
+  "মেয়াদ শেষের তারিখ":"Expiry Date",
+  "অ্যাপে ফিরে যান":"Back to App"
+};
+Object.assign(translations.bn, {
+  "Product Expiry Tracking":"পণ্যের মেয়াদ পর্যবেক্ষণ",
+  "Expired and upcoming expiry dates":"মেয়াদ শেষ হয়েছে বা শীঘ্রই শেষ হবে এমন পণ্য",
+  "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে।":"পণ্যের ফর্মে মেয়াদ শেষের তারিখ যোগ করলে এখানে দেখা যাবে।",
+  "৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।",
+  "Edit Profile":"প্রোফাইল সম্পাদনা"
+});
+Object.assign(translations.hi, {
+  "Product Expiry Tracking":"उत्पाद की समाप्ति ट्रैकिंग",
+  "Expired and upcoming expiry dates":"समाप्त और जल्द समाप्त होने वाली तारीखें",
+  "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে।":"उत्पाद फ़ॉर्म में समाप्ति तिथि जोड़ने पर यहाँ दिखाई देगा।",
+  "৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"30 दिनों के भीतर समाप्त होने वाले उत्पाद अलग दिखाए जाएँगे।",
+  "Edit Profile":"प्रोफ़ाइल संपादित करें"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
