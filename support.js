@@ -5,8 +5,8 @@ const WA_URL = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent("Hel
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
-let database, auth, currentUser, isAdmin = false;
-let ref, get, push, set, update, ADMIN_UID;
+let database, auth, currentUser;
+let ref, get, push, set, update;
 
 function addSupportUI() {
  const container = document.querySelector("#appShell .container");
@@ -41,11 +41,7 @@ function addSupportUI() {
    <h3>My Support Tickets</h3>
    <div id="mySupportTickets"><p class="muted">Loading...</p></div>
   </div>
-  <div id="adminSupportPanel" class="card" hidden>
-   <h3>Admin Support Dashboard</h3>
-   <p class="muted">সব ব্যবহারকারীর Support Ticket এবং Shop/Owner তথ্য এখানে দেখা যাবে।</p>
-   <div id="allSupportTickets"><p class="muted">Loading...</p></div>
-  </div>`;
+`;
  container.appendChild(page);
  $("createSupportTicket").addEventListener("click", createTicket);
  $("supportScreenshots").addEventListener("change", () => {
@@ -61,10 +57,9 @@ function showSupportPage(button) {
   $("supportPage").classList.add("active");
  }
  loadMyTickets().catch(showError);
- if (isAdmin) loadAllTickets().catch(showError);
 }
 
-window.loadSupportPage = () => { if (!currentUser) return; loadMyTickets().catch(showError); if (isAdmin) loadAllTickets().catch(showError); };
+window.loadSupportPage = () => { if (!currentUser) return; loadMyTickets().catch(showError); };
 
 function showError(error) {
  console.error("Support error:", error);
@@ -157,7 +152,6 @@ async function createTicket() {
   $("supportFileList").textContent = "";
   message.textContent = "Ticket সফলভাবে জমা হয়েছে। Ticket ID: " + ticket.ticketId;
   await loadMyTickets();
-  if (isAdmin) await loadAllTickets();
  } catch (error) { console.error(error); message.textContent = "Ticket জমা হয়নি। Firebase Rules ও Internet পরীক্ষা করুন।"; }
  finally { button.disabled = false; }
 }
@@ -172,44 +166,29 @@ async function loadMyTickets() {
  const tickets = [];
  snap.forEach(child => tickets.push(child.val()));
  tickets.sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));
- $("mySupportTickets").innerHTML = tickets.length ? tickets.map(ticket => ticketCard(ticket, false)).join("") : '<p class="muted">এখনও কোনো Ticket তৈরি করা হয়নি।</p>';
+ $("mySupportTickets").innerHTML = tickets.length ? tickets.map(ticket => ticketCard(ticket)).join("") : '<p class="muted">এখনও কোনো Ticket তৈরি করা হয়নি।</p>';
  bindTicketActions(false);
 }
 
-async function loadAllTickets() {
- if (!isAdmin) return;
- $("adminSupportPanel").hidden = false;
- const snap = await get(ref(database, "supportTickets"));
- const tickets = [];
- snap.forEach(userNode => userNode.forEach(child => tickets.push(child.val())));
- tickets.sort((a,b) => (Number(b.updatedAt)||0) - (Number(a.updatedAt)||0));
- $("allSupportTickets").innerHTML = tickets.length ? tickets.map(ticket => ticketCard(ticket, true)).join("") : '<p class="muted">কোনো Ticket নেই।</p>';
- bindTicketActions(true);
-}
-
-function ticketCard(ticket, admin) {
+function ticketCard(ticket) {
  const uid = esc(ticket.ownerUid || "");
  const messages = Object.values(ticket.messages || {}).sort((a,b) => (Number(a.createdAt)||0) - (Number(b.createdAt)||0));
  return `<div class="card" style="border:1px solid #e2e8f0;box-shadow:none">
   <p><strong>${esc(ticket.subject)}</strong> — <span>${statusLabel(ticket.status)}</span></p>
   <p class="muted">Ticket: ${esc(ticket.ticketId)} · ${esc(ticket.category)} · ${dateText(ticket.createdAt)}</p>
-  ${admin ? `<p class="muted">Shop: ${esc(ticket.shopName)} | Owner: ${esc(ticket.ownerName)} | Email: ${esc(ticket.ownerEmail)}</p>` : ""}
   <p style="white-space:pre-wrap;margin:10px 0">${esc(ticket.description)}</p>
   ${Array.isArray(ticket.attachments) && ticket.attachments.length ? `<div style="margin:10px 0"><strong>Attached Screenshots</strong><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${ticket.attachments.map((file, index) => `<a href="${esc(file.data || "")}" target="_blank" rel="noopener"><img src="${esc(file.data || "")}" alt="Screenshot ${index + 1}" style="width:150px;max-width:100%;height:auto;border:1px solid #cbd5e1;border-radius:8px;display:block"><span>Screenshot ${index + 1}: ${esc(file.name || "View image")}</span></a>`).join("")}</div></div>` : ""}
   <div style="background:#f8fafc;padding:10px;border-radius:8px;margin:10px 0">
    <strong>Conversation</strong>
    ${messages.length ? messages.map(m => `<p style="white-space:pre-wrap;margin-top:8px"><strong>${esc(m.senderRole === "admin" ? "Support Team" : "You")}:</strong> ${esc(m.text)}<br><span class="muted">${dateText(m.createdAt)}</span></p>`).join("") : '<p class="muted">কোনো Reply নেই।</p>'}
   </div>
-  <div class="form-group"><label>Reply</label><textarea id="reply-${esc(ticket.ticketId)}" rows="2" maxlength="2000" placeholder="আপনার Reply লিখুন..."></textarea></div>
-  <div class="button-row">
-   <button class="btn" type="button" data-reply="${esc(ticket.ticketId)}" data-uid="${uid}" data-admin="${admin}">Send Reply</button>
-   ${admin ? `<select data-status="${esc(ticket.ticketId)}" data-uid="${uid}"><option ${ticket.status==="Pending"?"selected":""}>Pending</option><option ${ticket.status==="In Progress"?"selected":""}>In Progress</option><option ${ticket.status==="Resolved"?"selected":""}>Resolved</option><option ${ticket.status==="Closed"?"selected":""}>Closed</option></select>` : ""}
-  </div>
+  <div class="form-group"><label>Reply to Support Team</label><textarea id="reply-${esc(ticket.ticketId)}" rows="2" maxlength="2000" placeholder="আপনার Reply লিখুন..."></textarea></div>
+  <div class="button-row"><button class="btn" type="button" data-reply="${esc(ticket.ticketId)}" data-uid="${uid}">Send Reply</button></div>
  </div>`;
 }
 
-function bindTicketActions(admin) {
- const scope = admin ? $("allSupportTickets") : $("mySupportTickets");
+function bindTicketActions() {
+ const scope = $("mySupportTickets");
  if (!scope) return;
  scope.querySelectorAll("[data-reply]").forEach(button => {
   button.onclick = async () => {
@@ -219,32 +198,24 @@ function bindTicketActions(admin) {
    button.disabled = true;
    try {
     const msgRef = push(ref(database, `supportTickets/${uid}/${ticketId}/messages`));
-    await set(msgRef, { text: text.slice(0,2000), senderUid: currentUser.uid, senderRole: admin ? "admin" : "user", createdAt: Date.now() });
-    if (admin) await update(ref(database, `supportTickets/${uid}/${ticketId}`), { updatedAt: Date.now() });
-    if (admin) await loadAllTickets(); else await loadMyTickets();
+    await set(msgRef, { text: text.slice(0,2000), senderUid: currentUser.uid, senderRole: "user", createdAt: Date.now() });
+    await update(ref(database, `supportTickets/${uid}/${ticketId}`), { updatedAt: Date.now() });
+    await loadMyTickets();
    } catch (error) { showError(error); }
    finally { button.disabled = false; }
   };
  });
- scope.querySelectorAll("[data-status]").forEach(select => {
-  select.onchange = async () => {
-   try {
-    await update(ref(database, `supportTickets/${select.dataset.uid}/${select.dataset.status}`), { status: select.value, updatedAt: Date.now() });
-    await loadAllTickets();
-   } catch (error) { showError(error); }
-  };
- });
+
 }
 
 (async function initSupport() {
  try {
   addSupportUI();
   await window.firebaseReady;
-  const [{ getApp }, { getAuth, onAuthStateChanged }, databaseModule, { ADMIN_UID }] = await Promise.all([
+  const [{ getApp }, { getAuth, onAuthStateChanged }, databaseModule] = await Promise.all([
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js"),
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js"),
-   import("./firebase-config.js")
   ]);
   ({ ref, get, push, set, update } = databaseModule);
   auth = getAuth(getApp());
@@ -252,20 +223,7 @@ function bindTicketActions(admin) {
   database = databaseModule.getDatabase(getApp());
   onAuthStateChanged(auth, user => {
    currentUser = user;
-   isAdmin = false;
-   if (!user) { if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true; return; }
-   Promise.resolve().then(() => {
-    isAdmin = user.uid === ADMIN_UID;
-    if ($("adminSupportPanel")) $("adminSupportPanel").hidden = !isAdmin;
-    if ($("supportPage")?.classList.contains("active")) {
-     loadMyTickets().catch(showError);
-     if (isAdmin) loadAllTickets().catch(showError);
-    }
-   }).catch(error => {
-    isAdmin = false;
-    if ($("adminSupportPanel")) $("adminSupportPanel").hidden = true;
-    console.error("Admin claim check failed:", error);
-   });
+   if (user && $("supportPage")?.classList.contains("active")) loadMyTickets().catch(showError);
   });
  } catch (error) { console.error("Support initialization failed:", error); showError(error); }
 })();
