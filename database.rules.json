@@ -6,7 +6,7 @@
       ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
         ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
-        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountControls').child($uid).child('blocked').val() != true && (root.child('accountControls').child($uid).child('subscriptionRequired').val() == false || (!root.child('subscriptions').child($uid).exists() || ((root.child('subscriptions').child($uid).child('status').val() == 'PAID') && root.child('subscriptions').child($uid).child('expiresAt').val() > now)))))"
+        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountControls').child($uid).child('blocked').val() != true && (root.child('accountControls').child($uid).child('subscriptionRequired').val() == false || (root.child('subscriptions').child($uid).child('status').val() == 'PAID' && root.child('subscriptions').child($uid).child('expiresAt').val() > now))))"
       }
     },
     "admins": {
@@ -46,7 +46,7 @@
       }
     },
     "accountControls": {
-      ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || auth.uid == $uid)",
+      ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
         ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || auth.uid == $uid)",
         ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'"
