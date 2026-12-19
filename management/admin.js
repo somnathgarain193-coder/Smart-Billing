@@ -142,4 +142,6 @@ function renderFeedback(){
  feedback.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
  $("feedbackList").innerHTML=feedback.length?feedback.map(f=>'<article class="feedback"><strong>'+esc(f.category||"Feedback")+'</strong><p class="muted">Shop: '+esc(f.shopName||"—")+' · Owner: '+esc(f.ownerName||"—")+' · '+esc(f.email||"")+' · '+esc(date(f.createdAt))+'</p><p>'+esc(f.message||"")+'</p><small class="muted">UID: '+esc(f.uid)+'</small></article>').join(""):'<p class="empty">No feedback received yet.</p>';
 }
+$("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classList.add("hidden"));
+$("userDetailsModal").addEventListener("click",e=>{if(e.target.id==="userDetailsModal")e.currentTarget.classList.add("hidden");});
 $("userSearch").addEventListener("input",renderUsers);
