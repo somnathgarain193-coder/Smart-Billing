@@ -3329,7 +3329,7 @@ window.accountSubmit = async event => {
    if(password.length<6) throw new Error("Password কমপক্ষে ৬ অক্ষরের হতে হবে।");
    signupInProgress=true;
    const credential=await createUserWithEmailAndPassword(auth,value,password);
-   await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone,name:credential.user.displayName||""});
+   await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone,phoneVerified:false,name:credential.user.displayName||""});
    loginMessage.textContent="Account তৈরি হয়েছে।";
    window.location.reload();
    return;
