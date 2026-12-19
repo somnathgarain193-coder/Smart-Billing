@@ -368,6 +368,16 @@ Object.assign(translations.hi, {
   "Edit Profile":"प्रोफ़ाइल संपादित करें"
 });
 
+translations.en = Object.assign(translations.en || {}, {
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে।":"Products with an expiry date entered in the product form will appear here.",
+ "৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"Products expiring within 30 days will be shown separately.",
+ "মেয়াদ শেষের তারিখ":"Expiry Date",
+ "Edit Profile":"Edit Profile",
+ "Danger Zone":"Danger Zone",
+ "Delete your CounterStock account temporarily. Your shop data will be kept and you can restore the account later by logging in with the same credentials.":"Temporarily deactivate your CounterStock account. Your shop data will be retained and you can restore your account later using the same login credentials.",
+ "আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।":"Your feedback will be sent directly to the Admin Feedback page.",
+ "আপনার মতামত লিখুন...":"Write your feedback..."
+});
 const selector = document.getElementById("languageSelector");
 Object.assign(translations.bn, {
  "Danger Zone":"সতর্কতামূলক বিভাগ",
