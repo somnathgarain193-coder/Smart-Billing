@@ -1,5 +1,5 @@
 import { getApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, verifyBeforeUpdateEmail } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, push, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -23,6 +23,11 @@ function updateProfileMenu() {
   else { img.removeAttribute("src"); img.style.display = "none"; if ($("headerProfileInitial")) $("headerProfileInitial").style.display = "inline"; }
  }
 }
+window.requestProfileEmailChange = async email => {
+ if(!activeUser) throw new Error("আবার Login করুন।");
+ await verifyBeforeUpdateEmail(activeUser,email);
+ if(window.notify) window.notify("নতুন Email-এ verification link পাঠানো হয়েছে। Verify করার পর Email পরিবর্তন হবে।");
+};
 window.updateProfileMenu = updateProfileMenu;
 window.addEventListener("shop-profile-updated", updateProfileMenu);
 
