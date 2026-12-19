@@ -3301,8 +3301,8 @@ window.toggleAuthMode = () => {
  const identifier=document.getElementById("adminEmail");
  const phoneGroup=document.getElementById("signupPhoneGroup");
  identifier.type=authMode==="signup"?"email":"text";
- identifier.placeholder=authMode==="signup"?"you@example.com":"Email অথবা 10 digit mobile number";
- document.getElementById("emailLabel").textContent=authMode==="signup"?"Email Address":"Email Address অথবা Mobile Number";
+ identifier.placeholder=authMode==="signup"?"you@example.com":"Email Address";
+ document.getElementById("emailLabel").textContent="Email Address";
  phoneGroup.classList.toggle("hidden",authMode!=="signup");
  document.getElementById("signupPhone").required=authMode==="signup";
  document.getElementById("otpGroup").classList.add("hidden");
@@ -3311,9 +3311,9 @@ window.toggleAuthMode = () => {
 };
 
 function normalizePhone(value) {
- const raw=String(value||"").replace(/[\\s()-]/g,"");
- if(/^\\d{10}$/.test(raw)) return "+91"+raw;
- if(/^\\+91\\d{10}$/.test(raw)) return raw;
+ const raw=String(value||"").replace(/[\s()-]/g,"");
+ if(/^\d{10}$/.test(raw)) return "+91"+raw;
+ if(/^\\+91\d{10}$/.test(raw)) return raw;
  throw new Error("সঠিক Indian mobile number দিন (10 digit, অথবা +91 সহ)।");
 }
 window.accountSubmit = async event => {
@@ -3324,7 +3324,7 @@ window.accountSubmit = async event => {
  loginButton.disabled=true;
  try {
   if(authMode==="signup") {
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)) throw new Error("সঠিক Email Address লিখুন।");
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error("সঠিক Email Address লিখুন।");
    const phone=normalizePhone(document.getElementById("signupPhone").value);
    if(password.length<6) throw new Error("Password কমপক্ষে ৬ অক্ষরের হতে হবে।");
    signupInProgress=true;
