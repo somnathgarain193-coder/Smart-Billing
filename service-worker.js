@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "universal-retail-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v28-central-language-observer";
+const CACHE_NAME = CACHE_PREFIX + "v29-native-google-auth";
 const APP_FILES = ["./", "./index.html", "./native-auth.js", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./subscription.js", "./admin-dashboard.js", "./account-center.js", "./language.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
