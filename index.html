@@ -3441,12 +3441,7 @@ window.googleLogin = async () => {
  try {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  const googleResult=await signInWithPopup(auth, provider);
-  if(!googleResult.user.phoneNumber){
-   await signOut(auth);
-   loginMessage.textContent="এই Google Account-এ verified Mobile Number যুক্ত নেই। আগে Email, Mobile Number ও Password দিয়ে Sign Up করে OTP verify করুন; তারপর Google Login যুক্ত করুন।";
-   return;
-  }
+  await signInWithPopup(auth, provider);
   pendingGoogleCredential = null;
   pendingGoogleEmail = "";
  } catch (error) {
