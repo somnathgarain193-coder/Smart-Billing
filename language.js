@@ -712,6 +712,19 @@ Object.assign(translations.hi, {
  "Loading...":"लोड हो रहा है..."
 });
 
+Object.assign(translations.en, {
+ "Google Account যাচাই করা হচ্ছে...":"Verifying your Google Account...",
+ "আপনার Account যাচাই করা হচ্ছে...":"Verifying your account..."
+});
+Object.assign(translations.bn, {
+ "Google Account যাচাই করা হচ্ছে...":"আপনার Google Account যাচাই করা হচ্ছে...",
+ "আপনার Account যাচাই করা হচ্ছে...":"আপনার Account যাচাই করা হচ্ছে..."
+});
+Object.assign(translations.hi, {
+ "Google Account যাচাই করা হচ্ছে...":"आपका Google अकाउंट सत्यापित किया जा रहा है...",
+ "আপনার Account যাচাই করা হচ্ছে...":"आपका अकाउंट सत्यापित किया जा रहा है..."
+});
+
 const selector = document.getElementById("languageSelector");
 Object.assign(translations.bn, {
  "Danger Zone":"সতর্কতামূলক বিভাগ",
@@ -734,7 +747,7 @@ const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
 
 function translateNode(root = document.body) {
-  const dict = translations[currentLanguage];
+  const dict = { ...(translations.en || {}), ...(translations[currentLanguage] || {}) };
   if (!dict || !root) return;
   const keys = Object.keys(dict).sort((a,b) => b.length-a.length);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -782,7 +795,7 @@ const observer = new MutationObserver(records => {
     }
     record.addedNodes.forEach(node => {
       if (node.nodeType === Node.TEXT_NODE) {
-        const dict = translations[currentLanguage] || {};
+        const dict = { ...(translations.en || {}), ...(translations[currentLanguage] || {}) };
         let value = node.nodeValue || "";
         Object.keys(dict).sort((a,b) => b.length-a.length).forEach(key => {
           if (value.includes(key)) value = value.split(key).join(dict[key]);
