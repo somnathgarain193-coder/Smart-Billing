@@ -706,6 +706,12 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
   <button id="googleLoginButton" class="google-login-button" type="button" onclick="googleLogin()"><span class="google-mark" aria-hidden="true">G</span> Continue with Google</button>
   <p class="auth-switch" id="forgotPasswordRow"><button id="forgotPasswordButton" type="button" onclick="forgotPassword()">Forgot Password?</button></p>
   <div class="auth-switch"><span id="authSwitchText">নতুন Account নেই?</span> <button id="authSwitchButton" type="button" onclick="toggleAuthMode()">Sign Up</button></div>
+  <div id="phoneGate" class="hidden" style="margin-top:14px">
+   <p><strong>Account চালু করতে Mobile Number দিন</strong></p>
+   <p class="muted">একটি Mobile Number শুধু একটি CounterStock Account-এ ব্যবহার করা যাবে। OTP যাচাই এই Free Plan সংস্করণে নেই।</p>
+   <input id="googlePhone" type="tel" inputmode="tel" placeholder="10 digit Mobile Number" autocomplete="tel">
+   <button class="btn mt-10" type="button" onclick="completePhoneRegistration()">Continue</button>
+  </div>
   <div id="loginMessage" role="status" aria-live="polite">Firebase configuration যাচাই হচ্ছে...</div>
  </form>
 </section>
@@ -3165,7 +3171,7 @@ function closeBarcodeScanner(){
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
@@ -3224,6 +3230,40 @@ function validateConfig() {
   true;
 }
 
+function phoneRegistryKey(phone) {
+ const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(phone));
+ return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function claimPhoneNumber(uid, rawPhone) {
+ const phone=normalizePhone(rawPhone);
+ const key=await phoneRegistryKey(phone);
+ await set(ref(database,"phoneRegistry/"+key),uid);
+ return phone;
+}
+function showPhoneGate(user) {
+ authLoading.hidden=true;appShell.hidden=true;loginScreen.hidden=false;
+ document.getElementById("phoneGate").classList.remove("hidden");
+ document.getElementById("adminEmail").closest(".form-group").classList.add("hidden");
+ document.getElementById("passwordGroup").classList.add("hidden");
+ document.getElementById("loginButton").classList.add("hidden");
+ document.getElementById("googleLoginButton").classList.add("hidden");
+ document.getElementById("forgotPasswordRow").classList.add("hidden");
+ document.getElementById("authSwitchButton").classList.add("hidden");
+ loginMessage.textContent="Google Account-এর জন্য Mobile Number প্রয়োজন।";
+ window.pendingPhoneUser=user;
+}
+window.completePhoneRegistration=async()=>{
+ const user=window.pendingPhoneUser;
+ if(!user){loginMessage.textContent="আবার Google Login করুন।";return;}
+ const button=document.querySelector("#phoneGate button");button.disabled=true;
+ try{
+  const phone=await claimPhoneNumber(user.uid,document.getElementById("googlePhone").value);
+  await set(ref(database,"users/"+user.uid+"/userProfile"),{email:user.email||"",phone,phoneVerified:false,name:user.displayName||""});
+  window.pendingPhoneUser=null;window.location.reload();
+ }catch(error){
+  loginMessage.textContent=error.code==="PERMISSION_DENIED"?"এই Mobile Number ইতিমধ্যে অন্য CounterStock Account-এ ব্যবহার করা হয়েছে। অন্য নম্বর দিন।":(error.message||"Mobile Number সংরক্ষণ করা যায়নি।");
+ }finally{button.disabled=false;}
+};
 function openLegacyDatabase() {
  return new Promise((resolve, reject) => {
   const request = indexedDB.open("ElectronicsShopDB", 1);
@@ -3340,7 +3380,14 @@ window.accountSubmit = async event => {
    if(password.length<6) throw new Error("Password কমপক্ষে ৬ অক্ষরের হতে হবে।");
    signupInProgress=true;
    const credential=await createUserWithEmailAndPassword(auth,value,password);
-   await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone,phoneVerified:false,name:credential.user.displayName||""});
+   try {
+    const claimedPhone=await claimPhoneNumber(credential.user.uid,phone);
+    await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone:claimedPhone,phoneVerified:false,name:credential.user.displayName||""});
+   } catch(claimError) {
+    await deleteUser(credential.user);
+    await signOut(auth);
+    throw new Error(claimError.code==="PERMISSION_DENIED"?"এই Mobile Number ইতিমধ্যে অন্য CounterStock Account-এ ব্যবহার করা হয়েছে।":(claimError.message||"Mobile Number সংরক্ষণ করা যায়নি।"));
+   }
    loginMessage.textContent="Account তৈরি হয়েছে।";
    window.location.reload();
    return;
@@ -3484,6 +3531,13 @@ if (!validateConfig()) {
    if (signupInProgress) return;
    if (!user) { window.isSubscriptionLocked=false; document.body.classList.remove("subscription-locked"); showLogin(); return; }
    try {
+    if(user.uid!==ADMIN_UID){
+     const profileSnap=await get(ref(database,"users/"+user.uid+"/userProfile"));
+     const profile=profileSnap.val()||{};
+     if(!profile.phone){showPhoneGate(user);return;}
+     await claimPhoneNumber(user.uid,profile.phone);
+    }
+    document.getElementById("phoneGate").classList.add("hidden");
     window.isSubscriptionLocked = user.uid !== ADMIN_UID;
     if(user.uid===ADMIN_UID){window.subscriptionState={status:"ADMIN",expiresAt:null};window.isSubscriptionLocked=false;}
     else {
