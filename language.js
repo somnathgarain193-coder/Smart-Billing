@@ -1042,38 +1042,19 @@ if (selector) {
 
 applyLanguage(currentLanguage);
 
-/* Observe all dynamic text and translated attributes added or changed by any page/module. */
+/* Translate newly inserted UI only. Avoid observing characterData/attributes:
+   translation can otherwise retrigger itself repeatedly on overlapping dictionaries. */
 const languageObserver = new MutationObserver(records => {
   for (const record of records) {
-    if (record.type === "characterData") {
-      const value = record.target.nodeValue || "";
-      const translated = translateText(value);
-      if (translated !== value) record.target.nodeValue = translated;
-    } else if (record.type === "attributes") {
-      const el = record.target;
-      const attr = record.attributeName;
-      if (attr && el.hasAttribute(attr)) {
-        const value = el.getAttribute(attr);
+    for (const node of record.addedNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const value = node.nodeValue || "";
         const translated = translateText(value);
-        if (translated !== value) el.setAttribute(attr, translated);
+        if (translated !== value) node.nodeValue = translated;
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        translateNode(node);
       }
-    } else {
-      record.addedNodes.forEach(node => {
-        if (node.nodeType === Node.TEXT_NODE) {
-          const value = node.nodeValue || "";
-          const translated = translateText(value);
-          if (translated !== value) node.nodeValue = translated;
-        } else if (node.nodeType === Node.ELEMENT_NODE) {
-          translateNode(node);
-        }
-      });
     }
   }
 });
-languageObserver.observe(document.body, {
-  childList: true,
-  subtree: true,
-  characterData: true,
-  attributes: true,
-  attributeFilter: ["placeholder", "title", "aria-label", "alt"]
-});
+languageObserver.observe(document.body, { childList: true, subtree: true });
