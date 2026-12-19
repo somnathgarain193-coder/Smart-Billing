@@ -939,6 +939,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <button onclick="showPage('billing',this)">🛒 Billing</button>
  <button onclick="showPage('history',this)">🧾 History</button>
  <button onclick="showPage('reports',this)">📊 Reports</button>
+ <button onclick="showPage('customers',this)">👥 Customers</button>
 </nav>
 
 <!-- DASHBOARD -->
@@ -1528,6 +1529,19 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="card">
 
+  <h3>Expense Management</h3>
+  <div class="form-grid">
+   <div class="form-group"><label>Expense Title</label><input id="csExpenseTitle" placeholder="Rent, salary, electricity..."></div>
+   <div class="form-group"><label>Amount (₹)</label><input id="csExpenseAmount" type="number" min="0.01" step="0.01"></div>
+   <div class="form-group"><label>Category</label><select id="csExpenseCategory"><option>Rent</option><option>Salary</option><option>Electricity</option><option>Transport</option><option>Purchase</option><option>Other</option></select></div>
+   <div class="form-group"><label>Date</label><input id="csExpenseDate" type="date"></div>
+  </div>
+  <button class="btn btn-success" onclick="saveCSExpense()">Add Expense</button>
+  <div class="report-grid"><div class="report-box"><p>Total Expenses</p><strong id="csExpenseTotal">₹0.00</strong></div><div class="report-box"><p>Estimated Net Profit</p><strong id="csNetProfit">₹0.00</strong></div></div>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Expense</th><th>Category</th><th>Amount</th><th>Action</th></tr></thead><tbody id="csExpenseTable"></tbody></table></div>
+  <h3>Profit & Loss Summary</h3><p class="muted">Estimated from available product purchase prices; past profit may differ if purchase prices changed.</p>
+  <div class="report-grid"><div class="report-box"><p>Sales Revenue</p><strong id="csPLRevenue">₹0.00</strong></div><div class="report-box"><p>Estimated Cost</p><strong id="csPLCost">₹0.00</strong></div><div class="report-box"><p>Gross Profit</p><strong id="csPLGross">₹0.00</strong></div><div class="report-box"><p>Net Profit</p><strong id="csPLNet">₹0.00</strong></div></div>
+  <h3>Stock Movement History</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Movement</th><th>Qty</th><th>Balance</th></tr></thead><tbody id="csStockHistoryTable"></tbody></table></div>
   <h3>Stock Report</h3>
 
   <div class="table-wrap">
@@ -1553,6 +1567,11 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
 </section>
 
+<section id="customers" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-profile">👥</span><div><h2>Customer Management</h2><p>Customer directory and purchase history</p></div></div>
+ <div class="card"><h3>Customers</h3><input id="csCustomerSearch" placeholder="Search customer name or mobile..." oninput="renderCSCustomers()"><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Bills</th><th>Total Purchase</th><th>Action</th></tr></thead><tbody id="csCustomerTable"></tbody></table></div></div>
+ <div class="card" id="csCustomerDetail" hidden><h3 id="csCustomerTitle"></h3><p id="csCustomerSummary"></p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Amount</th></tr></thead><tbody id="csCustomerBills"></tbody></table></div></div>
+</section>
 <!-- PROFILE PAGE: owner and shop details -->
 <section id="profilePage" class="page">
  <div class="cs-page-heading"><span class="cs-page-icon icon-profile">👤</span><div><h2>My Profile</h2><p>Manage owner and shop details</p></div></div>
@@ -1789,6 +1808,8 @@ let products=[];
 let salesHistory=[];
 let shopDetails={};
 let userProfile={};
+let csExpenses=[];
+let csStockHistory=[];
 let cart=[];
 let currentInvoice=null;
 let confirmCallback=null;
@@ -1836,6 +1857,8 @@ async function loadAllData(){
  }
 
  userProfile=await dbGet("userProfile")||{};
+ csExpenses=await dbGet("csExpenses")||[];
+ csStockHistory=await dbGet("csStockHistory")||[];
  const identity=window.authIdentity||{},loginEmail=identity.email||"";
  const derivedName=identity.displayName||((loginEmail.split("@")[0]||"").replace(/[._-]+/g," ").replace(/\b\w/g,ch=>ch.toUpperCase()));
  let profileChanged=false;
@@ -3204,6 +3227,7 @@ async function startApp(){
   if(typeof window.initAdvancedPOS==="function") window.initAdvancedPOS();
   applyDarkMode();
   refreshAll();
+  if(typeof window.initCounterStockEnhancements==="function") window.initCounterStockEnhancements();
   renderCart();
 
   const status=document.getElementById("storageStatus");
@@ -3231,6 +3255,8 @@ window.startApp = startApp;
 window.showTermsOfService = function(){const p=document.getElementById("termsOfServicePanel");if(p)p.hidden=!p.hidden;};
 window.reprintInvoice = function(id){const inv=salesHistory.find(x=>x.id===id);if(!inv){notify("Invoice not found.","error");return;}currentInvoice=inv;renderInvoice(inv);window.print();};
 window.clearPrivateData = function(){
+ csExpenses=[];
+ csStockHistory=[];
  products=[];
  salesHistory=[];
  shopDetails={};
@@ -3450,7 +3476,7 @@ const appShell = document.getElementById("appShell");
 const authLoading = document.getElementById("authLoading");
 const loginMessage = document.getElementById("loginMessage");
 const loginButton = document.getElementById("loginButton");
-const validKeys = new Set(["products", "salesHistory", "shopDetails", "userProfile"]);
+const validKeys = new Set(["products", "salesHistory", "shopDetails", "userProfile", "csExpenses", "csStockHistory"]);
 let auth = null;
 let database = null;
 let authMode = "login";
@@ -3851,6 +3877,43 @@ if (!validateConfig()) {
 <script type="module" src="./admin-dashboard.js?v=2"></script>
 <script type="module" src="./account-center.js"></script>
 <script type="module" src="./language.js"></script>
+<script>
+(function(){
+"use strict";
+const money=v=>"₹"+(Number(v)||0).toFixed(2);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const save=(k,v)=>window.firebaseSaveData(k,v);
+const note=(m,t)=>{if(typeof window.notify==="function")window.notify(m,t);};
+window.saveCSExpense=async function(){
+ const title=document.getElementById("csExpenseTitle").value.trim(),amount=Number(document.getElementById("csExpenseAmount").value),date=document.getElementById("csExpenseDate").value||today(),category=document.getElementById("csExpenseCategory").value;
+ if(!title||!Number.isFinite(amount)||amount<=0){note("Enter an expense title and valid amount.","error");return;}
+ const item={id:"EXP-"+Date.now(),title,amount,date,category};csExpenses.unshift(item);
+ try{await save("csExpenses",csExpenses);document.getElementById("csExpenseTitle").value="";document.getElementById("csExpenseAmount").value="";renderFinance();note("Expense saved.");}catch(e){csExpenses=csExpenses.filter(x=>x.id!==item.id);note("Expense save failed: "+e.message,"error");}
+};
+window.deleteCSExpense=async function(id){const old=csExpenses.slice();csExpenses=csExpenses.filter(x=>x.id!==id);try{await save("csExpenses",csExpenses);renderFinance();}catch(e){csExpenses=old;note("Expense delete failed.","error");}};
+window.renderCSCustomers=function(){
+ const q=(document.getElementById("csCustomerSearch")?.value||"").toLowerCase(),map=new Map();
+ (salesHistory||[]).forEach(inv=>{const name=String(inv.customer||"Walk-in Customer").trim(),mobile=String(inv.mobile||"").trim();if(name==="Walk-in Customer"&&!mobile)return;const key=(mobile||name).toLowerCase(),c=map.get(key)||{name,mobile,bills:[],total:0};c.bills.push(inv);c.total+=Number(inv.grandTotal)||0;map.set(key,c);});
+ const rows=[...map.values()].filter(c=>(c.name+" "+c.mobile).toLowerCase().includes(q)).sort((a,b)=>b.total-a.total),el=document.getElementById("csCustomerTable");if(!el)return;window._csCustomerRows=rows;
+ el.innerHTML=rows.map((c,i)=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.mobile)+'</td><td>'+c.bills.length+'</td><td>'+money(c.total)+'</td><td><button class="btn btn-light" onclick="showCSCustomer('+i+')">Details</button></td></tr>').join("")||'<tr><td colspan="5">No customer records yet. Add customer details while billing.</td></tr>';
+};
+window.showCSCustomer=function(i){const c=window._csCustomerRows?.[i];if(!c)return;document.getElementById("csCustomerDetail").hidden=false;document.getElementById("csCustomerTitle").textContent=c.name+" — Purchase History";document.getElementById("csCustomerSummary").textContent="Mobile: "+(c.mobile||"Not provided")+" | Bills: "+c.bills.length+" | Total: "+money(c.total);document.getElementById("csCustomerBills").innerHTML=c.bills.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>'<tr><td>'+esc(new Date(x.date).toLocaleDateString())+'</td><td>'+esc(x.id)+'</td><td>'+money(x.grandTotal)+'</td></tr>').join("");};
+function renderFinance(){
+ const expenses=(csExpenses||[]).reduce((n,x)=>n+(Number(x.amount)||0),0);let revenue=0,cost=0;
+ (salesHistory||[]).forEach(inv=>{revenue+=Number(inv.grandTotal)||0;(inv.items||[]).forEach(it=>{const p=(products||[]).find(x=>x.id===it.productId);cost+=(Number(p?.purchase)||0)*(Number(it.qty)||0);});});
+ const gross=revenue-cost,net=gross-expenses;
+ for(const [id,v] of Object.entries({csExpenseTotal:expenses,csNetProfit:net,csPLRevenue:revenue,csPLCost:cost,csPLGross:gross,csPLNet:net})){const el=document.getElementById(id);if(el)el.textContent=money(v);}
+ const t=document.getElementById("csExpenseTable");if(t)t.innerHTML=(csExpenses||[]).map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.title)+'</td><td>'+esc(x.category)+'</td><td>'+money(x.amount)+'</td><td><button class="btn btn-danger" onclick="deleteCSExpense(\''+esc(x.id)+'\')">Delete</button></td></tr>').join("")||'<tr><td colspan="5">No expenses added.</td></tr>';
+ const h=document.getElementById("csStockHistoryTable");if(h)h.innerHTML=(csStockHistory||[]).slice().reverse().slice(0,200).map(x=>'<tr><td>'+esc(new Date(x.date).toLocaleString())+'</td><td>'+esc(x.product)+'</td><td>'+esc(x.type)+'</td><td>'+Number(x.qty||0)+'</td><td>'+Number(x.balance||0)+'</td></tr>').join("")||'<tr><td colspan="5">No stock movements recorded yet.</td></tr>';
+}
+window.initCounterStockEnhancements=function(){const d=document.getElementById("csExpenseDate");if(d&&!d.value)d.value=today();window.renderCSCustomers();renderFinance();};
+const oldRefresh=window.refreshAll;if(typeof oldRefresh==="function")window.refreshAll=function(){oldRefresh.apply(this,arguments);window.renderCSCustomers();renderFinance();};
+const oldAdd=window.addStock;if(typeof oldAdd==="function")window.addStock=async function(){const id=document.getElementById("stockProduct")?.value,p=(products||[]).find(x=>x.id===id),before=Number(p?.qty)||0;await oldAdd.apply(this,arguments);const after=(products||[]).find(x=>x.id===id);if(after&&Number(after.qty)>before){csStockHistory.push({id:"STK-"+Date.now(),date:new Date().toISOString(),product:after.name||id,type:"Stock Added",qty:Number(after.qty)-before,balance:Number(after.qty)});try{await save("csStockHistory",csStockHistory);}catch(e){note("Stock saved but history sync failed.","error");}}renderFinance();};
+const oldBill=window.generateBill;if(typeof oldBill==="function")window.generateBill=async function(){const before=new Map((products||[]).map(p=>[p.id,Number(p.qty)||0]));await oldBill.apply(this,arguments);const moves=[];(products||[]).forEach(p=>{const prior=before.get(p.id),diff=prior===undefined?0:prior-Number(p.qty||0);if(diff>0)moves.push({id:"STK-"+Date.now()+"-"+p.id,date:new Date().toISOString(),product:p.name||p.id,type:"Sale",qty:diff,balance:Number(p.qty)||0});});if(moves.length){csStockHistory.push(...moves);try{await save("csStockHistory",csStockHistory);}catch(e){note("Bill saved but stock history sync failed.","error");}}renderFinance();};
+const css=document.createElement("style");css.textContent="#invoiceCard{border:1px solid #ddd;border-radius:12px;padding:20px}@media print{#invoiceCard{border:0!important;border-radius:0!important;padding:6px!important}}";document.head.appendChild(css);
+})();
+</script>
 
 </body>
 </html>
