@@ -45,8 +45,23 @@
         }
       }
     },
-    "appSettings": { ".read": "auth != null", ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'" },
-    "announcements": { ".read": "auth != null", ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'" },
+    "appSettings": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'"
+    },
+    "announcements": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'"
+    },
+    "paymentRequests": {
+      ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || auth.uid == $uid)",
+        "$requestId": {
+          ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('status').val() == 'PENDING' && newData.child('amount').isNumber()))"
+        }
+      }
+    },
     "accountControls": {
       ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
