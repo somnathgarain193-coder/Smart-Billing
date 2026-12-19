@@ -64,6 +64,8 @@
  "৫. যোগাযোগ":"5. संपर्क","Refund বা Payment সংক্রান্ত অনুরোধ: ":"रिफंड या भुगतान संबंधी अनुरोध: ","। আপনার Shop/Account email, Payment date, amount ও transaction reference উল্লেখ করুন। Password বা OTP কখনও পাঠাবেন না।":"। अपनी दुकान/खाता ईमेल, भुगतान तिथि, राशि और लेन-देन रेफरेंस लिखें। पासवर्ड या OTP कभी न भेजें।",
  "প্রকাশের আগে সিদ্ধান্ত প্রয়োজন:":"प्रकाशन से पहले निर्णय आवश्यक:","এই পেজে নির্দিষ্ট Refund deadline, processing timeline বা non-refundable rule ঘোষণা করা হয়নি, কারণ সেগুলো এখনও নিশ্চিত করা হয়নি। বাস্তব ব্যবসায়িক সিদ্ধান্ত ও প্রযোজ্য আইন যাচাই করে নীতি চূড়ান্ত করুন।":"इस पेज पर कोई निश्चित रिफंड समय-सीमा, प्रक्रिया अवधि या गैर-वापसी योग्य नियम घोषित नहीं किया गया है, क्योंकि ये अभी तय नहीं हैं। वास्तविक व्यावसायिक निर्णयों और लागू कानून की जाँच के बाद नीति को अंतिम रूप दें।"
  };
+ bn["Terms & Conditions"]="শর্তাবলি";bn["Privacy Policy"]="গোপনীয়তা নীতি";bn["Refund & Cancellation Policy"]="রিফান্ড ও বাতিলকরণ নীতি";
+ hi["Terms & Conditions"]="नियम और शर्तें";hi["Privacy Policy"]="गोपनीयता नीति";hi["Refund & Cancellation Policy"]="रिफंड और रद्दीकरण नीति";
  const dict=lang==="bn"?{}:(lang==="hi"?hi:bn);
  if(lang!=="bn"){
    const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
