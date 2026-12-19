@@ -3183,7 +3183,7 @@ function downloadBackup(){
   salesHistory,
   shopDetails,
   userProfile,
-  csExpenses,csStockHistory,csStaff
+  csExpenses,csStockHistory,csStaff,csSuppliers,csPurchases
  };
 
  const blob=new Blob(
@@ -3214,22 +3214,22 @@ async function restoreBackup(){
  try{
   backup=JSON.parse(await file.text());
   if(!backup||!Array.isArray(backup.products)||!Array.isArray(backup.salesHistory)||!backup.shopDetails||typeof backup.shopDetails!=="object"||Array.isArray(backup.shopDetails))throw new Error("Invalid backup file: required data is missing.");
-  for(const k of ["csExpenses","csStockHistory","csStaff"])if(backup[k]!==undefined&&!Array.isArray(backup[k]))throw new Error("Invalid backup list: "+k);
+  for(const k of ["csExpenses","csStockHistory","csStaff","csSuppliers","csPurchases"])if(backup[k]!==undefined&&!Array.isArray(backup[k]))throw new Error("Invalid backup list: "+k);
   if(backup.products.length>50000||backup.salesHistory.length>100000)throw new Error("Backup record count is too large.");
  }catch(e){notify(e.message||"Invalid backup file","error");return;}
  const ok=await askConfirm("Backup date: "+(backup.backupDate||"unknown")+". Current shop data will be replaced. A fresh backup will be downloaded automatically first. Continue?","Safe Restore");
  if(!ok)return;
  downloadBackup();
- const old={products,salesHistory,shopDetails,userProfile,csExpenses,csStockHistory,csStaff};
- const next={products:backup.products,salesHistory:backup.salesHistory,shopDetails:backup.shopDetails,userProfile:backup.userProfile&&typeof backup.userProfile==="object"&&!Array.isArray(backup.userProfile)?backup.userProfile:{},csExpenses:backup.csExpenses||[],csStockHistory:backup.csStockHistory||[],csStaff:backup.csStaff||[]};
+ const old={products,salesHistory,shopDetails,userProfile,csExpenses,csStockHistory,csStaff,csSuppliers,csPurchases};
+ const next={products:backup.products,salesHistory:backup.salesHistory,shopDetails:backup.shopDetails,userProfile:backup.userProfile&&typeof backup.userProfile==="object"&&!Array.isArray(backup.userProfile)?backup.userProfile:{},csExpenses:backup.csExpenses||[],csStockHistory:backup.csStockHistory||[],csStaff:backup.csStaff||[],csSuppliers:backup.csSuppliers||[],csPurchases:backup.csPurchases||[]};
  try{
   for(const k of Object.keys(next))await saveData(k,next[k]);
-  products=next.products;salesHistory=next.salesHistory;shopDetails=next.shopDetails;userProfile=next.userProfile;csExpenses=next.csExpenses;csStockHistory=next.csStockHistory;csStaff=next.csStaff;
+  products=next.products;salesHistory=next.salesHistory;shopDetails=next.shopDetails;userProfile=next.userProfile;csExpenses=next.csExpenses;csStockHistory=next.csStockHistory;csStaff=next.csStaff;csSuppliers=next.csSuppliers;csPurchases=next.csPurchases;
   refreshAll();if(typeof window.initCounterStockEnhancements==="function")window.initCounterStockEnhancements();
   document.getElementById("backupFile").value="";notify("Backup restored successfully.");
  }catch(e){
   try{for(const k of Object.keys(old))await saveData(k,old[k]);}catch(rollback){console.error("Backup rollback incomplete",rollback);}
-  products=old.products;salesHistory=old.salesHistory;shopDetails=old.shopDetails;userProfile=old.userProfile;csExpenses=old.csExpenses;csStockHistory=old.csStockHistory;csStaff=old.csStaff;
+  products=old.products;salesHistory=old.salesHistory;shopDetails=old.shopDetails;userProfile=old.userProfile;csExpenses=old.csExpenses;csStockHistory=old.csStockHistory;csStaff=old.csStaff;csSuppliers=old.csSuppliers;csPurchases=old.csPurchases;
   refreshAll();notify("Restore failed; previous data was retained where possible: "+(e.message||"save error"),"error");
  }
 }
