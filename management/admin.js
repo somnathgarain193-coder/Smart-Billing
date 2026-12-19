@@ -9,7 +9,7 @@ const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 const db = getDatabase(app, firebaseConfig.databaseURL);
-let admin = null, users = [], subscriptions = {}, accountControls = {}, tickets = [], feedback = [], appSettings = {}, announcements = {};
+let admin = null, users = [], subscriptions = {}, accountControls = {}, tickets = [], feedback = [], appSettings = {}, announcements = {}, paymentRequests = {};
 const ACTIVITY_KEY="counterstock_admin_activity_v1";
 let activityLog=[];try{activityLog=JSON.parse(localStorage.getItem(ACTIVITY_KEY)||"[]");if(!Array.isArray(activityLog))activityLog=[];}catch{activityLog=[];}
 function logActivity(action,details){const entry={at:Date.now(),action,details:details||"",admin:admin?.email||admin?.uid||"admin"};activityLog.unshift(entry);activityLog=activityLog.slice(0,200);try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activityLog));}catch(e){console.warn(e);}if(admin)push(ref(db,"admins/"+admin.uid+"/activityLogs")).then(r=>set(r,entry)).catch(e=>console.warn("Server activity log unavailable; local log retained.",e));renderActivity();}
@@ -28,7 +28,7 @@ function showAdmin(user) {
 function expiry(sub) { return Number(sub?.expiresAt)||0; }
 function isPaidActive(sub) { return sub?.status==="PAID" && expiry(sub)>Date.now(); }
 function tab(name) {
-  for (const n of ["users","subscriptions","tickets","feedback","settings","about","activity","announcements","payments"]) {
+  for (const n of ["users","subscriptions","tickets","feedback","settings","about","activity","announcements","payments","verifyPayments"]) {
     $(n+"Tab").classList.toggle("hidden",n!==name);
     document.querySelector('[data-tab="'+n+'"]').classList.toggle("active",n===name);
   }
@@ -61,13 +61,13 @@ onAuthStateChanged(auth,async user=>{
 async function refreshAll(){
  setNotice("Loading shared CounterStock data…");
  try{
-  const [u,s,c,t,f,settingsSnap,annSnap,serverLogSnap]=await Promise.all([
-   get(ref(db,"users")),get(ref(db,"subscriptions")),get(ref(db,"accountControls")),get(ref(db,"supportTickets")),get(ref(db,"userFeedback")),get(ref(db,"appSettings")),get(ref(db,"announcements")),get(ref(db,"admins/"+admin.uid+"/activityLogs"))
+  const [u,s,c,t,f,settingsSnap,annSnap,serverLogSnap,paymentSnap]=await Promise.all([
+   get(ref(db,"users")),get(ref(db,"subscriptions")),get(ref(db,"accountControls")),get(ref(db,"supportTickets")),get(ref(db,"userFeedback")),get(ref(db,"appSettings")),get(ref(db,"announcements")),get(ref(db,"admins/"+admin.uid+"/activityLogs")),get(ref(db,"paymentRequests"))
   ]);
   users=[];u.forEach(n=>users.push({uid:n.key,data:n.val()||{}}));
   subscriptions=s.val()||{};accountControls=c.val()||{};tickets=[];t.forEach(un=>un.forEach(tn=>tickets.push({...tn.val(),uid:un.key})));
-  feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));appSettings=settingsSnap.val()||{};announcements=annSnap.val()||{};const serverLogs=[];serverLogSnap.forEach(n=>serverLogs.push(n.val()));if(serverLogs.length)activityLog=serverLogs.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,200);
-  renderStats();renderUsers();renderSubscriptions();renderTickets();renderFeedback();renderDashboardMetrics();renderNotifications();renderActivity();renderAnnouncements();renderPaymentHistory();$("firstYearPrice").value=Number(appSettings.firstYearPrice)||449;$("renewalPrice").value=Number(appSettings.renewalPrice)||599;setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
+  feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));appSettings=settingsSnap.val()||{};announcements=annSnap.val()||{};paymentRequests=paymentSnap.val()||{};const serverLogs=[];serverLogSnap.forEach(n=>serverLogs.push(n.val()));if(serverLogs.length)activityLog=serverLogs.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,200);
+  renderStats();renderUsers();renderSubscriptions();renderTickets();renderFeedback();renderDashboardMetrics();renderNotifications();renderActivity();renderAnnouncements();renderPaymentHistory();renderPaymentRequests();renderAdvancedAnalytics();renderDatabaseHealth(true);$("firstYearPrice").value=Number(appSettings.firstYearPrice)||449;$("renewalPrice").value=Number(appSettings.renewalPrice)||599;setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
  }catch(err){console.error(err);setNotice("Could not load data. Check Firebase Realtime Database rules and network connection.",true);}
 }
 function renderStats(){
@@ -132,6 +132,27 @@ function renderTickets(){
   finally{b.disabled=false;}
  }));
 }
+
+function renderAdvancedAnalytics(){
+ const noPlan=users.filter(u=>!subscriptions[u.uid]?.status).length;
+ const blocked=users.filter(u=>accountControls[u.uid]?.blocked===true).length;
+ const pending=Object.values(paymentRequests).reduce((n,byUid)=>n+Object.values(byUid||{}).filter(p=>(p.status||"PENDING")==="PENDING").length,0);
+ $("dashNoPlan").textContent=noPlan;$("dashBlocked").textContent=blocked;$("dashPendingPayments").textContent=pending;
+ $("dashResolvedTickets").textContent=tickets.filter(t=>["Resolved","Closed"].includes(t.status)).length;
+}
+function renderDatabaseHealth(ok){
+ const el=$("dbHealthStatus");if(!el)return;
+ el.textContent=ok?"🟢 Firebase Realtime Database: Connected · Admin data read successful":"🔴 Firebase connection/read check failed";
+ el.className=ok?"muted":"error";$("dbHealthTime").textContent="Last successful check: "+new Date().toLocaleString();
+}
+function renderPaymentRequests(){
+ const filter=$("paymentRequestFilter")?.value||"PENDING",rows=[];
+ for(const [uid,items] of Object.entries(paymentRequests))for(const [id,p] of Object.entries(items||{}))rows.push({uid,id,...p});
+ const shown=rows.filter(p=>filter==="ALL"||String(p.status||"PENDING").toUpperCase()===filter).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
+ $("paymentRequestsList").innerHTML=shown.length?shown.map(p=>'<article class="ticket"><strong>'+esc(users.find(u=>u.uid===p.uid)?.data?.shopDetails?.name||p.shopName||"Shop")+'</strong><p class="muted">UID: '+esc(p.uid)+' · '+esc(date(p.createdAt))+'</p><p>Amount: ₹'+esc(p.amount||"—")+' · Status: <strong>'+esc(p.status||"PENDING")+'</strong></p><p>Transaction reference: '+esc(p.transactionId||p.reference||"Not provided")+'</p><p style="white-space:pre-wrap">'+esc(p.note||p.message||"")+'</p><div class="actions">'+(String(p.status||"PENDING").toUpperCase()==="PENDING"?'<button class="success" data-payment-action="APPROVED" data-payment-uid="'+esc(p.uid)+'" data-payment-id="'+esc(p.id)+'">Approve</button><button class="danger" data-payment-action="REJECTED" data-payment-uid="'+esc(p.uid)+'" data-payment-id="'+esc(p.id)+'">Reject</button>':"")+'</div></article>').join(""):'<p class="empty">No matching payment requests. Requests will appear here after a user submits one.</p>';
+ $("paymentRequestsList").querySelectorAll("[data-payment-action]").forEach(b=>b.addEventListener("click",async()=>{const status=b.dataset.paymentAction;if(!confirm("Mark this payment request as "+status+"? Verify the payment outside the app first."))return;b.disabled=true;try{await update(ref(db,"paymentRequests/"+b.dataset.paymentUid+"/"+b.dataset.paymentId),{status,reviewedAt:Date.now(),reviewedBy:admin.uid});logActivity("Payment request "+status,b.dataset.paymentUid+" · "+b.dataset.paymentId);await refreshAll();}catch(e){console.error(e);setNotice("Payment verification update failed. Check Firebase Rules.",true);}finally{b.disabled=false;}}));
+}
+
 function renderPaymentHistory(){const rows=[];for(const [uid,s] of Object.entries(subscriptions)){const u=users.find(x=>x.uid===uid),shop=u?.data?.shopDetails?.name||uid,history=Array.isArray(s.history)?s.history:[];if(s.paymentStatus==="VERIFIED_BY_ADMIN"||history.length)rows.push({uid,shop,s,history});} $("paymentHistoryList").innerHTML=rows.length?rows.map(x=>"<article class=\"ticket\"><strong>"+esc(x.shop)+"</strong><p class=\"muted\">UID: "+esc(x.uid)+" · "+esc(date(x.s.updatedAt||x.s.startsAt))+"</p><p>₹"+esc(x.s.amount||"—")+" · "+esc(x.s.paymentStatus||x.s.status||"—")+"</p>"+x.history.map(y=>"<p class=\"muted\">Previous: "+esc(y.status||"—")+" · ₹"+esc(y.amount||"—")+" · "+esc(date(y.expiresAt))+"</p>").join("")+"</article>").join(""):"<p class=\"empty\">No stored payment history.</p>";}
 function renderAnnouncements(){const rows=Object.entries(announcements).map(([id,a])=>({id,...a}));$("announcementList").innerHTML=rows.length?rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(a=>"<article class=\"ticket\"><strong>"+esc(a.title)+"</strong><p>"+esc(a.message)+"</p><p class=\"muted\">"+esc(date(a.createdAt))+" · "+(a.active?"Active":"Inactive")+"</p><button data-ann-id=\""+esc(a.id)+"\" class=\"secondary\">"+(a.active?"Deactivate":"Activate")+"</button></article>").join(""):"<p class=\"empty\">No announcements.</p>";$("announcementList").querySelectorAll("[data-ann-id]").forEach(b=>b.addEventListener("click",async()=>{const a=announcements[b.dataset.annId];await update(ref(db,"announcements/"+b.dataset.annId),{active:!a.active,updatedAt:Date.now()});await refreshAll();}));}
 function renderFeedback(){
@@ -151,4 +172,5 @@ $("userSearch").addEventListener("input",renderUsers);
 $("userStatusFilter").addEventListener("change",renderUsers);
 $("subscriptionSearch").addEventListener("input",renderSubscriptions);
 $("subscriptionFilter").addEventListener("change",renderSubscriptions);
+$("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
 $("clearActivity").addEventListener("click",()=>{if(!confirm("Clear the activity log stored on this device?"))return;activityLog=[];try{localStorage.removeItem(ACTIVITY_KEY);}catch{}renderActivity();});
