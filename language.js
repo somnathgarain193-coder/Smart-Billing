@@ -685,6 +685,8 @@ function translateNode(root = document.body) {
     if (value !== el.getAttribute(attr)) el.setAttribute(attr, value);
   });
 }
+window.translateAppLanguage = root => translateNode(root || document.body);
+
 function applyLanguage(language) {
   currentLanguage = translations[language] ? language : "en";
   localStorage.setItem(storageKey, currentLanguage);
