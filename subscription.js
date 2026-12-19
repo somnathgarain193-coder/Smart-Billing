@@ -11,7 +11,7 @@ function addSubscriptionPage() {
  const page=document.createElement("section");
  page.id="subscriptionPage"; page.className="page";
  page.innerHTML=`
-  <h3 class="section-title">Subscription</h3>
+  <div class="cs-page-heading"><span class="cs-page-icon icon-subscription">💳</span><div><h2>Subscription</h2><p>Manage your CounterStock plan and renewal</p></div></div>
   <div id="subscriptionLockNotice" class="card" role="status" style="border:1px solid #d97706;background:#fff7ed">
    <h3>Subscription expired</h3>
    <p>আপনার Subscription-এর মেয়াদ শেষ হয়েছে। সব পেজ দেখা যাবে, কিন্তু Subscription নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।</p>
