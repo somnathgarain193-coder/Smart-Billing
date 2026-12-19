@@ -941,62 +941,51 @@ Object.assign(translations.hi, {
 });
 
 const selector = document.getElementById("languageSelector");
-Object.assign(translations.bn, {
- "Danger Zone":"সতর্কতামূলক বিভাগ",
- "Delete your CounterStock account temporarily. Your shop data will be kept and you can restore the account later by logging in with the same credentials.":"আপনার CounterStock অ্যাকাউন্ট সাময়িকভাবে বন্ধ করুন। দোকানের সব তথ্য অক্ষত থাকবে এবং একই লগইন তথ্য দিয়ে পরে অ্যাকাউন্ট পুনরুদ্ধার করতে পারবেন।",
- "Delete Account":"অ্যাকাউন্ট বন্ধ করুন",
- "Restore CounterStock Account":"CounterStock অ্যাকাউন্ট পুনরুদ্ধার",
- "Your account is currently marked as deleted. Your shop data has been kept safely. Restore the account to continue using CounterStock.":"আপনার অ্যাকাউন্টটি বর্তমানে বন্ধ হিসেবে চিহ্নিত। দোকানের তথ্য নিরাপদে রাখা হয়েছে। CounterStock ব্যবহার করতে অ্যাকাউন্ট পুনরুদ্ধার করুন।",
- "Restore My Account":"আমার অ্যাকাউন্ট পুনরুদ্ধার করুন",
- "Logout":"লগআউট"
-});
-Object.assign(translations.hi, {
- "Danger Zone":"महत्वपूर्ण खाता विकल्प",
- "Delete your CounterStock account temporarily. Your shop data will be kept and you can restore the account later by logging in with the same credentials.":"अपना CounterStock खाता अस्थायी रूप से बंद करें। दुकान का डेटा सुरक्षित रहेगा और आप उन्हीं लॉगिन विवरणों से बाद में खाता बहाल कर सकते हैं।",
- "Delete Account":"खाता बंद करें",
- "Restore CounterStock Account":"CounterStock खाता बहाल करें",
- "Your account is currently marked as deleted. Your shop data has been kept safely. Restore the account to continue using CounterStock.":"आपका खाता अभी बंद के रूप में चिह्नित है। दुकान का डेटा सुरक्षित रखा गया है। CounterStock का उपयोग जारी रखने के लिए खाता बहाल करें।",
- "Restore My Account":"मेरा खाता बहाल करें"
-});
-/* Login network error: keep one canonical source string so dynamically-created auth messages translate reliably. */
-Object.assign(translations.en, {
- "Check your internet connection and try again.":"Check your internet connection and try again."
-});
-Object.assign(translations.bn, {
- "Check your internet connection and try again.":"ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
-});
-Object.assign(translations.hi, {
- "Check your internet connection and try again.":"अपना इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।"
-});
-
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
 
-function translateNode(root = document.body) {
+function translateText(value) {
+  if (typeof value !== "string" || !value) return value;
   const dict = { ...(translations.en || {}), ...(translations[currentLanguage] || {}) };
-  if (!dict || !root) return;
   const keys = Object.keys(dict).sort((a,b) => b.length-a.length);
+  let result = value;
+  for (const key of keys) {
+    if (key && result.includes(key)) result = result.split(key).join(dict[key]);
+  }
+  return result;
+}
+
+function translateElementAttributes(root) {
+  if (!root || root.nodeType !== Node.ELEMENT_NODE) return;
+  const attrs = ["placeholder", "title", "aria-label", "alt"];
+  const elements = [root, ...(root.querySelectorAll ? root.querySelectorAll("*") : [])];
+  for (const el of elements) {
+    for (const attr of attrs) {
+      if (!el.hasAttribute?.(attr)) continue;
+      const oldValue = el.getAttribute(attr);
+      const newValue = translateText(oldValue);
+      if (newValue !== oldValue) el.setAttribute(attr, newValue);
+    }
+  }
+}
+
+function translateNode(root = document.body) {
+  if (!root) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
-  nodes.forEach(node => {
-    let value = node.nodeValue;
-    if (!value || !value.trim()) return;
-    for (const key of keys) {
-      if (value.includes(key)) value = value.split(key).join(dict[key]);
-    }
-    if (value !== node.nodeValue) node.nodeValue = value;
-  });
-  root.querySelectorAll?.("input[placeholder],textarea[placeholder],img[alt]").forEach(el => {
-    const attr = el.hasAttribute("placeholder") ? "placeholder" : "alt";
-    let value = el.getAttribute(attr) || "";
-    for (const key of keys) {
-      if (value.includes(key)) value = value.split(key).join(dict[key]);
-    }
-    if (value !== el.getAttribute(attr)) el.setAttribute(attr, value);
-  });
+  for (const node of nodes) {
+    const oldValue = node.nodeValue || "";
+    if (!oldValue.trim()) continue;
+    const newValue = translateText(oldValue);
+    if (newValue !== oldValue) node.nodeValue = newValue;
+  }
+  if (root.nodeType === Node.ELEMENT_NODE) translateElementAttributes(root);
+  else root.querySelectorAll?.("*").forEach(translateElementAttributes);
 }
+
 window.translateAppLanguage = root => translateNode(root || document.body);
+window.getAppLanguage = () => currentLanguage;
 
 function applyLanguage(language) {
   currentLanguage = translations[language] ? language : "en";
@@ -1013,22 +1002,41 @@ if (selector) {
     location.reload();
   });
 }
+
 applyLanguage(currentLanguage);
-const observer = new MutationObserver(records => {
+
+/* Observe all dynamic text and translated attributes added or changed by any page/module. */
+const languageObserver = new MutationObserver(records => {
   for (const record of records) {
-    if (record.type === "characterData" && record.target.parentElement) {
-      translateNode(record.target.parentElement);
+    if (record.type === "characterData") {
+      const value = record.target.nodeValue || "";
+      const translated = translateText(value);
+      if (translated !== value) record.target.nodeValue = translated;
+    } else if (record.type === "attributes") {
+      const el = record.target;
+      const attr = record.attributeName;
+      if (attr && el.hasAttribute(attr)) {
+        const value = el.getAttribute(attr);
+        const translated = translateText(value);
+        if (translated !== value) el.setAttribute(attr, translated);
+      }
+    } else {
+      record.addedNodes.forEach(node => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const value = node.nodeValue || "";
+          const translated = translateText(value);
+          if (translated !== value) node.nodeValue = translated;
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          translateNode(node);
+        }
+      });
     }
-    record.addedNodes.forEach(node => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        const dict = { ...(translations.en || {}), ...(translations[currentLanguage] || {}) };
-        let value = node.nodeValue || "";
-        Object.keys(dict).sort((a,b) => b.length-a.length).forEach(key => {
-          if (value.includes(key)) value = value.split(key).join(dict[key]);
-        });
-        if (value !== node.nodeValue) node.nodeValue = value;
-      } else if (node.nodeType === Node.ELEMENT_NODE) translateNode(node);
-    });
   }
 });
-observer.observe(document.body, {childList:true,subtree:true,characterData:true});
+languageObserver.observe(document.body, {
+  childList: true,
+  subtree: true,
+  characterData: true,
+  attributes: true,
+  attributeFilter: ["placeholder", "title", "aria-label", "alt"]
+});
