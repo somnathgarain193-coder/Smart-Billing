@@ -3573,7 +3573,7 @@ function closeBarcodeScanner(){
 <script src="./native-auth.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, initializeAuth, indexedDBLocalPersistence, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, signInWithCredential, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, initializeAuth, indexedDBLocalPersistence, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
@@ -3893,6 +3893,13 @@ window.googleLogin = async () => {
   } else {
    const provider = new GoogleAuthProvider();
    provider.setCustomParameters({ prompt: "select_account" });
+   const isMobileBrowser = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+   if (isMobileBrowser) {
+    // Mobile Chrome/custom tabs can leave Firebase's popup handler on a blank page.
+    // Redirect returns to the app and is completed by getRedirectResult on startup.
+    await signInWithRedirect(auth, provider);
+    return;
+   }
    await signInWithPopup(auth, provider);
   }
   pendingGoogleCredential = null;
@@ -3983,6 +3990,15 @@ if (!validateConfig()) {
    await setPersistence(auth, browserLocalPersistence);
   }
   database = getDatabase(app);
+  // Complete pending mobile-browser Google redirect before normal auth handling.
+  if (!nativePlatform) {
+   try {
+    await getRedirectResult(auth);
+   } catch (redirectError) {
+    console.error("Google redirect callback failed:", redirectError);
+    loginMessage.textContent = "Google Login callback failed: " + (redirectError?.code || redirectError?.message || "Unknown error");
+   }
+  }
   authReadyResolve();
   onAuthStateChanged(auth, async user => {
    if (signupInProgress) return;
