@@ -711,7 +711,7 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
    <button class="btn btn-light" onclick="showPage('dashboard')">Dashboard</button>
    <button id="subscriptionShortcut" class="btn btn-light" data-lock-allowed="true" aria-label="Subscription" title="Subscription" onclick="showPage('subscriptionPage')">💳</button>
    <button id="supportShortcut" class="btn btn-light" data-lock-allowed="true" aria-label="Help and Support" title="Help &amp; Support" onclick="showPage('supportPage');window.loadSupportPage?.()">🎧</button>
-   <button id="settingsShortcut" class="btn btn-light" aria-label="Settings" title="Settings" onclick="showPage('settings')">⚙</button>
+   <button id="settingsShortcut" data-lock-allowed="true" class="btn btn-light" aria-label="Settings" title="Settings" onclick="showPage('settings')">⚙</button>
    <details id="profileMenu" class="profile-menu">
     <summary id="profileMenuButton" data-lock-allowed="true" aria-label="User Profile"><img id="headerProfileImage" alt="Profile"><span id="headerProfileInitial">U</span></summary>
     <div class="profile-popover"><strong id="menuShopName">Shop name</strong><p id="menuOwnerName">Owner name</p><p id="menuBusinessCategory">Business category</p>
@@ -2895,6 +2895,14 @@ async function startApp(){
  try{
   await openDatabase();
   await loadAllData();
+  const identity=window.authIdentity||{};
+  const loginEmail=identity.email||"";
+  const gmailOwner=identity.displayName||((loginEmail.split("@")[0]||"").replace(/[._-]+/g," ").replace(/\b\w/g,ch=>ch.toUpperCase()));
+  let profileChanged=false;
+  if(!userProfile.email&&loginEmail){userProfile.email=loginEmail;profileChanged=true;}
+  if(!userProfile.name&&gmailOwner){userProfile.name=gmailOwner;profileChanged=true;}
+  if(!userProfile.phone&&identity.phoneNumber){userProfile.phone=identity.phoneNumber;profileChanged=true;}
+  if(profileChanged) await saveData("userProfile",userProfile);
 
   if(typeof window.initAdvancedPOS==="function") window.initAdvancedPOS();
   refreshAll();
@@ -3410,6 +3418,7 @@ if (!validateConfig()) {
     document.body.classList.toggle("subscription-locked",!!window.isSubscriptionLocked);
     window.dispatchEvent(new CustomEvent("subscription-state-changed"));
     window.isUserAuthenticated = true;
+    window.authIdentity = {uid:user.uid,email:user.email||"",phoneNumber:user.phoneNumber||"",displayName:user.displayName||""};
     await migrateLegacyData(user.uid);
     await window.startApp();
     showApp();
