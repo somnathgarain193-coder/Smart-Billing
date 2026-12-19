@@ -130,13 +130,14 @@ function render(state) {
    try {
     let state=window.subscriptionState||{};
     if(user.uid!==ADMIN_UID){
-     const snap=await get(ref(db,"subscriptions/"+user.uid));
-     const sub=snap.val()||{};
+     const [snap,controlSnap]=await Promise.all([get(ref(db,"subscriptions/"+user.uid)),get(ref(db,"accountControls/"+user.uid))]);
+     const sub=snap.val()||{},control=controlSnap.val()||{};
      const expiresAt=Number(sub.expiresAt)||0;
      const expired=(expiresAt>0&&expiresAt<=Date.now())||String(sub.status||"").toUpperCase()==="EXPIRED";
-     state={status:expired?"EXPIRED":(sub.status||"FREE"),expiresAt:expiresAt||null,history:Array.isArray(sub.history)?sub.history:[]};
+     const required=control.subscriptionRequired!==false;
+     state={status:required?(expired?"EXPIRED":(sub.status||"FREE")):"FREE ACCESS",expiresAt:expiresAt||null,history:Array.isArray(sub.history)?sub.history:[],subscriptionRequired:required};
      window.subscriptionState=state;
-     window.isSubscriptionLocked=expired||String(sub.status||"").toUpperCase()==="SUSPENDED";
+     window.isSubscriptionLocked=required&&(expired||String(sub.status||"").toUpperCase()!=="PAID"||expiresAt<=Date.now()||String(sub.status||"").toUpperCase()==="SUSPENDED");
      document.body.classList.toggle("subscription-locked",!!window.isSubscriptionLocked);
     }
     render(state);
