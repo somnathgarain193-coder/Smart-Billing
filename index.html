@@ -3291,10 +3291,10 @@ window.toggleAuthMode = () => {
  document.getElementById("authSwitchText").textContent = authMode === "login" ? "নতুন Account নেই?" : "আগে থেকেই Account আছে?";
  document.getElementById("authSwitchButton").textContent = authMode === "login" ? "Sign Up" : "Login";
  document.getElementById("adminPassword").setAttribute("autocomplete", authMode === "login" ? "current-password" : "new-password");
- document.getElementById("passwordGroup").classList.toggle("hidden",authMode==="signup");
- document.getElementById("adminPassword").required=authMode==="login";
+ document.getElementById("passwordGroup").classList.remove("hidden");
+ document.getElementById("adminPassword").required=true;
  document.getElementById("loginButton").disabled=false;
- document.getElementById("loginButton").textContent=authMode==="login"?"Login":"Send OTP";
+ document.getElementById("loginButton").textContent=authMode==="login"?"Login":"Create Account";
  document.getElementById("googleLoginButton").hidden=authMode==="signup";
  document.getElementById("forgotPasswordRow").hidden=authMode==="signup";
  phoneConfirmation=null;phoneOtpPurpose="";window.verifiedPhoneUser=null;
@@ -3306,19 +3306,15 @@ window.toggleAuthMode = () => {
  phoneGroup.classList.toggle("hidden",authMode!=="signup");
  document.getElementById("signupPhone").required=authMode==="signup";
  document.getElementById("otpGroup").classList.add("hidden");
+  document.getElementById("recaptcha-container").classList.add("hidden");
  document.getElementById("loginMessage").textContent = "";
 };
 
 function normalizePhone(value) {
- const raw=String(value||"").replace(/[\s()-]/g,"");
- if(/^\d{10}$/.test(raw)) return "+91"+raw;
- if(/^\+91\d{10}$/.test(raw)) return raw;
+ const raw=String(value||"").replace(/[\\s()-]/g,"");
+ if(/^\\d{10}$/.test(raw)) return "+91"+raw;
+ if(/^\\+91\\d{10}$/.test(raw)) return raw;
  throw new Error("সঠিক Indian mobile number দিন (10 digit, অথবা +91 সহ)।");
-}
-function getRecaptcha() {
- if(recaptchaVerifier) { try { recaptchaVerifier.clear(); } catch(_) {} }
- recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});
- return recaptchaVerifier;
 }
 window.accountSubmit = async event => {
  event.preventDefault();
@@ -3327,27 +3323,15 @@ window.accountSubmit = async event => {
  const password=document.getElementById("adminPassword").value;
  loginButton.disabled=true;
  try {
-  if(authMode==="signup" && phoneOtpPurpose==="signup-password") {
-   if(!window.verifiedPhoneUser) throw new Error("আগে Mobile OTP verify করুন।");
-   if(password.length<6) throw new Error("Password কমপক্ষে ৬ অক্ষরের হতে হবে।");
-   const credential=EmailAuthProvider.credential(value,password);
-   await linkWithCredential(window.verifiedPhoneUser,credential);
-   signupInProgress=false;
-   window.verifiedPhoneUser=null;
-   window.location.reload();
-   return;
-  }
   if(authMode==="signup") {
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error("সঠিক Email Address লিখুন।");
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)) throw new Error("সঠিক Email Address লিখুন।");
    const phone=normalizePhone(document.getElementById("signupPhone").value);
+   if(password.length<6) throw new Error("Password কমপক্ষে ৬ অক্ষরের হতে হবে।");
    signupInProgress=true;
-   phoneConfirmation=await signInWithPhoneNumber(auth,phone,getRecaptcha());
-   phoneOtpPurpose="signup";
-   document.getElementById("otpGroup").classList.remove("hidden");
-   document.getElementById("passwordGroup").classList.add("hidden");
-   document.getElementById("adminPassword").required=false;
-   loginButton.disabled=true;
-   loginMessage.textContent="আপনার মোবাইলে SMS OTP পাঠানো হয়েছে। OTP verify করুন।";
+   const credential=await createUserWithEmailAndPassword(auth,value,password);
+   await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone,name:credential.user.displayName||""});
+   loginMessage.textContent="Account তৈরি হয়েছে।";
+   window.location.reload();
    return;
   }
   if(value.includes("@")) {
@@ -3355,11 +3339,7 @@ window.accountSubmit = async event => {
    await signInWithEmailAndPassword(auth,value,password);
    if(pendingGoogleCredential){await linkWithCredential(auth.currentUser,pendingGoogleCredential);pendingGoogleCredential=null;pendingGoogleEmail="";}
   } else {
-   const phone=normalizePhone(value);
-   phoneConfirmation=await signInWithPhoneNumber(auth,phone,getRecaptcha());
-   phoneOtpPurpose="login";
-   document.getElementById("otpGroup").classList.remove("hidden");
-   loginMessage.textContent="SMS OTP পাঠানো হয়েছে। OTP লিখে Verify করুন।";
+   throw new Error("Mobile OTP Login আপাতত বন্ধ আছে। Email ও Password দিয়ে Login করুন।");
   }
  } catch(error) {
   signupInProgress=false;
@@ -3368,16 +3348,14 @@ window.accountSubmit = async event => {
    "auth/invalid-email":"সঠিক Email Address দিন।",
    "auth/weak-password":"Password কমপক্ষে ৬ অক্ষরের হতে হবে।",
    "auth/invalid-credential":"Email অথবা Password সঠিক নয়।",
-   "auth/invalid-phone-number":"সঠিক Mobile Number দিন।",
-   "auth/operation-not-allowed":"Firebase Console-এ Email/Password ও Phone provider চালু করুন।",
+   "auth/operation-not-allowed":"Firebase Console-এ Email/Password provider চালু করুন।",
    "auth/too-many-requests":"অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
-   "auth/captcha-check-failed":"reCAPTCHA যাচাই হয়নি। আবার চেষ্টা করুন।",
-   "auth/quota-exceeded":"SMS OTP limit শেষ হয়েছে। পরে আবার চেষ্টা করুন।",
    "auth/unauthorized-domain":"GitHub Pages domain Firebase Authentication → Authorized domains-এ যোগ করুন।"
   };
   loginMessage.textContent=messages[error.code]||error.message||"Login/Sign Up করা যায়নি।";
- } finally {if(phoneOtpPurpose!=="signup") loginButton.disabled=false;}
+ } finally {loginButton.disabled=false;}
 };
+
 window.verifyPhoneOtp=async()=>{
  const code=document.getElementById("phoneOtp").value.trim();
  if(!phoneConfirmation||!/^[0-9]{6}$/.test(code)){loginMessage.textContent="৬ সংখ্যার OTP লিখুন।";return;}
