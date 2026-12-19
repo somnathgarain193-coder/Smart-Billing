@@ -22,7 +22,7 @@ function showAdmin(user) {
 function expiry(sub) { return Number(sub?.expiresAt)||0; }
 function isPaidActive(sub) { return sub?.status==="PAID" && expiry(sub)>Date.now(); }
 function tab(name) {
-  for (const n of ["users","tickets","feedback"]) {
+  for (const n of ["users","subscriptions","tickets","feedback","settings","about"]) {
     $(n+"Tab").classList.toggle("hidden",n!==name);
     document.querySelector('[data-tab="'+n+'"]').classList.toggle("active",n===name);
   }
@@ -61,7 +61,7 @@ async function refreshAll(){
   users=[];u.forEach(n=>users.push({uid:n.key,data:n.val()||{}}));
   subscriptions=s.val()||{};accountControls=c.val()||{};tickets=[];t.forEach(un=>un.forEach(tn=>tickets.push({...tn.val(),uid:un.key})));
   feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));
-  renderStats();renderUsers();renderTickets();renderFeedback();setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
+  renderStats();renderUsers();renderSubscriptions();renderTickets();renderFeedback();setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
  }catch(err){console.error(err);setNotice("Could not load data. Check Firebase Realtime Database rules and network connection.",true);}
 }
 function renderStats(){
@@ -103,6 +103,7 @@ async function activatePlan(uid,kind,button){
  }catch(err){console.error(err);setNotice("Subscription update failed. Verify admin database permissions.",true);}
  finally{button.disabled=false;}
 }
+function renderSubscriptions(){const rows=users.map(({uid,data})=>{const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{};return {uid,shop:shop.name||"Shop name not set",owner:owner.name||"Not provided",status:s.status||"NO PLAN",expiry:expiry(s)};});$("subscriptionsList").innerHTML=rows.length?'<div class="tablewrap"><table><thead><tr><th>Shop / Owner</th><th>Status</th><th>Expiry</th><th>Action</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong>'+esc(r.shop)+'</strong><br>'+esc(r.owner)+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.expiry?date(r.expiry):"Not set")+'</td><td><button type="button" data-sub-user="'+esc(r.uid)+'">User Details</button></td></tr>').join("")+'</tbody></table></div>':'<p class="empty">No users found.</p>';$("subscriptionsList").querySelectorAll("[data-sub-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.subUser)));}
 function renderTickets(){
  tickets.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
  $("ticketsList").innerHTML=tickets.length?tickets.map(t=>{
@@ -130,6 +131,8 @@ function renderFeedback(){
  $("feedbackList").innerHTML=feedback.length?feedback.map(f=>'<article class="feedback"><strong>'+esc(f.category||"Feedback")+'</strong><p class="muted">Shop: '+esc(f.shopName||"—")+' · Owner: '+esc(f.ownerName||"—")+' · '+esc(f.email||"")+' · '+esc(date(f.createdAt))+'</p><p>'+esc(f.message||"")+'</p><small class="muted">UID: '+esc(f.uid)+'</small></article>').join(""):'<p class="empty">No feedback received yet.</p>';
 }
 $("openUsersDashboard").addEventListener("click",()=>{$("dashboardHome").classList.add("hidden");$("adminWorkspace").classList.remove("hidden");tab("users");});
+document.querySelectorAll("[data-go-tab]").forEach(b=>b.addEventListener("click",()=>{$("dashboardHome").classList.add("hidden");$("adminWorkspace").classList.remove("hidden");tab(b.dataset.goTab);}));
+$("settingsRefresh").addEventListener("click",refreshAll);
 $("backToDashboard").addEventListener("click",()=>{$("adminWorkspace").classList.add("hidden");$("dashboardHome").classList.remove("hidden");$("userDetailsModal").classList.add("hidden");});
 $("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classList.add("hidden"));
 $("userDetailsModal").addEventListener("click",e=>{if(e.target.id==="userDetailsModal")e.currentTarget.classList.add("hidden");});
