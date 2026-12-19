@@ -652,7 +652,7 @@ img.preview{
 
 .profile-menu{position:relative}.profile-menu summary{list-style:none;width:42px;height:42px;border-radius:50%;background:#fff;color:#173b67;display:flex;align-items:center;justify-content:center;font-weight:bold;overflow:hidden;border:2px solid #fff;cursor:pointer}.profile-menu summary::-webkit-details-marker{display:none}.profile-menu summary img{width:100%;height:100%;object-fit:cover;display:none}.profile-popover{position:absolute;right:0;top:50px;width:min(280px,calc(100vw - 30px));background:#fff;color:#202938;padding:14px;border-radius:12px;box-shadow:0 8px 28px #0003;z-index:500;display:grid;gap:9px}.profile-popover p{font-size:13px;color:#64748b}.profile-popover button{width:100%}
 /* Expired subscription keeps pages visible but disables business actions. */
-body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) button,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) input,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) select,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) textarea,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage) a.btn,body.subscription-locked #appShell header button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header select{pointer-events:none!important;opacity:.48!important;filter:grayscale(.35)}
+body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage):not(#settings):not(#profilePage) button,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage):not(#settings):not(#profilePage) input,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage):not(#settings):not(#profilePage) select,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage):not(#settings):not(#profilePage) textarea,body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage):not(#settings):not(#profilePage) a.btn,body.subscription-locked #appShell header button:not([data-lock-allowed="true"]),body.subscription-locked #appShell header select{pointer-events:none!important;opacity:.48!important;filter:grayscale(.35)}
 #subscriptionLockNotice{display:none}body.subscription-locked #subscriptionLockNotice{display:block}
 </style>
 
@@ -725,7 +725,7 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
    <details id="profileMenu" class="profile-menu">
     <summary id="profileMenuButton" data-lock-allowed="true" aria-label="User Profile"><img id="headerProfileImage" alt="Profile"><span id="headerProfileInitial">U</span></summary>
     <div class="profile-popover"><strong id="menuShopName">Shop name</strong><p id="menuOwnerName">Owner name</p><p id="menuBusinessCategory">Business category</p>
-     <button type="button" class="btn btn-light" onclick="showPage('profilePage');document.getElementById('profileMenu').open=false">Edit Profile</button>
+     <button type="button" class="btn btn-light" data-lock-allowed="true" onclick="showPage('profilePage');document.getElementById('profileMenu').open=false">Edit Profile</button>
      <button type="button" class="btn btn-danger" data-lock-allowed="true" onclick="adminLogout()">Logout</button>
     </div>
    </details>
@@ -3505,7 +3505,9 @@ if (!validateConfig()) {
    } catch (error) {
     window.isUserAuthenticated = false;
     console.error("Secure app startup failed:", error);
-    showLogin("ডেটা লোড করা যায়নি। Internet ও Firebase Rules/Configuration পরীক্ষা করুন।");
+    const detail=error?.code ? error.code+" — " : "";
+     const reason=String(error?.message||"Unknown startup error").slice(0,220);
+     showLogin("App startup failed: "+detail+reason);
    }
   });
  } catch (error) {
