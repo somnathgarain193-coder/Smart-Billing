@@ -45,6 +45,8 @@
         }
       }
     },
+    "appSettings": { ".read": "auth != null", ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'" },
+    "announcements": { ".read": "auth != null", ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'" },
     "accountControls": {
       ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
