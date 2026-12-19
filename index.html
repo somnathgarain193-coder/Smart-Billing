@@ -2750,15 +2750,26 @@ async function saveProfile(){
   if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("সঠিক Gmail/Email address দিন।");
   if(phone && !/^\+?[0-9\s()-]{7,20}$/.test(phone)) throw new Error("সঠিক Phone Number দিন।");
   const currentEmail=window.authIdentity?.email||"";
-  if(email && email.toLowerCase()!==currentEmail.toLowerCase()){
-   if(typeof window.requestProfileEmailChange!=="function") throw new Error("Email change service প্রস্তুত নয়।");
-   await window.requestProfileEmailChange(email);
-  }
-  userProfile={...userProfile,name,email:email||currentEmail,phone,image};
+  // Save editable profile fields independently; an email-auth verification
+  // failure must not block saving owner name, contact number or photo.
+  userProfile={...userProfile,name,email:currentEmail||userProfile.email||"",phone,image};
   await saveData("userProfile",userProfile);
-
   loadSettingsForm();
-  notify("Profile saved successfully");
+  if(typeof window.updateProfileMenu==="function") window.updateProfileMenu();
+  if(email && email.toLowerCase()!==currentEmail.toLowerCase()){
+   if(typeof window.requestProfileEmailChange!=="function"){
+    notify("Profile saved. Email change service প্রস্তুত নয়।","error");
+   }else{
+    try{
+     await window.requestProfileEmailChange(email);
+     notify("Profile saved. নতুন Email-এ verification link পাঠানো হয়েছে।");
+    }catch(emailError){
+     notify("নাম, মোবাইল ও ছবি সংরক্ষিত হয়েছে। Email পরিবর্তন হয়নি: "+(emailError.message||"আবার Login করে চেষ্টা করুন।"),"error");
+    }
+   }
+  }else{
+   notify("Profile saved successfully");
+  }
  }catch(error){
   notify(error.message||"Profile save failed","error");
  }
