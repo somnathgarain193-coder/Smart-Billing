@@ -364,11 +364,17 @@ if (selector) {
 applyLanguage(currentLanguage);
 const observer = new MutationObserver(records => {
   for (const record of records) {
+    if (record.type === "characterData" && record.target.parentElement) {
+      translateNode(record.target.parentElement);
+    }
     record.addedNodes.forEach(node => {
       if (node.nodeType === Node.TEXT_NODE) {
         const dict = translations[currentLanguage] || {};
-        const key = node.nodeValue.trim();
-        if (dict[key]) node.nodeValue = node.nodeValue.replace(key, dict[key]);
+        let value = node.nodeValue || "";
+        Object.keys(dict).sort((a,b) => b.length-a.length).forEach(key => {
+          if (value.includes(key)) value = value.split(key).join(dict[key]);
+        });
+        if (value !== node.nodeValue) node.nodeValue = value;
       } else if (node.nodeType === Node.ELEMENT_NODE) translateNode(node);
     });
   }
