@@ -264,6 +264,13 @@ if (!validateConfig()) {
   onAuthStateChanged(auth, async user => {
    if (!user) { showLogin(); return; }
    try {
+    const controlSnap = await get(ref(database, `accountControls/${user.uid}`));
+    const accountControl = controlSnap.val() || {};
+    if (accountControl.blocked === true) {
+     window.isUserAuthenticated = false;
+     showLogin("এই Account Admin দ্বারা Block করা হয়েছে। Support-এর সঙ্গে যোগাযোগ করুন।");
+     return;
+    }
     window.isUserAuthenticated = true;
     try { await migrateLegacyData(user.uid); }
     catch (migrationError) { console.warn("Cloud migration deferred:", migrationError); }
