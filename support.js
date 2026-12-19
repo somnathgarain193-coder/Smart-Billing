@@ -43,6 +43,7 @@ function addSupportUI() {
   </div>
 `;
  container.appendChild(page);
+ window.translateAppLanguage?.(page);
  $("createSupportTicket").addEventListener("click", createTicket);
  $("supportScreenshots").addEventListener("change", () => {
   const files = Array.from($("supportScreenshots").files || []);
