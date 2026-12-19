@@ -84,7 +84,7 @@ function addSubscriptionPage() {
 function applyLockState() {
  const locked=!!window.isSubscriptionLocked;
  document.querySelectorAll("#appShell .page").forEach(page=>{
-  page.inert=locked && !["subscriptionPage","supportPage"].includes(page.id);
+  page.inert=locked && !["subscriptionPage","supportPage","settings","profilePage"].includes(page.id);
  });
  const invoiceCard=$("invoiceCard");
  if(invoiceCard) invoiceCard.inert=locked;
