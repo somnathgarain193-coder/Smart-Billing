@@ -369,6 +369,23 @@ Object.assign(translations.hi, {
 });
 
 const selector = document.getElementById("languageSelector");
+Object.assign(translations.bn, {
+ "Danger Zone":"সতর্কতামূলক বিভাগ",
+ "Delete your CounterStock account temporarily. Your shop data will be kept and you can restore the account later by logging in with the same credentials.":"আপনার CounterStock অ্যাকাউন্ট সাময়িকভাবে বন্ধ করুন। দোকানের সব তথ্য অক্ষত থাকবে এবং একই লগইন তথ্য দিয়ে পরে অ্যাকাউন্ট পুনরুদ্ধার করতে পারবেন।",
+ "Delete Account":"অ্যাকাউন্ট বন্ধ করুন",
+ "Restore CounterStock Account":"CounterStock অ্যাকাউন্ট পুনরুদ্ধার",
+ "Your account is currently marked as deleted. Your shop data has been kept safely. Restore the account to continue using CounterStock.":"আপনার অ্যাকাউন্টটি বর্তমানে বন্ধ হিসেবে চিহ্নিত। দোকানের তথ্য নিরাপদে রাখা হয়েছে। CounterStock ব্যবহার করতে অ্যাকাউন্ট পুনরুদ্ধার করুন।",
+ "Restore My Account":"আমার অ্যাকাউন্ট পুনরুদ্ধার করুন",
+ "Logout":"লগআউট"
+});
+Object.assign(translations.hi, {
+ "Danger Zone":"महत्वपूर्ण खाता विकल्प",
+ "Delete your CounterStock account temporarily. Your shop data will be kept and you can restore the account later by logging in with the same credentials.":"अपना CounterStock खाता अस्थायी रूप से बंद करें। दुकान का डेटा सुरक्षित रहेगा और आप उन्हीं लॉगिन विवरणों से बाद में खाता बहाल कर सकते हैं।",
+ "Delete Account":"खाता बंद करें",
+ "Restore CounterStock Account":"CounterStock खाता बहाल करें",
+ "Your account is currently marked as deleted. Your shop data has been kept safely. Restore the account to continue using CounterStock.":"आपका खाता अभी बंद के रूप में चिह्नित है। दुकान का डेटा सुरक्षित रखा गया है। CounterStock का उपयोग जारी रखने के लिए खाता बहाल करें।",
+ "Restore My Account":"मेरा खाता बहाल करें"
+});
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
 
