@@ -17,7 +17,7 @@ function addSupportUI() {
  page.id = "supportPage";
  page.className = "page";
  page.innerHTML = `
-  <h3 class="section-title">Help & Support</h3>
+  <div class="cs-page-heading"><span class="cs-page-icon icon-support">🎧</span><div><h2>Help & Support</h2><p>Contact our team and track support tickets</p></div></div>
   <div class="card">
    <h3>Contact Support</h3>
    <p class="muted">দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।</p>
