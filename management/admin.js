@@ -68,7 +68,7 @@ async function refreshAll(){
   subscriptions=s.val()||{};accountControls=c.val()||{};tickets=[];t.forEach(un=>un.forEach(tn=>tickets.push({...tn.val(),uid:un.key})));
   feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));appSettings=settingsSnap.val()||{};announcements=annSnap.val()||{};paymentRequests=paymentSnap.val()||{};const serverLogs=[];serverLogSnap.forEach(n=>serverLogs.push(n.val()));if(serverLogs.length)activityLog=serverLogs.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,200);
   renderStats();renderUsers();renderSubscriptions();renderTickets();renderFeedback();renderDashboardMetrics();renderNotifications();renderActivity();renderAnnouncements();renderPaymentHistory();renderPaymentRequests();renderAdvancedAnalytics();renderDatabaseHealth(true);$("firstYearPrice").value=Number(appSettings.firstYearPrice)||449;$("renewalPrice").value=Number(appSettings.renewalPrice)||599;setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
- }catch(err){console.error(err);setNotice("Could not load data. Check Firebase Realtime Database rules and network connection.",true);}
+ }catch(err){console.error(err);renderDatabaseHealth(false);setNotice("Could not load data. Check Firebase Realtime Database rules and network connection.",true);}
 }
 function renderStats(){
  $("totalUsers").textContent=users.length;
