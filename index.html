@@ -936,6 +936,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <button class="active" onclick="showPage('dashboard',this)">🏠 Dashboard</button>
  <button onclick="showPage('products',this)">📦 Products</button>
  <button onclick="showPage('stock',this)">🗃️ Stock</button>
+ <button onclick="showPage('purchases',this)">🧾 Purchases</button>
  <button onclick="showPage('billing',this)">🛒 Billing</button>
  <button onclick="showPage('history',this)">🧾 History</button>
  <button onclick="showPage('reports',this)">📊 Reports</button>
@@ -1214,6 +1215,37 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  </div>
 
+</section>
+
+<section id="purchases" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-stock">🚚</span><div><h2>Supplier & Purchase Management</h2><p>Manage suppliers and record stock purchases</p></div></div>
+ <div class="card">
+  <h3>Add Supplier</h3>
+  <div class="form-grid">
+   <div class="form-group"><label>Supplier Name</label><input id="csSupplierName" maxlength="100" placeholder="Supplier / Company name"></div>
+   <div class="form-group"><label>Mobile Number</label><input id="csSupplierPhone" maxlength="20" placeholder="Mobile number"></div>
+   <div class="form-group full"><label>Address</label><textarea id="csSupplierAddress" maxlength="300" placeholder="Supplier address"></textarea></div>
+  </div>
+  <div class="button-row"><button class="btn btn-success" type="button" onclick="addCSSupplier()">Save Supplier</button></div>
+  <div class="table-wrap mt-15"><table><thead><tr><th>Supplier</th><th>Mobile</th><th>Address</th></tr></thead><tbody id="csSupplierTable"></tbody></table></div>
+ </div>
+ <div class="card">
+  <h3>Record Purchase</h3>
+  <div class="form-grid">
+   <div class="form-group"><label>Supplier</label><select id="csPurchaseSupplier"><option value="">Select Supplier</option></select></div>
+   <div class="form-group"><label>Product</label><select id="csPurchaseProduct"><option value="">Select Product</option></select></div>
+   <div class="form-group"><label>Quantity</label><input id="csPurchaseQty" type="number" min="1" step="1"></div>
+   <div class="form-group"><label>Unit Purchase Price (₹)</label><input id="csPurchaseCost" type="number" min="0" step="0.01"></div>
+   <div class="form-group"><label>Purchase Date</label><input id="csPurchaseDate" type="date"></div>
+   <div class="form-group"><label>Invoice / Reference No.</label><input id="csPurchaseRef" maxlength="60"></div>
+  </div>
+  <div class="button-row"><button class="btn btn-success" type="button" onclick="saveCSPurchase()">Save Purchase & Update Stock</button></div>
+  <p class="muted mt-10">Purchase save করলে Product Stock বাড়বে এবং purchase cost-এর weighted average হিসাব হবে।</p>
+ </div>
+ <div class="card">
+  <h3>Purchase History</h3>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Cost</th><th>Total</th><th>Reference</th></tr></thead><tbody id="csPurchaseTable"></tbody></table></div>
+ </div>
 </section>
 
 <!-- BILLING PAGE -->
@@ -1823,6 +1855,8 @@ let userProfile={};
 let csExpenses=[];
 let csStockHistory=[];
 let csStaff=[];
+let csSuppliers=[];
+let csPurchases=[];
 let cart=[];
 let currentInvoice=null;
 let confirmCallback=null;
@@ -1873,6 +1907,8 @@ async function loadAllData(){
  csExpenses=await dbGet("csExpenses")||[];
  csStockHistory=await dbGet("csStockHistory")||[];
  csStaff=await dbGet("csStaff")||[];
+ csSuppliers=await dbGet("csSuppliers")||[];
+ csPurchases=await dbGet("csPurchases")||[];
  const identity=window.authIdentity||{},loginEmail=identity.email||"";
  const derivedName=identity.displayName||((loginEmail.split("@")[0]||"").replace(/[._-]+/g," ").replace(/\b\w/g,ch=>ch.toUpperCase()));
  let profileChanged=false;
@@ -2321,6 +2357,61 @@ async function addStock(){
 
  notify("Stock added successfully.");
 
+}
+
+/* SUPPLIER AND PURCHASE MANAGEMENT */
+async function addCSSupplier(){
+ const name=document.getElementById("csSupplierName").value.trim();
+ const phone=document.getElementById("csSupplierPhone").value.trim();
+ const address=document.getElementById("csSupplierAddress").value.trim();
+ if(!name){notify("Enter supplier name.","error");return;}
+ if(phone && csSuppliers.some(x=>String(x.phone||"").replace(/\D/g,"")===phone.replace(/\D/g,""))){notify("Supplier mobile already exists.","error");return;}
+ const supplier={id:"SUP-"+Date.now(),name,phone,address,createdAt:new Date().toISOString()};
+ csSuppliers.push(supplier);
+ try{await saveData("csSuppliers",csSuppliers);["csSupplierName","csSupplierPhone","csSupplierAddress"].forEach(id=>document.getElementById(id).value="");renderCSSuppliers();updateCSPurchaseOptions();notify("Supplier saved.");}
+ catch(error){csSuppliers=csSuppliers.filter(x=>x.id!==supplier.id);notify(error.message||"Could not save supplier.","error");}
+}
+function renderCSSuppliers(){
+ const body=document.getElementById("csSupplierTable");if(!body)return;
+ body.innerHTML=csSuppliers.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${escapeHTML(x.phone||"—")}</td><td>${escapeHTML(x.address||"—")}</td></tr>`).join("")||'<tr><td colspan="3">No suppliers added.</td></tr>';
+}
+function updateCSPurchaseOptions(){
+ const supplier=document.getElementById("csPurchaseSupplier"),product=document.getElementById("csPurchaseProduct");if(!supplier||!product)return;
+ const oldSupplier=supplier.value,oldProduct=product.value;
+ supplier.innerHTML='<option value="">Select Supplier</option>'+csSuppliers.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(x.name)}</option>`).join("");
+ product.innerHTML='<option value="">Select Product</option>'+products.map(x=>`<option value="${escapeHTML(x.id)}">${escapeHTML(x.name)} (${Number(x.qty)||0})</option>`).join("");
+ if(csSuppliers.some(x=>x.id===oldSupplier))supplier.value=oldSupplier;
+ if(products.some(x=>x.id===oldProduct))product.value=oldProduct;
+ const date=document.getElementById("csPurchaseDate");if(date&&!date.value)date.value=today();
+}
+function renderCSPurchases(){
+ const body=document.getElementById("csPurchaseTable");if(!body)return;
+ body.innerHTML=csPurchases.slice().reverse().map(x=>`<tr><td>${escapeHTML(x.date||"")}</td><td>${escapeHTML(x.supplierName||"")}</td><td>${escapeHTML(x.productName||"")}</td><td>${Number(x.qty)||0}</td><td>${money(x.unitCost)}</td><td>${money(x.total)}</td><td>${escapeHTML(x.reference||"—")}</td></tr>`).join("")||'<tr><td colspan="7">No purchase records yet.</td></tr>';
+}
+async function saveCSPurchase(){
+ const supplier=csSuppliers.find(x=>x.id===document.getElementById("csPurchaseSupplier").value);
+ const product=products.find(x=>x.id===document.getElementById("csPurchaseProduct").value);
+ const qty=Number(document.getElementById("csPurchaseQty").value),cost=Number(document.getElementById("csPurchaseCost").value);
+ const date=document.getElementById("csPurchaseDate").value||today(),reference=document.getElementById("csPurchaseRef").value.trim();
+ if(!supplier||!product){notify("Select supplier and product.","error");return;}
+ if(!Number.isInteger(qty)||qty<=0||!Number.isFinite(cost)||cost<0){notify("Enter valid quantity and purchase price.","error");return;}
+ const oldQty=Number(product.qty)||0,oldCost=Number(product.purchase)||0;
+ const purchase={id:"PUR-"+Date.now(),date,supplierId:supplier.id,supplierName:supplier.name,productId:product.id,productName:product.name,qty,unitCost:cost,total:qty*cost,reference};
+ const oldPurchases=csPurchases.slice();
+ product.qty=oldQty+qty;
+ product.purchase=oldQty+qty>0?((oldQty*oldCost)+(qty*cost))/(oldQty+qty):cost;
+ csPurchases.push(purchase);
+ try{
+  await saveData("products",products);
+  await saveData("csPurchases",csPurchases);
+  document.getElementById("csPurchaseQty").value="";document.getElementById("csPurchaseCost").value="";document.getElementById("csPurchaseRef").value="";
+  refreshAll();notify("Purchase saved and stock updated.");
+ }catch(error){
+  // Keep local state aligned with the saved product data if the purchase-log write fails.
+  csPurchases=oldPurchases;
+  notify("Purchase save incomplete. Check connection before retrying: "+(error.message||"Firebase error"),"error");
+  refreshAll();
+ }
 }
 
 /* BILL PRODUCT INFORMATION */
@@ -3191,6 +3282,9 @@ function refreshAll(){
  showDashboard();
  renderProducts();
  updateProductOptions();
+ renderCSSuppliers();
+ updateCSPurchaseOptions();
+ renderCSPurchases();
  renderHistory();
  showReports();
  loadSettingsForm();
@@ -3243,6 +3337,8 @@ window.clearPrivateData = function(){
  csExpenses=[];
  csStockHistory=[];
  csStaff=[];
+ csSuppliers=[];
+ csPurchases=[];
  products=[];
  salesHistory=[];
  shopDetails={};
