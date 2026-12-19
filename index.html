@@ -940,6 +940,9 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <button onclick="showPage('history',this)">🧾 History</button>
  <button onclick="showPage('reports',this)">📊 Reports</button>
  <button onclick="showPage('customers',this)">👥 Customers</button>
+ <button onclick="showPage('staff',this)">👨‍💼 Staff</button>
+ <button onclick="showPage('topCustomers',this)">🏆 Top Customers</button>
+ <button onclick="showPage('expiryReport',this)">⏳ Expiry</button>
 </nav>
 
 <!-- DASHBOARD -->
@@ -994,6 +997,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <p class="muted">No sales data available.</p>
   </div>
  </div>
+
+ <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
   <h3>⚠️ Low Stock Alert (5 or less)</h3>
@@ -1572,6 +1577,13 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <div class="card"><h3>Customers</h3><input id="csCustomerSearch" placeholder="Search customer name or mobile..." oninput="renderCSCustomers()"><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Bills</th><th>Total Purchase</th><th>Action</th></tr></thead><tbody id="csCustomerTable"></tbody></table></div></div>
  <div class="card" id="csCustomerDetail" hidden><h3 id="csCustomerTitle"></h3><p id="csCustomerSummary"></p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Amount</th></tr></thead><tbody id="csCustomerBills"></tbody></table></div></div>
 </section>
+<section id="staff" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-profile">👨‍💼</span><div><h2>Staff Management</h2><p>Staff contacts and assigned roles</p></div></div>
+ <div class="card"><h3>Add Staff Member</h3><div class="form-grid"><div class="form-group"><label>Staff Name</label><input id="csStaffName" maxlength="80"></div><div class="form-group"><label>Mobile Number</label><input id="csStaffPhone" maxlength="20"></div><div class="form-group"><label>Role</label><select id="csStaffRole"><option>Cashier</option><option>Sales Staff</option><option>Stock Manager</option><option>Supervisor</option><option>Other</option></select></div></div><div class="button-row"><button class="btn btn-success" onclick="addCSStaff()">Add Staff</button></div><p class="muted mt-10">Free-plan mode: staff details and roles are saved under this shop account. Separate staff login and access enforcement are not included.</p></div>
+ <div class="card"><h3>Staff List</h3><div class="table-wrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Role</th><th>Action</th></tr></thead><tbody id="csStaffTable"></tbody></table></div></div>
+</section>
+<section id="topCustomers" class="page"><div class="cs-page-heading"><span class="cs-page-icon icon-reports">🏆</span><div><h2>Top Customer Report</h2><p>Ranked by total purchases</p></div></div><div class="card"><div class="table-wrap"><table><thead><tr><th>Rank</th><th>Customer</th><th>Mobile</th><th>Bills</th><th>Total Purchase</th></tr></thead><tbody id="csTopCustomerTable"></tbody></table></div></div></section>
+<section id="expiryReport" class="page"><div class="cs-page-heading"><span class="cs-page-icon icon-stock">⏳</span><div><h2>Product Expiry Tracking</h2><p>Expired and upcoming expiry dates</p></div></div><div class="card"><p class="muted">Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।</p><div class="table-wrap mt-10"><table><thead><tr><th>Product</th><th>Expiry Date</th><th>Status</th><th>Stock</th></tr></thead><tbody id="csExpiryTable"></tbody></table></div></div></section>
 <!-- PROFILE PAGE: owner and shop details -->
 <section id="profilePage" class="page">
  <div class="cs-page-heading"><span class="cs-page-icon icon-profile">👤</span><div><h2>My Profile</h2><p>Manage owner and shop details</p></div></div>
@@ -1810,6 +1822,7 @@ let shopDetails={};
 let userProfile={};
 let csExpenses=[];
 let csStockHistory=[];
+let csStaff=[];
 let cart=[];
 let currentInvoice=null;
 let confirmCallback=null;
@@ -1859,6 +1872,7 @@ async function loadAllData(){
  userProfile=await dbGet("userProfile")||{};
  csExpenses=await dbGet("csExpenses")||[];
  csStockHistory=await dbGet("csStockHistory")||[];
+ csStaff=await dbGet("csStaff")||[];
  const identity=window.authIdentity||{},loginEmail=identity.email||"";
  const derivedName=identity.displayName||((loginEmail.split("@")[0]||"").replace(/[._-]+/g," ").replace(/\b\w/g,ch=>ch.toUpperCase()));
  let profileChanged=false;
@@ -3077,7 +3091,8 @@ function downloadBackup(){
   products,
   salesHistory,
   shopDetails,
-  userProfile
+  userProfile,
+  csExpenses,csStockHistory,csStaff
  };
 
  const blob=new Blob(
@@ -3089,7 +3104,7 @@ function downloadBackup(){
  const a=document.createElement("a");
 
  a.href=url;
- a.download="universal-retail-backup.json";
+ a.download="counterstock-full-backup-"+new Date().toISOString().slice(0,10)+".json";
 
  document.body.appendChild(a);
  a.click();
@@ -3257,6 +3272,7 @@ window.reprintInvoice = function(id){const inv=salesHistory.find(x=>x.id===id);i
 window.clearPrivateData = function(){
  csExpenses=[];
  csStockHistory=[];
+ csStaff=[];
  products=[];
  salesHistory=[];
  shopDetails={};
@@ -3476,7 +3492,7 @@ const appShell = document.getElementById("appShell");
 const authLoading = document.getElementById("authLoading");
 const loginMessage = document.getElementById("loginMessage");
 const loginButton = document.getElementById("loginButton");
-const validKeys = new Set(["products", "salesHistory", "shopDetails", "userProfile", "csExpenses", "csStockHistory"]);
+const validKeys = new Set(["products", "salesHistory", "shopDetails", "userProfile", "csExpenses", "csStockHistory", "csStaff"]);
 let auth = null;
 let database = null;
 let authMode = "login";
@@ -3915,5 +3931,28 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
 })();
 </script>
 
+
+<script>
+(function(){
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const money=v=>"₹"+(Number(v)||0).toFixed(2);
+ const save=(k,v)=>window.firebaseSaveData(k,v);
+ const today=()=>new Date().toISOString().slice(0,10);
+ function render(){
+  const staff=document.getElementById("csStaffTable");
+  if(staff)staff.innerHTML=(csStaff||[]).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone||"—")+'</td><td>'+esc(x.role||"Other")+'</td><td><button class="btn btn-danger" onclick="deleteCSStaff(\''+esc(x.id)+'\')">Delete</button></td></tr>').join("")||'<tr><td colspan="4">No staff added.</td></tr>';
+  const map=new Map();(salesHistory||[]).forEach(inv=>{const name=String(inv.customer||"Walk-in Customer").trim(),mobile=String(inv.mobile||"").trim();if(name==="Walk-in Customer"&&!mobile)return;const key=(mobile||name).toLowerCase(),c=map.get(key)||{name,mobile,bills:0,total:0};c.bills++;c.total+=Number(inv.grandTotal)||0;map.set(key,c);});
+  const top=document.getElementById("csTopCustomerTable");if(top)top.innerHTML=[...map.values()].sort((a,b)=>b.total-a.total).slice(0,100).map((c,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.mobile||"—")+'</td><td>'+c.bills+'</td><td>'+money(c.total)+'</td></tr>').join("")||'<tr><td colspan="5">No customer purchases recorded.</td></tr>';
+  const now=today(),d=new Date();d.setDate(d.getDate()+30);const limit=d.toISOString().slice(0,10),alerts=[],exp=(products||[]).filter(p=>p.expiry).sort((a,b)=>String(a.expiry).localeCompare(String(b.expiry)));
+  (products||[]).forEach(p=>{if(Number(p.qty)<=5)alerts.push("Low stock: "+p.name+" ("+(Number(p.qty)||0)+" left)");if(p.expiry&&p.expiry<now)alerts.push("Expired: "+p.name+" ("+p.expiry+")");else if(p.expiry&&p.expiry<=limit)alerts.push("Expiry soon: "+p.name+" ("+p.expiry+")");});
+  const alert=document.getElementById("csSmartAlertList");if(alert)alert.innerHTML=alerts.slice(0,100).map(x=>'<div class="best-item">'+esc(x)+'</div>').join("")||'<p class="muted">No low-stock or expiry alerts.</p>';
+  const et=document.getElementById("csExpiryTable");if(et)et.innerHTML=exp.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.expiry)+'</td><td>'+(p.expiry<now?'<span style="color:#dc2626">Expired</span>':p.expiry<=limit?'<span style="color:#d97706">Expiring soon</span>':'Valid')+'</td><td>'+Number(p.qty||0)+'</td></tr>').join("")||'<tr><td colspan="4">No expiry dates recorded. Add dates in Products.</td></tr>';
+ }
+ window.addCSStaff=async function(){const name=document.getElementById("csStaffName").value.trim(),phone=document.getElementById("csStaffPhone").value.trim(),role=document.getElementById("csStaffRole").value;if(!name){notify("Enter staff name.","error");return;}if(phone&&!/^[+0-9 ()-]{7,20}$/.test(phone)){notify("Enter a valid mobile number.","error");return;}const item={id:"STF-"+Date.now(),name,phone,role};csStaff.push(item);try{await save("csStaff",csStaff);document.getElementById("csStaffName").value="";document.getElementById("csStaffPhone").value="";render();notify("Staff added.");}catch(e){csStaff=csStaff.filter(x=>x.id!==item.id);notify("Staff save failed.","error");}};
+ window.deleteCSStaff=async function(id){const old=csStaff.slice();csStaff=csStaff.filter(x=>x.id!==id);try{await save("csStaff",csStaff);render();}catch(e){csStaff=old;notify("Staff delete failed.","error");}};
+ const oldInit=window.initCounterStockEnhancements;window.initCounterStockEnhancements=function(){if(oldInit)oldInit();render();};
+ const oldRefresh=window.refreshAll;if(oldRefresh)window.refreshAll=function(){oldRefresh.apply(this,arguments);render();};
+})();
+</script>
 </body>
 </html>
