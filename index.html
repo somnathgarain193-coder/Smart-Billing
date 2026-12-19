@@ -1350,6 +1350,8 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
     <input id="profileName" placeholder="Enter owner name">
    </div>
 
+   <div class="form-group"><label>Login Gmail / Email</label><input id="profileEmail" type="email" placeholder="yourname@gmail.com"><small class="muted">Email পরিবর্তন করলে verification link পাঠানো হবে।</small></div>
+   <div class="form-group"><label>Phone Number</label><input id="profilePhone" type="tel" inputmode="tel" placeholder="Enter phone number"></div>
    <div class="form-group">
     <label>Profile Image</label>
     <input type="file" id="profileImageFile" accept="image/*">
@@ -1600,7 +1602,13 @@ async function loadAllData(){
  }
 
  userProfile=await dbGet("userProfile")||{};
-
+ const identity=window.authIdentity||{},loginEmail=identity.email||"";
+ const derivedName=identity.displayName||((loginEmail.split("@")[0]||"").replace(/[._-]+/g," ").replace(/\b\w/g,ch=>ch.toUpperCase()));
+ let profileChanged=false;
+ if(!userProfile.email&&loginEmail){userProfile.email=loginEmail;profileChanged=true;}
+ if(!userProfile.name&&derivedName){userProfile.name=derivedName;profileChanged=true;}
+ if(!userProfile.phone&&identity.phoneNumber){userProfile.phone=identity.phoneNumber;profileChanged=true;}
+ if(profileChanged) await saveData("userProfile",userProfile);
  window.dispatchEvent(new Event("shop-profile-updated"));
 }
 
@@ -2706,6 +2714,8 @@ function loadSettingsForm(){
  document.getElementById("shopGST").value=shopDetails.gst||"";
 
  document.getElementById("profileName").value=userProfile.name||"";
+ document.getElementById("profileEmail").value=userProfile.email||(window.authIdentity?.email||"");
+ document.getElementById("profilePhone").value=userProfile.phone||(window.authIdentity?.phoneNumber||"");
  document.getElementById("profileDisplayName").textContent=
   userProfile.name||"Admin";
 
@@ -2726,8 +2736,15 @@ async function saveProfile(){
    image=await readImageFile(file,500*1024);
   }
 
-  userProfile={name,image};
-
+  const email=document.getElementById("profileEmail").value.trim(),phone=document.getElementById("profilePhone").value.trim();
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("সঠিক Gmail/Email address দিন।");
+  if(phone && !/^\+?[0-9\s()-]{7,20}$/.test(phone)) throw new Error("সঠিক Phone Number দিন।");
+  const currentEmail=window.authIdentity?.email||"";
+  if(email && email.toLowerCase()!==currentEmail.toLowerCase()){
+   if(typeof window.requestProfileEmailChange!=="function") throw new Error("Email change service প্রস্তুত নয়।");
+   await window.requestProfileEmailChange(email);
+  }
+  userProfile={...userProfile,name,email:email||currentEmail,phone,image};
   await saveData("userProfile",userProfile);
 
   loadSettingsForm();
