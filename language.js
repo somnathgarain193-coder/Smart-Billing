@@ -725,6 +725,60 @@ Object.assign(translations.hi, {
  "আপনার Account যাচাই করা হচ্ছে...":"आपका अकाउंट सत्यापित किया जा रहा है..."
 });
 
+// Login and Sign Up screen translations (registered after all dictionaries are initialized).
+Object.assign(translations.en, {
+ "আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।":"Log in to your Shop Management Account or create a new account.",
+ "Email অথবা 10 digit mobile number":"Email or 10-digit mobile number",
+ "আপনার পাসওয়ার্ড":"Your password",
+ "Password (কমপক্ষে ৬ অক্ষর)":"Password (at least 6 characters)",
+ "অথবা":"OR",
+ "নতুন Account নেই?":"No account yet?",
+ "আগে থেকেই Account আছে?":"Already have an account?",
+ "আমি ":"I have read and agree to the ",
+ " পড়েছি ও সম্মত।":" and agree to them.",
+ "Account চালু করতে Mobile Number দিন":"Enter a mobile number to activate your account",
+ "একটি Mobile Number শুধু একটি CounterStock Account-এ ব্যবহার করা যাবে। OTP যাচাই এই Free Plan সংস্করণে নেই।":"One mobile number can be used for only one CounterStock account. OTP verification is not available in this free-plan version.",
+ "10 digit Mobile Number":"10-digit mobile number",
+ "আপনার Account যাচাই করা হচ্ছে...":"Verifying your account...",
+ "Google Account যাচাই করা হচ্ছে...":"Verifying your Google Account..."
+});
+Object.assign(translations.bn, {
+ "Log in to your Shop Management Account or create a new account.":"আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।",
+ "Email Address / Mobile Number":"ইমেল ঠিকানা / মোবাইল নম্বর",
+ "Email or 10-digit mobile number":"ইমেল অথবা ১০ সংখ্যার মোবাইল নম্বর",
+ "Email Address":"ইমেল ঠিকানা",
+ "Password (at least 6 characters)":"পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)",
+ "Your password":"আপনার পাসওয়ার্ড",
+ "OR":"অথবা",
+ "No account yet?":"নতুন Account নেই?",
+ "Already have an account?":"আগে থেকেই Account আছে?",
+ "Create Account":"Account তৈরি করুন",
+ "Continue with Google":"Google দিয়ে চালিয়ে যান",
+ "Enter a mobile number to activate your account":"Account চালু করতে Mobile Number দিন",
+ "One mobile number can be used for only one CounterStock account. OTP verification is not available in this free-plan version.":"একটি Mobile Number শুধু একটি CounterStock Account-এ ব্যবহার করা যাবে। OTP যাচাই এই Free Plan সংস্করণে নেই।",
+ "10-digit mobile number":"১০ সংখ্যার Mobile Number",
+ "Verifying your account...":"আপনার Account যাচাই করা হচ্ছে...",
+ "Verifying your Google Account...":"আপনার Google Account যাচাই করা হচ্ছে..."
+});
+Object.assign(translations.hi, {
+ "Log in to your Shop Management Account or create a new account.":"अपने Shop Management Account में लॉगिन करें या नया अकाउंट बनाएं।",
+ "Email Address / Mobile Number":"ईमेल पता / मोबाइल नंबर",
+ "Email or 10-digit mobile number":"ईमेल या 10 अंकों का मोबाइल नंबर",
+ "Email Address":"ईमेल पता",
+ "Password (at least 6 characters)":"पासवर्ड (कम से कम 6 अक्षर)",
+ "Your password":"आपका पासवर्ड",
+ "OR":"या",
+ "No account yet?":"अभी अकाउंट नहीं है?",
+ "Already have an account?":"पहले से अकाउंट है?",
+ "Create Account":"अकाउंट बनाएं",
+ "Continue with Google":"Google से जारी रखें",
+ "Enter a mobile number to activate your account":"अकाउंट सक्रिय करने के लिए मोबाइल नंबर दर्ज करें",
+ "One mobile number can be used for only one CounterStock account. OTP verification is not available in this free-plan version.":"एक मोबाइल नंबर केवल एक CounterStock अकाउंट में उपयोग किया जा सकता है। इस Free Plan में OTP सत्यापन उपलब्ध नहीं है।",
+ "10-digit mobile number":"10 अंकों का मोबाइल नंबर",
+ "Verifying your account...":"आपका अकाउंट सत्यापित किया जा रहा है...",
+ "Verifying your Google Account...":"आपका Google अकाउंट सत्यापित किया जा रहा है..."
+});
+
 const selector = document.getElementById("languageSelector");
 Object.assign(translations.bn, {
  "Danger Zone":"সতর্কতামূলক বিভাগ",
