@@ -3303,9 +3303,9 @@ window.toggleAuthMode = () => {
 };
 
 function normalizePhone(value) {
- const raw=String(value||"").replace(/[\\s()-]/g,"");
- if(/^\\d{10}$/.test(raw)) return "+91"+raw;
- if(/^\\+91\\d{10}$/.test(raw)) return raw;
+ const raw=String(value||"").replace(/[\s()-]/g,"");
+ if(/^\d{10}$/.test(raw)) return "+91"+raw;
+ if(/^\+91\d{10}$/.test(raw)) return raw;
  throw new Error("সঠিক Indian mobile number দিন (10 digit, অথবা +91 সহ)।");
 }
 function getRecaptcha() {
@@ -3359,7 +3359,7 @@ window.accountSubmit = async event => {
 };
 window.verifyPhoneOtp=async()=>{
  const code=document.getElementById("phoneOtp").value.trim();
- if(!phoneConfirmation||!/^\\d{6}$/.test(code)){loginMessage.textContent="৬ সংখ্যার OTP লিখুন।";return;}
+ if(!phoneConfirmation||!/^\d{6}$/.test(code)){loginMessage.textContent="৬ সংখ্যার OTP লিখুন।";return;}
  const button=document.getElementById("verifyOtpButton");button.disabled=true;
  try{
   const result=await phoneConfirmation.confirm(code);
