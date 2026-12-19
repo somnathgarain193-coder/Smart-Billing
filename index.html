@@ -734,6 +734,86 @@ td,th{border-color:#eee8fb}
 }
 @media(max-width:360px){.quick-actions{gap:7px}.quick-tile{min-height:90px}.quick-icon{width:40px;height:40px}}
 </style>
+
+<style id="counterstock-responsive-ui-v2">
+/* CounterStock polished responsive UI: mobile-first, desktop-aware */
+:root{--cs-purple:#5420d8;--cs-deep:#35109b;--cs-violet:#8c2be8;--cs-bg:#f5f0ff;--cs-border:#e8ddff;--cs-text:#211746}
+body{background:linear-gradient(180deg,#f3edff 0,#fbfaff 48%,#f5f2ff 100%);color:var(--cs-text)}
+#appShell{min-height:100vh}
+header{background:linear-gradient(115deg,#32109c 0%,#6325df 58%,#9a35ed 100%);border-radius:0 0 22px 22px}
+.container{max-width:1440px;margin:0 auto;padding:clamp(10px,1.8vw,24px)}
+nav{position:sticky;top:0;z-index:90;background:#f7f3ffeb;backdrop-filter:blur(12px);border:1px solid #e9e0ff;border-radius:17px;margin:10px 0 18px;padding:9px;box-shadow:0 5px 18px #4820a310}
+nav button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:11px 16px;border-radius:13px;font-weight:800;white-space:nowrap}
+nav button.active{background:linear-gradient(135deg,#4b17c5,#8c2de7)}
+.page{min-width:0}
+.cs-page-heading{display:flex;align-items:center;gap:13px;margin:8px 0 17px;padding:14px 16px;border:1px solid #e8ddff;border-radius:19px;background:linear-gradient(110deg,#fff,#f4edff);box-shadow:0 5px 16px #4820a30c}
+.cs-page-heading h2{font-size:clamp(18px,2vw,24px);color:#35109b;font-weight:850}
+.cs-page-heading p{font-size:12px;color:#786a9c;margin-top:4px}
+.cs-page-icon{width:52px;height:52px;flex:0 0 52px;display:grid;place-items:center;border-radius:16px;font-size:27px;box-shadow:0 5px 12px #40208b1c}
+.icon-products{background:#e0f0ff}.icon-stock{background:#dcfce9}.icon-billing{background:#fff0d8}.icon-history{background:#ffe1ed}.icon-reports{background:#d9fbf7}.icon-profile{background:#f0ddff}.icon-settings{background:#e6eaff}
+.card{border:1px solid #eee7ff;border-radius:19px;box-shadow:0 6px 20px #40208b0d}
+.card h3{color:#4520a9}
+.quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.quick-tile{min-height:112px}
+.stat-card{border-radius:17px}
+.btn{border-radius:13px;min-height:43px;font-weight:800}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #a78bfa;outline-offset:2px}
+.table-wrap{border-radius:13px}
+table{min-width:560px}
+th{font-weight:800}
+#billing .card{min-width:0}
+#invoiceCard{max-width:720px;margin:18px auto}
+#loginScreen{background:radial-gradient(circle at 80% 0%,#d9c2ff 0,transparent 35%),linear-gradient(145deg,#eee5ff,#fff 58%,#f3eaff)}
+#loginScreen .login-card{border:1px solid #e8dcff;border-radius:25px;box-shadow:0 16px 44px #4520a31c}
+#loginScreen .btn{width:100%;border-radius:24px}
+.google-login-button{border-radius:24px;min-height:46px}
+@media(min-width:760px){
+ body{padding-bottom:36px}
+ header{padding:18px 28px}
+ .header-content{max-width:1400px}
+ .container{padding:20px 28px}
+ nav{display:flex;justify-content:center;flex-wrap:wrap;overflow:visible;gap:10px;padding:11px}
+ nav button{flex:1 1 120px;max-width:190px}
+ .quick-actions{grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+ .quick-tile{min-height:132px}
+ .quick-icon{width:54px;height:54px;font-size:29px}
+ .dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .form-group.full{grid-column:1/-1}
+ .card{padding:22px;margin-bottom:18px}
+ .report-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ .report-box{padding:18px}
+ #dashboard .card{display:block}
+ #monthlyRevenueChart{height:280px}
+ .table-wrap{overflow-x:auto}
+ th,td{padding:13px 14px;font-size:14px}
+}
+@media(min-width:1100px){
+ .container{display:block}
+ .page.active{animation:csPageIn .18s ease}
+ #dashboard .dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #products .form-grid,#profilePage .form-grid,#settings .form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #products .form-group.full,#profilePage .form-group.full{grid-column:1/-1}
+ #billing .form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #billing .card:first-child{padding:24px}
+}
+@media(max-width:600px){
+ header{border-radius:0 0 18px 18px}
+ .cs-page-heading{padding:12px;border-radius:16px}
+ .cs-page-icon{width:46px;height:46px;flex-basis:46px;font-size:24px}
+ nav{justify-content:flex-start}
+ nav button{min-height:42px}
+ .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .quick-tile{min-height:96px}
+ .quick-icon{width:42px;height:42px;font-size:23px}
+ .form-grid{grid-template-columns:1fr}
+ .form-group.full{grid-column:auto}
+ #billing .form-grid{grid-template-columns:1fr}
+ .table-wrap{margin-left:-2px;margin-right:-2px}
+}
+@media(prefers-reduced-motion:reduce){.page,.quick-tile{animation:none!important;transition:none!important}}
+</style>
+
 </head>
 <body>
 
@@ -889,6 +969,7 @@ td,th{border-color:#eee8fb}
 <!-- PRODUCTS PAGE -->
 
 <section id="products" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-products">📦</span><div><h2>Products</h2><p>Manage your shop products</p></div></div>
 
  <div class="card">
 
@@ -1050,6 +1131,7 @@ td,th{border-color:#eee8fb}
 <!-- STOCK PAGE -->
 
 <section id="stock" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-stock">📦</span><div><h2>Stock Management</h2><p>Track and update inventory</p></div></div>
 
  <div class="card">
 
@@ -1090,6 +1172,7 @@ td,th{border-color:#eee8fb}
 <!-- BILLING PAGE -->
 
 <section id="billing" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-billing">🛒</span><div><h2>Billing / POS</h2><p>Create customer invoices</p></div></div>
 
  <div class="card">
 
@@ -1328,6 +1411,7 @@ td,th{border-color:#eee8fb}
 <!-- HISTORY PAGE -->
 
 <section id="history" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-history">🧾</span><div><h2>Sales History</h2><p>Find and review previous bills</p></div></div>
 
  <div class="card">
 
@@ -1365,6 +1449,7 @@ td,th{border-color:#eee8fb}
 <!-- REPORTS PAGE -->
 
 <section id="reports" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-reports">📊</span><div><h2>Business Reports</h2><p>Review sales and stock performance</p></div></div>
 
  <div class="card">
 
@@ -1425,6 +1510,7 @@ td,th{border-color:#eee8fb}
 
 <!-- PROFILE PAGE: owner and shop details -->
 <section id="profilePage" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-profile">👤</span><div><h2>My Profile</h2><p>Manage owner and shop details</p></div></div>
  <div class="card">
   <h3>Profile Settings</h3>
 
@@ -1532,6 +1618,7 @@ td,th{border-color:#eee8fb}
 <!-- SETTINGS PAGE -->
 
 <section id="settings" class="page">
+ <div class="cs-page-heading"><span class="cs-page-icon icon-settings">⚙️</span><div><h2>Settings</h2><p>App preferences and data backup</p></div></div>
 
  <div class="card">
 
