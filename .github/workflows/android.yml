@@ -44,21 +44,8 @@ jobs:
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
-            node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const rootFile = 'android/build.gradle';
-          let rootGradle = fs.readFileSync(rootFile, 'utf8');
-          if (!rootGradle.includes('com.google.gms:google-services')) {
-            rootGradle = rootGradle.replace(/dependencies\s*\{/, match => match + "\\n        classpath 'com.google.gms:google-services:4.4.2'");
-            fs.writeFileSync(rootFile, rootGradle);
-          }
-          const appFile = 'android/app/build.gradle';
-          let appGradle = fs.readFileSync(appFile, 'utf8');
-          if (!appGradle.includes("com.google.gms.google-services")) {
-            appGradle += "\\napply plugin: 'com.google.gms.google-services'\\n";
-            fs.writeFileSync(appFile, appGradle);
-          }
-          NODE
+            grep -q "com.google.gms:google-services" android/build.gradle || sed -i "/dependencies {/a\\        classpath 'com.google.gms:google-services:4.4.2'" android/build.gradle
+            grep -q "com.google.gms.google-services" android/app/build.gradle || printf "\\napply plugin: 'com.google.gms.google-services'\\n" >> android/app/build.gradle
           else
             echo "::warning::GOOGLE_SERVICES_JSON_BASE64 secret not configured. APK will build, but native Google Login will not work until Firebase Android configuration is added."
           fi
