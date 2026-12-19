@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "universal-retail-cache-";
 const CACHE_NAME = CACHE_PREFIX + "v28-central-language-observer";
-const APP_FILES = ["./", "./index.html", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./subscription.js", "./admin-dashboard.js", "./account-center.js", "./language.js", "./icon-192.png", "./icon-512.png"];
+const APP_FILES = ["./", "./index.html", "./native-auth.js", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./subscription.js", "./admin-dashboard.js", "./account-center.js", "./language.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));

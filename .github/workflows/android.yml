@@ -24,6 +24,20 @@ jobs:
           java-version: '21'
       - run: npm install
       - run: npx cap add android
+      - name: Enable native Google Sign-In dependency
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'android/variables.gradle';
+          let source = fs.readFileSync(file, 'utf8');
+          if (!/rgcfaIncludeGoogle\\s*=/.test(source)) {
+            const match = source.match(/ext\\s*\\{/);
+            if (!match) throw new Error('Could not find ext block in android/variables.gradle');
+            const position = match.index + match[0].length;
+            source = source.slice(0, position) + '\\n    rgcfaIncludeGoogle = true' + source.slice(position);
+            fs.writeFileSync(file, source);
+          }
+          NODE
       - run: npm run prepare:web
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug

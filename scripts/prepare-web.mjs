@@ -9,6 +9,7 @@ fs.mkdirSync(out, { recursive: true });
 // Keep browser, Android and Windows builds in sync with the app's runtime files.
 for (const name of [
   'index.html',
+  'native-auth.js',
   'firebase-config.js',
   'advanced-pos.js',
   'support.js',
