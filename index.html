@@ -1257,6 +1257,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 <!-- BILLING PAGE -->
 
 <section id="billing" class="page">
+ <div class="card"><strong>Offline billing sync</strong><p id="offlineSyncStatus" class="muted">Checking pending offline bills…</p><button type="button" class="btn btn-light" onclick="syncCounterStockOfflineBills()">Sync Pending Bills</button></div>
  <div class="cs-page-heading"><span class="cs-page-icon icon-billing">🛒</span><div><h2>Billing / POS</h2><p>Create customer invoices</p></div></div>
 
  <div class="card">
@@ -4071,10 +4072,11 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
  };
  window.printBarcodeLabels=function(){
   if(!products.length){notify("No products to print.","error");return;}
-  const html=products.map(p=>'<div class="label"><b>'+esc(p.name)+'</b><div class="bars">|||| ||| || |||||</div><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
+  const html=products.map((p,i)=>'<div class="label"><b>'+esc(p.name)+'</b><svg id="bar'+i+'"></svg><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
   const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
-  w.document.write('<html><head><title>Product Labels</title><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:10px;text-align:center;break-inside:avoid}.bars{font:26px monospace;letter-spacing:-3px;margin:4px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
+  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script></body></html>');w.document.close();
  };
+
  const oldAddStock=window.addStock;window.addStock=async function(){
   const p=products.find(x=>x.id===byId("stockProduct")?.value),before=Number(p?.qty)||0,qty=Number(byId("stockQty")?.value),reason=byId("stockReason")?.value.trim()||"Stock added";
   if(!p){return oldAddStock.apply(this,arguments);}
@@ -4109,7 +4111,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
  if(oldRender)window.initCounterStockEnhancements=function(){oldRender();extraRender();};
  const oldGenerate=window.generateBill;
  window.generateBill=async function(){
-  if(navigator.onLine)return oldGenerate.apply(this,arguments);
+  if(navigator.onLine){const before=salesHistory.length;await oldGenerate.apply(this,arguments);if(salesHistory.length>before){const inv=salesHistory[salesHistory.length-1],method=byId("posPayment")?.value||"Cash",received=Number(byId("posReceived")?.value)||0;inv.paymentMethod=method;inv.amountPaid=Math.min(Number(inv.grandTotal)||0,method==="Credit"?0:(received>0?received:Number(inv.grandTotal)||0));inv.balanceDue=Math.max(0,(Number(inv.grandTotal)||0)-inv.amountPaid);try{await safeSave("salesHistory",salesHistory);renderDues();}catch(e){notify("Bill saved, but payment details did not save. Please check connection.","error");}}return;}
   if(!cart.length){notify("Add products before generating the bill.","error");return;}
   const t=cartTotals(),customer=byId("customerName").value.trim()||"Walk-in Customer",mobile=byId("customerMobile").value.trim();
   const invoice={id:"OFF-"+Date.now(),date:new Date().toISOString(),customer,mobile,items:cart.map(x=>({...x})),grossSubtotal:t.gross,itemDiscountTotal:t.itemDiscount,billDiscountTotal:t.billDiscount,subtotal:t.subtotal,gstRate:Number(byId("gstRate").value)||0,gst:t.gst,grandTotal:t.grandTotal,paymentMethod:byId("posPayment")?.value||"Cash",amountPaid:0,balanceDue:t.grandTotal,syncStatus:"pending"};
@@ -4137,6 +4139,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
  }
  window.addEventListener("online",()=>setTimeout(syncOfflineBills,1200));
  window.addEventListener("load",()=>setTimeout(syncOfflineBills,1800));
+ const priorStart=window.startApp;if(priorStart)window.startApp=async function(){const result=await priorStart.apply(this,arguments);setTimeout(syncOfflineBills,1000);extraRender();return result;};
  window.syncCounterStockOfflineBills=syncOfflineBills;
  document.addEventListener("DOMContentLoaded",extraRender);
 })();
