@@ -6,7 +6,7 @@
       ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
         ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
-        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && (!root.child('subscriptions').child($uid).exists() || ((root.child('subscriptions').child($uid).child('status').val() != 'EXPIRED') && (root.child('subscriptions').child($uid).child('status').val() != 'SUSPENDED') && (!root.child('subscriptions').child($uid).child('expiresAt').exists() || root.child('subscriptions').child($uid).child('expiresAt').val() > now)))))"
+        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountControls').child($uid).child('blocked').val() != true && (root.child('accountControls').child($uid).child('subscriptionRequired').val() == false || (!root.child('subscriptions').child($uid).exists() || ((root.child('subscriptions').child($uid).child('status').val() == 'PAID') && root.child('subscriptions').child($uid).child('expiresAt').val() > now)))))"
       }
     },
     "admins": {
@@ -43,6 +43,13 @@
         "$feedbackId": {
           ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('message').isString() && newData.child('message').val().length > 0 && newData.child('message').val().length <= 2000 && newData.child('category').isString()"
         }
+      }
+    },
+    "accountControls": {
+      ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || auth.uid == $uid)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || auth.uid == $uid)",
+        ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'"
       }
     }
   }
