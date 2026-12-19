@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, linkWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { getDatabase, ref, get, set, update, push } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "../firebase-config.js";
 
 const $ = id => document.getElementById(id);
@@ -100,8 +100,25 @@ async function activatePlan(uid,kind,button){
 }
 function renderTickets(){
  tickets.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
- $("ticketsList").innerHTML=tickets.length?tickets.map(t=>'<article class="ticket"><strong>'+esc(t.subject||"Support request")+'</strong><p class="muted">'+esc(t.shopName||"Shop")+' · '+esc(t.ownerName||"Owner")+' · '+esc(t.ownerEmail||"")+' · '+esc(date(t.createdAt))+'</p><p>'+esc(t.description||"")+'</p><p>Status: <strong>'+esc(t.status||"Pending")+'</strong> · Ticket: '+esc(t.ticketId||"")+'</p><div class="actions"><button data-ticket-status="In Progress" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">In Progress</button><button class="success" data-ticket-status="Resolved" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Resolve</button><button class="secondary" data-ticket-status="Pending" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Reopen</button></div></article>').join(""):'<p class="empty">No support tickets found.</p>';
+ $("ticketsList").innerHTML=tickets.length?tickets.map(t=>{
+  const messages=Object.values(t.messages||{}).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+  const attachments=Array.isArray(t.attachments)?t.attachments:[];
+  return '<article class="ticket"><strong>'+esc(t.subject||"Support request")+'</strong><p class="muted">'+esc(t.shopName||"Shop")+' · '+esc(t.ownerName||"Owner")+' · '+esc(t.ownerEmail||"")+' · '+esc(date(t.createdAt))+'</p><p><strong>Category:</strong> '+esc(t.category||"Other")+'</p><p style="white-space:pre-wrap">'+esc(t.description||"")+'</p>'+
+   (attachments.length?'<div><strong>Attached Screenshots</strong><div class="actions">'+attachments.map((f,i)=>'<a href="'+esc(f.data||"")+'" target="_blank" rel="noopener">Screenshot '+(i+1)+' — '+esc(f.name||"View")+'</a>').join(" ")+'</div></div>':'')+
+   '<p>Status: <strong>'+esc(t.status||"Pending")+'</strong> · Ticket: '+esc(t.ticketId||"")+'</p>'+
+   '<div class="ticket"><strong>Conversation</strong>'+(messages.length?messages.map(msg=>'<p style="white-space:pre-wrap"><strong>'+esc(msg.senderRole==="admin"?"Support Team":"User")+'</strong> · '+esc(date(msg.createdAt))+'<br>'+esc(msg.text||"")+'</p>').join(""):'<p class="muted">No replies yet.</p>')+'</div>'+
+   '<textarea data-reply-text="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" rows="3" maxlength="2000" placeholder="Write a reply to the user…"></textarea>'+
+   '<div class="actions"><button data-send-reply="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'">Send Reply</button><button data-ticket-status="In Progress" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">In Progress</button><button class="success" data-ticket-status="Resolved" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Resolve</button><button class="secondary" data-ticket-status="Pending" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Reopen</button></div></article>';
+ }).join(""):'<p class="empty">No support tickets found.</p>';
  $("ticketsList").querySelectorAll("[data-ticket-status]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await update(ref(db,"supportTickets/"+b.dataset.uid+"/"+b.dataset.id),{status:b.dataset.ticketStatus,updatedAt:Date.now(),updatedBy:admin.uid});await refreshAll();}catch(e){console.error(e);setNotice("Ticket update failed. Check database permissions.",true);}finally{b.disabled=false;}}));
+ $("ticketsList").querySelectorAll("[data-send-reply]").forEach(b=>b.addEventListener("click",async()=>{
+  const uid=b.dataset.uid,id=b.dataset.sendReply,field=$("ticketsList").querySelector('[data-reply-text="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),message=field?.value.trim();
+  if(!message)return;
+  b.disabled=true;
+  try{const msgRef=push(ref(db,"supportTickets/"+uid+"/"+id+"/messages"));await set(msgRef,{text:message.slice(0,2000),senderUid:admin.uid,senderRole:"admin",createdAt:Date.now()});await update(ref(db,"supportTickets/"+uid+"/"+id),{updatedAt:Date.now(),updatedBy:admin.uid});await refreshAll();}
+  catch(e){console.error(e);setNotice("Reply could not be sent. Check database permissions.",true);}
+  finally{b.disabled=false;}
+ }));
 }
 function renderFeedback(){
  feedback.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
