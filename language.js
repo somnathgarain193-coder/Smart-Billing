@@ -781,7 +781,6 @@ Object.assign(translations.hi, {
 
 /* Profile email verification helper text translations. */
 Object.assign(translations.en, {
- "Email পরিবর্তন করলে verification link পাঠানো হবে।":"A verification link will be sent if you change your email.",
  "Email পরিবর্তন করলে verification link পাঠানো হবে।":"A verification link will be sent if you change your email."
 });
 Object.assign(translations.bn, {
