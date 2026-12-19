@@ -9,7 +9,7 @@ const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 const db = getDatabase(app, firebaseConfig.databaseURL);
-let admin = null, users = [], subscriptions = {}, accountControls = {}, tickets = [], feedback = [];
+let admin = null, users = [], subscriptions = {}, accountControls = {}, tickets = [], feedback = [], appSettings = {}, announcements = {};
 const ACTIVITY_KEY="counterstock_admin_activity_v1";
 let activityLog=[];try{activityLog=JSON.parse(localStorage.getItem(ACTIVITY_KEY)||"[]");if(!Array.isArray(activityLog))activityLog=[];}catch{activityLog=[];}
 function logActivity(action,details){activityLog.unshift({at:Date.now(),action,details:details||"",admin:admin?.email||admin?.uid||"admin"});activityLog=activityLog.slice(0,200);try{localStorage.setItem(ACTIVITY_KEY,JSON.stringify(activityLog));}catch(e){console.warn(e);}renderActivity();}
@@ -28,7 +28,7 @@ function showAdmin(user) {
 function expiry(sub) { return Number(sub?.expiresAt)||0; }
 function isPaidActive(sub) { return sub?.status==="PAID" && expiry(sub)>Date.now(); }
 function tab(name) {
-  for (const n of ["users","subscriptions","tickets","feedback","settings","about","activity"]) {
+  for (const n of ["users","subscriptions","tickets","feedback","settings","about","activity","announcements","payments"]) {
     $(n+"Tab").classList.toggle("hidden",n!==name);
     document.querySelector('[data-tab="'+n+'"]').classList.toggle("active",n===name);
   }
@@ -61,13 +61,13 @@ onAuthStateChanged(auth,async user=>{
 async function refreshAll(){
  setNotice("Loading shared CounterStock data…");
  try{
-  const [u,s,c,t,f]=await Promise.all([
-   get(ref(db,"users")),get(ref(db,"subscriptions")),get(ref(db,"accountControls")),get(ref(db,"supportTickets")),get(ref(db,"userFeedback"))
+  const [u,s,c,t,f,settingsSnap,annSnap,serverLogSnap]=await Promise.all([
+   get(ref(db,"users")),get(ref(db,"subscriptions")),get(ref(db,"accountControls")),get(ref(db,"supportTickets")),get(ref(db,"userFeedback")),get(ref(db,"appSettings")),get(ref(db,"announcements")),get(ref(db,"admins/"+admin.uid+"/activityLogs"))
   ]);
   users=[];u.forEach(n=>users.push({uid:n.key,data:n.val()||{}}));
   subscriptions=s.val()||{};accountControls=c.val()||{};tickets=[];t.forEach(un=>un.forEach(tn=>tickets.push({...tn.val(),uid:un.key})));
-  feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));
-  renderStats();renderUsers();renderSubscriptions();renderTickets();renderFeedback();renderDashboardMetrics();renderNotifications();renderActivity();setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
+  feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));appSettings=settingsSnap.val()||{};announcements=annSnap.val()||{};const serverLogs=[];serverLogSnap.forEach(n=>serverLogs.push(n.val()));if(serverLogs.length)activityLog=serverLogs.sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,200);
+  renderStats();renderUsers();renderSubscriptions();renderTickets();renderFeedback();renderDashboardMetrics();renderNotifications();renderActivity();renderAnnouncements();renderPaymentHistory();$("firstYearPrice").value=Number(appSettings.firstYearPrice)||449;$("renewalPrice").value=Number(appSettings.renewalPrice)||599;setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
  }catch(err){console.error(err);setNotice("Could not load data. Check Firebase Realtime Database rules and network connection.",true);}
 }
 function renderStats(){
@@ -95,7 +95,7 @@ function renderUsers(){
  $("usersTable").querySelectorAll("[data-open-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.openUser)));
 }
 async function activatePlan(uid,kind,button){
- const amount=kind==="first"?449:599, label=kind==="first"?"First annual subscription":"Annual renewal";
+ const amount=kind==="first"?(Number(appSettings.firstYearPrice)||449):(Number(appSettings.renewalPrice)||599), label=kind==="first"?"First annual subscription":"Annual renewal";
  if(!confirm("Confirm that ₹"+amount+" payment has been received from this customer, then activate "+label+"?"))return;
  button.disabled=true;
  try{
@@ -132,6 +132,8 @@ function renderTickets(){
   finally{b.disabled=false;}
  }));
 }
+function renderPaymentHistory(){const rows=[];for(const [uid,s] of Object.entries(subscriptions)){const u=users.find(x=>x.uid===uid),shop=u?.data?.shopDetails?.name||uid,history=Array.isArray(s.history)?s.history:[];if(s.paymentStatus==="VERIFIED_BY_ADMIN"||history.length)rows.push({uid,shop,s,history});} $("paymentHistoryList").innerHTML=rows.length?rows.map(x=>"<article class=\"ticket\"><strong>"+esc(x.shop)+"</strong><p class=\"muted\">UID: "+esc(x.uid)+" · "+esc(date(x.s.updatedAt||x.s.startsAt))+"</p><p>₹"+esc(x.s.amount||"—")+" · "+esc(x.s.paymentStatus||x.s.status||"—")+"</p>"+x.history.map(y=>"<p class=\"muted\">Previous: "+esc(y.status||"—")+" · ₹"+esc(y.amount||"—")+" · "+esc(date(y.expiresAt))+"</p>").join("")+"</article>").join(""):"<p class=\"empty\">No stored payment history.</p>";}
+function renderAnnouncements(){const rows=Object.entries(announcements).map(([id,a])=>({id,...a}));$("announcementList").innerHTML=rows.length?rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(a=>"<article class=\"ticket\"><strong>"+esc(a.title)+"</strong><p>"+esc(a.message)+"</p><p class=\"muted\">"+esc(date(a.createdAt))+" · "+(a.active?"Active":"Inactive")+"</p><button data-ann-id=\""+esc(a.id)+"\" class=\"secondary\">"+(a.active?"Deactivate":"Activate")+"</button></article>").join(""):"<p class=\"empty\">No announcements.</p>";$("announcementList").querySelectorAll("[data-ann-id]").forEach(b=>b.addEventListener("click",async()=>{const a=announcements[b.dataset.annId];await update(ref(db,"announcements/"+b.dataset.annId),{active:!a.active,updatedAt:Date.now()});await refreshAll();}));}
 function renderFeedback(){
  feedback.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
  $("feedbackList").innerHTML=feedback.length?feedback.map(f=>'<article class="feedback"><strong>'+esc(f.category||"Feedback")+'</strong><p class="muted">Shop: '+esc(f.shopName||"—")+' · Owner: '+esc(f.ownerName||"—")+' · '+esc(f.email||"")+' · '+esc(date(f.createdAt))+'</p><p>'+esc(f.message||"")+'</p><small class="muted">UID: '+esc(f.uid)+'</small></article>').join(""):'<p class="empty">No feedback received yet.</p>';
@@ -139,6 +141,9 @@ function renderFeedback(){
 $("openUsersDashboard").addEventListener("click",()=>{$("dashboardHome").classList.add("hidden");$("adminWorkspace").classList.remove("hidden");tab("users");});
 document.querySelectorAll("[data-go-tab]").forEach(b=>b.addEventListener("click",()=>{$("dashboardHome").classList.add("hidden");$("adminWorkspace").classList.remove("hidden");tab(b.dataset.goTab);}));
 $("settingsRefresh").addEventListener("click",refreshAll);
+$("saveSubscriptionSettings").addEventListener("click",async()=>{const first=Number($("firstYearPrice").value),renewal=Number($("renewalPrice").value);if(!Number.isInteger(first)||!Number.isInteger(renewal)||first<1||renewal<1||first>100000||renewal>100000){alert("Enter valid prices.");return;}try{await update(ref(db,"appSettings"),{firstYearPrice:first,renewalPrice:renewal,updatedAt:Date.now(),updatedBy:admin.uid});appSettings={firstYearPrice:first,renewalPrice:renewal};logActivity("Subscription pricing updated","₹"+first+" / ₹"+renewal);setNotice("Pricing saved.");}catch(e){setNotice("Save failed. Publish updated Firebase Rules first.",true);}});
+$("publishAnnouncement").addEventListener("click",async()=>{const title=$("announcementTitle").value.trim(),message=$("announcementBody").value.trim();if(!title||!message){alert("Enter title and message.");return;}try{const item=push(ref(db,"announcements"));await set(item,{title:title.slice(0,100),message:message.slice(0,1500),active:true,createdAt:Date.now(),createdBy:admin.uid});$("announcementTitle").value="";$("announcementBody").value="";logActivity("Announcement published",title);await refreshAll();}catch(e){setNotice("Publish failed. Publish updated Firebase Rules first.",true);}});
+$("clearAnnouncement").addEventListener("click",async()=>{try{const changes={};for(const [id,a] of Object.entries(announcements))if(a.active)changes[id+"/active"]=false;if(Object.keys(changes).length)await update(ref(db,"announcements"),changes);await refreshAll();}catch(e){setNotice("Could not deactivate announcements. Check Firebase Rules.",true);}});
 $("backToDashboard").addEventListener("click",()=>{$("adminWorkspace").classList.add("hidden");$("dashboardHome").classList.remove("hidden");$("userDetailsModal").classList.add("hidden");});
 $("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classList.add("hidden"));
 $("userDetailsModal").addEventListener("click",e=>{if(e.target.id==="userDetailsModal")e.currentTarget.classList.add("hidden");});
