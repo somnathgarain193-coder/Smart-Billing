@@ -640,6 +640,78 @@ Object.assign(translations.hi, {
  "Expired":"समाप्त","Expiring soon":"जल्द समाप्त","Valid":"वैध"
 });
 
+// Page-specific translations must be registered AFTER all language dictionaries are initialized.
+Object.assign(translations.en, {
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে।":"Products with an expiry date entered in the product form will appear here.",
+ "৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"Products expiring within 30 days will be shown separately.",
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"Products with an expiry dates entered in the product form will appear here. Products expiring within 30 days will be shown separately.",
+ "আপনার Subscription-এর মেয়াদ শেষ হয়েছে। সব পেজ দেখা যাবে, কিন্তু Subscription নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।":"Your subscription has expired. You can view all pages, but business actions will remain disabled until you renew.",
+ "Subscription নবায়নের জন্য User Support Page-এ Ticket তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।":"To renew your subscription, create a ticket on the User Support page or contact WhatsApp Support.",
+ "দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।":"For quick assistance, contact us on WhatsApp or create an in-app support ticket.",
+ "সমস্যার সংক্ষিপ্ত শিরোনাম":"Briefly describe the issue",
+ "সমস্যাটি বিস্তারিত লিখুন...":"Describe the issue in detail...",
+ "Screenshot (সর্বোচ্চ 3টি, প্রতিটি Compress করে 200 KB-এর মধ্যে)":"Screenshot (up to 3 files, each compressed to 200 KB or less)",
+ "সমস্যার Screenshot নির্বাচন করুন। শুধু Image ফাইল গ্রহণ করা হবে। Screenshot স্বয়ংক্রিয়ভাবে ছোট করে সংরক্ষণ করা হবে।":"Select screenshots of the issue. Only image files are accepted. Screenshots will be compressed automatically before saving.",
+ "নিরাপত্তার জন্য Password, OTP বা Payment PIN লিখবেন না।":"For your security, do not enter your password, OTP, or payment PIN.",
+ "কোনো Reply নেই।":"No replies yet.",
+ "আপনার Reply লিখুন...":"Write your reply...",
+ "এখনও কোনো Ticket তৈরি করা হয়নি।":"You have not created any support tickets yet.",
+ "Ticket জমা হচ্ছে...":"Submitting ticket...",
+ "Screenshot compress হচ্ছে...":"Compressing screenshot...",
+ "Ticket সফলভাবে জমা হয়েছে। Ticket ID: ":"Ticket submitted successfully. Ticket ID: ",
+ "Ticket জমা হয়নি। Firebase Rules ও Internet পরীক্ষা করুন।":"Ticket was not submitted. Check Firebase Rules and your internet connection.",
+ "সমস্যা হয়েছে। Internet এবং Firebase Rules পরীক্ষা করুন।":"An error occurred. Check your internet connection and Firebase Rules.",
+ "A support request could not be completed. Check your connection and Firebase permissions.":"A support request could not be completed. Check your connection and Firebase permissions.",
+ "Support tickets could not be loaded. Please retry.":"Support tickets could not be loaded. Please retry.",
+ "লোড হচ্ছে...":"Loading...",
+ "Subscription history could not be loaded.":"Subscription history could not be loaded.",
+ "Could not load subscription information. Check your connection and Firebase permissions.":"Could not load subscription information. Check your connection and Firebase permissions.",
+ "Subscription history is unavailable.":"Subscription history is unavailable.",
+ "Could not initialize the subscription page. Check the app connection and Firebase setup.":"Could not initialize the subscription page. Check the app connection and Firebase setup."
+});
+Object.assign(translations.bn, {
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে।":"পণ্যের ফর্মে Expiry Date যোগ করলে এখানে দেখা যাবে।",
+ "৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।",
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"পণ্যের ফর্মে Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।",
+ "আপনার Subscription-এর মেয়াদ শেষ হয়েছে। সব পেজ দেখা যাবে, কিন্তু Subscription নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।":"আপনার Subscription-এর মেয়াদ শেষ হয়েছে। নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।",
+ "Subscription নবায়নের জন্য User Support Page-এ Ticket তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।":"Subscription নবায়নের জন্য User Support Page-এ Ticket তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।",
+ "দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।":"দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।",
+ "Briefly describe the issue":"সমস্যার সংক্ষিপ্ত শিরোনাম",
+ "Describe the issue in detail...":"সমস্যাটি বিস্তারিত লিখুন...",
+ "Screenshot (up to 3 files, each compressed to 200 KB or less)":"Screenshot (সর্বোচ্চ ৩টি, প্রতিটি ২০০ KB বা কম)",
+ "Select screenshots of the issue. Only image files are accepted. Screenshots will be compressed automatically before saving.":"সমস্যার Screenshot নির্বাচন করুন। শুধু Image ফাইল গ্রহণ করা হবে। Screenshot স্বয়ংক্রিয়ভাবে ছোট করে সংরক্ষণ করা হবে।",
+ "For your security, do not enter your password, OTP, or payment PIN.":"নিরাপত্তার জন্য Password, OTP বা Payment PIN লিখবেন না।",
+ "No replies yet.":"কোনো Reply নেই।",
+ "Write your reply...":"আপনার Reply লিখুন...",
+ "You have not created any support tickets yet.":"এখনও কোনো Ticket তৈরি করা হয়নি।",
+ "Submitting ticket...":"Ticket জমা হচ্ছে...",
+ "Compressing screenshot...":"Screenshot compress হচ্ছে...",
+ "Ticket submitted successfully. Ticket ID: ":"Ticket সফলভাবে জমা হয়েছে। Ticket ID: ",
+ "Ticket was not submitted. Check Firebase Rules and your internet connection.":"Ticket জমা হয়নি। Firebase Rules ও Internet পরীক্ষা করুন।",
+ "Loading...":"লোড হচ্ছে..."
+});
+Object.assign(translations.hi, {
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে।":"उत्पाद फ़ॉर्म में Expiry Date जोड़ने पर यहाँ दिखाई देगा।",
+ "৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"30 दिनों के भीतर समाप्त होने वाले उत्पाद अलग दिखाए जाएंगे।",
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"उत्पाद फ़ॉर्म में Expiry Date जोड़ने पर यहाँ दिखाई देंगे। 30 दिनों के भीतर समाप्त होने वाले उत्पाद अलग दिखाए जाएंगे।",
+ "আপনার Subscription-এর মেয়াদ শেষ হয়েছে। সব পেজ দেখা যাবে, কিন্তু Subscription নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের Button ও Option বন্ধ থাকবে।":"आपका सब्सक्रिप्शन समाप्त हो गया है। नवीनीकरण तक व्यावसायिक विकल्प बंद रहेंगे।",
+ "Subscription নবায়নের জন্য User Support Page-এ Ticket তৈরি করুন অথবা WhatsApp Support-এ যোগাযোগ করুন।":"नवीनीकरण के लिए User Support पर टिकट बनाएं या WhatsApp Support से संपर्क करें।",
+ "দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।":"त्वरित सहायता के लिए WhatsApp पर संपर्क करें या In-App Support Ticket बनाएं।",
+ "Briefly describe the issue":"समस्या का संक्षिप्त शीर्षक लिखें",
+ "Describe the issue in detail...":"समस्या का विस्तार से वर्णन करें...",
+ "Screenshot (up to 3 files, each compressed to 200 KB or less)":"स्क्रीनशॉट (अधिकतम 3, प्रत्येक 200 KB या कम)",
+ "Select screenshots of the issue. Only image files are accepted. Screenshots will be compressed automatically before saving.":"समस्या के स्क्रीनशॉट चुनें। केवल इमेज फ़ाइलें स्वीकार हैं। सेव करने से पहले स्क्रीनशॉट छोटे किए जाएंगे।",
+ "For your security, do not enter your password, OTP, or payment PIN.":"सुरक्षा के लिए Password, OTP या Payment PIN न लिखें।",
+ "No replies yet.":"अभी तक कोई जवाब नहीं है।",
+ "Write your reply...":"अपना जवाब लिखें...",
+ "You have not created any support tickets yet.":"आपने अभी तक कोई सपोर्ट टिकट नहीं बनाया है।",
+ "Submitting ticket...":"टिकट जमा हो रहा है...",
+ "Compressing screenshot...":"स्क्रीनशॉट छोटा किया जा रहा है...",
+ "Ticket submitted successfully. Ticket ID: ":"टिकट सफलतापूर्वक जमा हुआ। Ticket ID: ",
+ "Ticket was not submitted. Check Firebase Rules and your internet connection.":"टिकट जमा नहीं हुआ। Firebase Rules और इंटरनेट जांचें।",
+ "Loading...":"लोड हो रहा है..."
+});
+
 const selector = document.getElementById("languageSelector");
 Object.assign(translations.bn, {
  "Danger Zone":"সতর্কতামূলক বিভাগ",
