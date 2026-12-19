@@ -1608,7 +1608,8 @@ async function loadAllData(){
  // Migrate only the old generic default; never overwrite a shop name entered by the user.
  if (!shopDetails.name || shopDetails.name === "Universal Retail Shop") {
   shopDetails.name = "CounterStock";
-  await saveData("shopDetails", shopDetails);
+  // Expired accounts can open the app, but cannot write shop data.
+  if (!window.isSubscriptionLocked) await saveData("shopDetails", shopDetails);
  }
 
  userProfile=await dbGet("userProfile")||{};
@@ -1618,7 +1619,7 @@ async function loadAllData(){
  if(!userProfile.email&&loginEmail){userProfile.email=loginEmail;profileChanged=true;}
  if(!userProfile.name&&derivedName){userProfile.name=derivedName;profileChanged=true;}
  if(!userProfile.phone&&identity.phoneNumber){userProfile.phone=identity.phoneNumber;profileChanged=true;}
- if(profileChanged) await saveData("userProfile",userProfile);
+ if(profileChanged && !window.isSubscriptionLocked) await saveData("userProfile",userProfile);
  window.dispatchEvent(new Event("shop-profile-updated"));
 }
 
@@ -2923,7 +2924,7 @@ async function startApp(){
   if(!userProfile.email&&loginEmail){userProfile.email=loginEmail;profileChanged=true;}
   if(!userProfile.name&&gmailOwner){userProfile.name=gmailOwner;profileChanged=true;}
   if(!userProfile.phone&&identity.phoneNumber){userProfile.phone=identity.phoneNumber;profileChanged=true;}
-  if(profileChanged) await saveData("userProfile",userProfile);
+  if(profileChanged && !window.isSubscriptionLocked) await saveData("userProfile",userProfile);
 
   if(typeof window.initAdvancedPOS==="function") window.initAdvancedPOS();
   refreshAll();
