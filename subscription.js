@@ -29,7 +29,7 @@ function addSubscriptionPage() {
    <div class="form-grid">
     <div class="card" style="border:1px solid #2563eb;box-shadow:none;margin:0">
      <h3>First Subscription Offer</h3>
-     <p style="font-size:28px;font-weight:bold;color:#173b67">₹449 <span class="muted" style="font-size:14px">/ year</span></p>
+     <p style="font-size:28px;font-weight:bold;color:#173b67">₹449</p>
      <p class="muted">Special price for your first annual subscription. Admin confirmation required.</p>
      <button type="button" class="btn btn-success mt-10" id="firstYearOfferButton" data-upi-amount="449">Pay ₹449 with UPI</button><p id="firstYearOfferUsed" class="muted mt-10" hidden>✓ First-year offer ইতিমধ্যে ব্যবহার করা হয়েছে। এই অফার আবার নেওয়া যাবে না।</p>
     </div>
