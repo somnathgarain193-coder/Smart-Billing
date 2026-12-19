@@ -9,7 +9,7 @@ const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 const db = getDatabase(app, firebaseConfig.databaseURL);
-let admin = null, users = [], subscriptions = {}, tickets = [], feedback = [];
+let admin = null, users = [], subscriptions = {}, accountControls = {}, tickets = [], feedback = [];
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date = v => v ? new Date(Number(v)).toLocaleString() : "Not set";
 const setNotice = (msg, bad=false) => { $("notice").textContent=msg; $("notice").classList.toggle("error",bad); };
@@ -55,11 +55,11 @@ onAuthStateChanged(auth,async user=>{
 async function refreshAll(){
  setNotice("Loading shared CounterStock data…");
  try{
-  const [u,s,t,f]=await Promise.all([
-   get(ref(db,"users")),get(ref(db,"subscriptions")),get(ref(db,"supportTickets")),get(ref(db,"userFeedback"))
+  const [u,s,c,t,f]=await Promise.all([
+   get(ref(db,"users")),get(ref(db,"subscriptions")),get(ref(db,"accountControls")),get(ref(db,"supportTickets")),get(ref(db,"userFeedback"))
   ]);
   users=[];u.forEach(n=>users.push({uid:n.key,data:n.val()||{}}));
-  subscriptions=s.val()||{};tickets=[];t.forEach(un=>un.forEach(tn=>tickets.push({...tn.val(),uid:un.key})));
+  subscriptions=s.val()||{};accountControls=c.val()||{};tickets=[];t.forEach(un=>un.forEach(tn=>tickets.push({...tn.val(),uid:un.key})));
   feedback=[];f.forEach(un=>un.forEach(fn=>feedback.push({...fn.val(),uid:un.key})));
   renderStats();renderUsers();renderTickets();renderFeedback();setNotice("Connected to the CounterStock Firebase project. Data refreshed.");
  }catch(err){console.error(err);setNotice("Could not load data. Check Firebase Realtime Database rules and network connection.",true);}
@@ -72,16 +72,19 @@ function renderStats(){
 }
 function renderUsers(){
  const q=$("userSearch").value.trim().toLowerCase();
- const list=users.filter(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return [uid,shop.name,owner.name,owner.email,data.email].join(" ").toLowerCase().includes(q);});
+ const list=users.filter(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return [uid,shop.name,owner.name,owner.email,owner.mobile,owner.mobileNumber,owner.phone,data.email].join(" ").toLowerCase().includes(q);});
  $("usersTable").innerHTML=list.length?'<table><thead><tr><th>Shop / Owner</th><th>User UID</th><th>Subscription</th><th>Admin actions</th></tr></thead><tbody>'+list.map(({uid,data})=>{
- const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{};
+ const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{},control=accountControls[uid]||{},blocked=control.blocked===true,required=control.subscriptionRequired!==false;
  const status=s.status||"NO PLAN";
  const hasPriorSubscription=Boolean(s.history?.length||s.startsAt||s.expiresAt||s.status);
  const planAction=hasPriorSubscription?'<button data-plan="renew" data-uid="'+esc(uid)+'">Renew ₹599/year</button>':'<button class="success" data-plan="first" data-uid="'+esc(uid)+'">Activate ₹449 first year</button>';
- return '<tr><td><strong>'+esc(shop.name||"Shop not named")+'</strong><br>'+esc(owner.name||"Owner not named")+'<br><span class="muted">'+esc(owner.email||data.email||"") + '</span></td><td>'+esc(uid)+'</td><td><strong>'+esc(status)+'</strong><br><span class="muted">Expires: '+esc(date(s.expiresAt))+'</span></td><td><div class="actions">'+planAction+'<button class="secondary" data-refresh="1">Refresh</button></div></td></tr>';
+ return '<tr><td><strong>'+esc(shop.name||"Shop not named")+'</strong><br>'+esc(owner.name||"Owner not named")+'<br><span class="muted">'+esc(owner.email||data.email||"") + '</span><br><span class="muted">'+(blocked?'<strong style="color:#b42318">BLOCKED</strong>':'Active')+' · '+(required?'Subscription required':'Free access')+'</span></td><td>'+esc(uid)+'</td><td><strong>'+esc(status)+'</strong><br><span class="muted">Expires: '+esc(date(s.expiresAt))+'</span></td><td><div class="actions"><button class="secondary" data-user-details="'+esc(uid)+'">View Details</button><button class="'+(blocked?'success':'danger')+'" data-user-block="'+esc(uid)+'">'+(blocked?'Unblock':'Block')+'</button><button class="'+(required?'success':'secondary')+'" data-subscription-mode="'+esc(uid)+'">'+(required?'Subscription ON':'Free ON')+'</button>'+planAction+'<button class="secondary" data-refresh="1">Refresh</button></div></td></tr>';
  }).join("")+'</tbody></table>':'<p class="empty">No matching users.</p>';
  $("usersTable").querySelectorAll("[data-plan]").forEach(b=>b.addEventListener("click",()=>activatePlan(b.dataset.uid,b.dataset.plan,b)));
  $("usersTable").querySelectorAll("[data-refresh]").forEach(b=>b.addEventListener("click",refreshAll));
+ $("usersTable").querySelectorAll("[data-user-details]").forEach(b=>b.addEventListener("click",()=>{const item=users.find(x=>x.uid===b.dataset.userDetails);if(!item)return;const d=item.data||{},shop=d.shopDetails||{},owner=d.userProfile||{},plan=subscriptions[item.uid]||{};alert("USER DETAILS\n\nShop: "+(shop.name||"Not provided")+"\nBusiness category: "+(shop.category||shop.businessCategory||"Not provided")+"\nOwner: "+(owner.name||"Not provided")+"\nEmail: "+(owner.email||d.email||"Not provided")+"\nMobile: "+(owner.mobile||owner.mobileNumber||owner.phone||"Not provided")+"\nUID: "+item.uid+"\nSubscription: "+(plan.status||"NO PLAN")+"\nExpiry: "+date(plan.expiresAt));}));
+ $("usersTable").querySelectorAll("[data-user-block]").forEach(b=>b.addEventListener("click",async()=>{const uid=b.dataset.userBlock,next=accountControls[uid]?.blocked!==true;if(!confirm((next?"Block":"Unblock")+" this user?"))return;b.disabled=true;try{await update(ref(db,"accountControls/"+uid),{blocked:next,updatedAt:Date.now(),updatedBy:admin.uid});await refreshAll();}catch(e){console.error(e);setNotice("Block status update failed. Check Firebase Rules.",true);}finally{b.disabled=false;}}));
+ $("usersTable").querySelectorAll("[data-subscription-mode]").forEach(b=>b.addEventListener("click",async()=>{const uid=b.dataset.subscriptionMode,next=accountControls[uid]?.subscriptionRequired===false;if(!confirm(next?"Turn OFF subscription requirement and allow free app access?":"Turn ON subscription requirement for this user?"))return;b.disabled=true;try{await update(ref(db,"accountControls/"+uid),{subscriptionRequired:!next,updatedAt:Date.now(),updatedBy:admin.uid});await refreshAll();}catch(e){console.error(e);setNotice("Subscription access setting failed. Check Firebase Rules.",true);}finally{b.disabled=false;}}));
 }
 async function activatePlan(uid,kind,button){
  const amount=kind==="first"?449:599, label=kind==="first"?"First annual subscription":"Annual renewal";
