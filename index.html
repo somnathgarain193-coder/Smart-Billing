@@ -1148,6 +1148,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  </div>
 
+ <div class="card"><h3>Bulk Product Import (CSV)</h3><p class="muted">CSV columns: name,category,brand,model,barcode,purchase,selling,qty,expiry. Existing matching barcode or product name will be skipped.</p><input id="csProductCsv" type="file" accept=".csv,text/csv"><div class="button-row"><button class="btn btn-success" type="button" onclick="importCSProducts()">Import Products</button><button class="btn btn-light" type="button" onclick="downloadProductCsvTemplate()">Download CSV Template</button></div></div>
  <div class="card">
   <h3>Product List</h3>
 
@@ -1173,6 +1174,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    </table>
   </div>
 
+  <div class="button-row"><button class="btn btn-light" type="button" onclick="printBarcodeLabels()">🏷️ Print Barcode Labels</button></div>
  </div>
 
 </section>
@@ -1203,6 +1205,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <div class="form-group">
     <label>Quantity to Add</label>
     <input type="number" id="stockQty" min="1" step="1">
+   </div>
+   <div class="form-group full"><label>Stock Adjustment Reason</label><input id="stockReason" maxlength="160" placeholder="e.g. Opening stock, damaged item, correction">
    </div>
 
   </div>
@@ -1246,6 +1250,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <h3>Purchase History</h3>
   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Cost</th><th>Total</th><th>Reference</th></tr></thead><tbody id="csPurchaseTable"></tbody></table></div>
  </div>
+ <div class="card"><h3>Supplier Payment Tracking</h3><div class="form-grid"><div class="form-group"><label>Purchase Record</label><select id="csSupplierPaymentPurchase"></select></div><div class="form-group"><label>Payment Amount (₹)</label><input id="csSupplierPaymentAmount" type="number" min="0.01" step="0.01"></div><div class="form-group"><label>Payment Method</label><select id="csSupplierPaymentMethod"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select></div></div><button class="btn btn-success" type="button" onclick="recordSupplierPayment()">Record Supplier Payment</button><div class="table-wrap mt-15"><table><thead><tr><th>Supplier</th><th>Purchase</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment History</th></tr></thead><tbody id="csSupplierBalanceTable"></tbody></table></div></div>
+ <div class="card"><h3>Purchase Return</h3><div class="form-grid"><div class="form-group"><label>Purchase Record</label><select id="csPurchaseReturnSelect"></select></div><div class="form-group"><label>Return Quantity</label><input id="csPurchaseReturnQty" type="number" min="1" step="1"></div><div class="form-group full"><label>Return Reason</label><input id="csPurchaseReturnReason" maxlength="160"></div></div><button class="btn btn-warning" type="button" onclick="recordPurchaseReturn()">Record Purchase Return</button><div class="table-wrap mt-15"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty Returned</th><th>Reason</th></tr></thead><tbody id="csPurchaseReturnTable"></tbody></table></div></div>
 </section>
 
 <!-- BILLING PAGE -->
@@ -1607,6 +1613,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 <section id="customers" class="page">
  <div class="cs-page-heading"><span class="cs-page-icon icon-profile">👥</span><div><h2>Customer Management</h2><p>Customer directory and purchase history</p></div></div>
  <div class="card"><h3>Customers</h3><input id="csCustomerSearch" placeholder="Search customer name or mobile..." oninput="renderCSCustomers()"><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Bills</th><th>Total Purchase</th><th>Action</th></tr></thead><tbody id="csCustomerTable"></tbody></table></div></div>
+ <div class="card"><h3>Customer Due Collection</h3><p class="muted">Invoice অনুযায়ী বাকি টাকা গ্রহণ করে রেকর্ড করুন।</p><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Invoice</th><th>Total Due</th><th>Collect</th><th>Action</th></tr></thead><tbody id="csDueTable"></tbody></table></div></div>
  <div class="card" id="csCustomerDetail" hidden><h3 id="csCustomerTitle"></h3><p id="csCustomerSummary"></p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Amount</th></tr></thead><tbody id="csCustomerBills"></tbody></table></div></div>
 </section>
 <section id="staff" class="page">
@@ -4018,6 +4025,120 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
  window.deleteCSStaff=async function(id){const old=csStaff.slice();csStaff=csStaff.filter(x=>x.id!==id);try{await save("csStaff",csStaff);render();}catch(e){csStaff=old;notify("Staff delete failed.","error");}};
  const oldInit=window.initCounterStockEnhancements;window.initCounterStockEnhancements=function(){if(oldInit)oldInit();render();};
  const oldRefresh=window.refreshAll;if(oldRefresh)window.refreshAll=function(){oldRefresh.apply(this,arguments);render();};
+})();
+</script>
+
+<script>
+(function(){
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const money=v=>"₹"+(Number(v)||0).toFixed(2);
+ const key="counterstock-offline-bills-v1";
+ const pending=()=>{try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(_){return []}};
+ const setPending=x=>localStorage.setItem(key,JSON.stringify(x));
+ const byId=id=>document.getElementById(id);
+ const safeSave=(k,v)=>window.firebaseSaveData(k,v);
+ function due(inv){return Math.max(0,Number(inv.balanceDue??(Number(inv.grandTotal||0)-Number(inv.amountPaid||0)))||0);}
+ function renderDues(){
+  const body=byId("csDueTable");if(!body)return;
+  const rows=(salesHistory||[]).filter(x=>due(x)>.009&&x.mobile);
+  body.innerHTML=rows.map(x=>'<tr><td>'+esc(x.customer)+'</td><td>'+esc(x.mobile)+'</td><td>'+esc(x.id)+'</td><td>'+money(due(x))+'</td><td><input aria-label="Amount to collect" id="dueAmt-'+esc(x.id)+'" type="number" min="0.01" max="'+due(x)+'" step="0.01" style="width:95px"></td><td><button class="btn btn-success" onclick="collectCustomerDue(\''+esc(x.id)+'\')">Collect</button> <a href="https://wa.me/'+String(x.mobile).replace(/\D/g,"")+'?text='+encodeURIComponent("Reminder: ₹"+due(x).toFixed(2)+" due for invoice "+x.id+" at "+(shopDetails.name||"our shop"))+'" target="_blank" rel="noopener">Remind</a></td></tr>').join("")||'<tr><td colspan="6">No outstanding customer dues.</td></tr>';
+ }
+ window.collectCustomerDue=async function(id){
+  const inv=salesHistory.find(x=>x.id===id);if(!inv)return;
+  const amount=Number(byId("dueAmt-"+id)?.value);
+  if(!Number.isFinite(amount)||amount<=0||amount>due(inv)+.001){notify("Enter a valid collection amount.","error");return;}
+  const old=JSON.parse(JSON.stringify(inv));inv.amountPaid=Number(inv.amountPaid||0)+amount;inv.balanceDue=Math.max(0,Number(inv.grandTotal||0)-inv.amountPaid);
+  inv.duePayments=Array.isArray(inv.duePayments)?inv.duePayments:[];inv.duePayments.push({date:new Date().toISOString(),amount,method:"Cash/Manual"});
+  try{await safeSave("salesHistory",salesHistory);renderDues();notify("Customer payment recorded.");}
+  catch(e){Object.assign(inv,old);notify("Payment save failed: "+(e.message||"Firebase error"),"error");}
+ };
+ function parseCSV(text){
+  const out=[];let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'&&q&&text[i+1]==='"'){cell+='"';i++;}else if(c==='"')q=!q;else if(c===","&&!q){row.push(cell);cell="";}else if((c==="\n"||c==="\r")&&!q){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))out.push(row);row=[];cell="";}else cell+=c;}
+  row.push(cell);if(row.some(v=>v.trim()))out.push(row);return out;
+ }
+ window.downloadProductCsvTemplate=function(){const blob=new Blob(["name,category,brand,model,barcode,purchase,selling,qty,expiry\nSample Product,Grocery,Brand,,890000000001,10,15,20,2027-12-31"],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="counterstock-product-template.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
+ window.importCSProducts=async function(){
+  const f=byId("csProductCsv")?.files?.[0];if(!f){notify("Select a CSV file.","error");return;}if(f.size>2*1024*1024){notify("CSV must be under 2 MB.","error");return;}
+  try{const rows=parseCSV((await f.text()).replace(/^\uFEFF/,""));if(rows.length<2)throw new Error("CSV has no product rows.");
+   const heads=rows.shift().map(x=>x.trim().toLowerCase()),idx=k=>heads.indexOf(k),get=(r,k)=>idx(k)<0?"":String(r[idx(k)]??"").trim();
+   if(idx("name")<0||idx("selling")<0)throw new Error("CSV must include name and selling columns.");
+   const seenNames=new Set(products.map(p=>(p.name||"").trim().toLowerCase())),seenCodes=new Set(products.map(p=>(p.barcode||"").trim()).filter(Boolean));let added=0,skipped=0;
+   const next=products.slice();
+   rows.forEach((r,i)=>{const name=get(r,"name"),barcode=get(r,"barcode"),purchase=Number(get(r,"purchase")||0),selling=Number(get(r,"selling")),qty=Number(get(r,"qty")||0);if(!name||!Number.isFinite(purchase)||purchase<0||!Number.isFinite(selling)||selling<0||!Number.isInteger(qty)||qty<0||seenNames.has(name.toLowerCase())||(barcode&&seenCodes.has(barcode))){skipped++;return;}const category=get(r,"category")||"Other";next.push({id:"CSV-"+Date.now()+"-"+i,name,category,brand:get(r,"brand"),model:get(r,"model"),barcode,purchase,selling,qty,expiry:get(r,"expiry"),tracking:"quantity",image:""});seenNames.add(name.toLowerCase());if(barcode)seenCodes.add(barcode);added++;});
+   if(!added)throw new Error("No new valid products found.");await safeSave("products",next);products=next;refreshAll();notify(added+" products imported; "+skipped+" skipped.");
+  }catch(e){notify(e.message||"CSV import failed.","error");}
+ };
+ window.printBarcodeLabels=function(){
+  if(!products.length){notify("No products to print.","error");return;}
+  const html=products.map(p=>'<div class="label"><b>'+esc(p.name)+'</b><div class="bars">|||| ||| || |||||</div><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
+  const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
+  w.document.write('<html><head><title>Product Labels</title><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:10px;text-align:center;break-inside:avoid}.bars{font:26px monospace;letter-spacing:-3px;margin:4px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
+ };
+ const oldAddStock=window.addStock;window.addStock=async function(){
+  const p=products.find(x=>x.id===byId("stockProduct")?.value),before=Number(p?.qty)||0,qty=Number(byId("stockQty")?.value),reason=byId("stockReason")?.value.trim()||"Stock added";
+  if(!p){return oldAddStock.apply(this,arguments);}
+  await oldAddStock.apply(this,arguments);
+  if(Number(p.qty)===before+qty){csStockHistory=Array.isArray(csStockHistory)?csStockHistory:[];csStockHistory.push({date:new Date().toISOString(),productId:p.id,productName:p.name,movement:"Adjustment +",qty,balance:p.qty,reason});try{await safeSave("csStockHistory",csStockHistory);}catch(e){notify("Stock updated, but adjustment reason could not be saved.","error");}byId("stockReason").value="";}
+ };
+ function renderPurchasesExtra(){
+  const sel=byId("csSupplierPaymentPurchase"),ret=byId("csPurchaseReturnSelect");if(!sel||!ret)return;
+  const opts=(csPurchases||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.supplierName)+" — "+esc(p.productName)+" — "+esc(p.id)+'</option>').join("");
+  sel.innerHTML='<option value="">Select purchase</option>'+opts;ret.innerHTML='<option value="">Select purchase</option>'+opts;
+  const bal=byId("csSupplierBalanceTable");if(bal)bal.innerHTML=(csPurchases||[]).map(p=>{const paid=(p.payments||[]).reduce((s,x)=>s+(Number(x.amount)||0),0),returned=(Number(p.returnedQty)||0)*(Number(p.unitCost)||0),balance=Math.max(0,(Number(p.total)||0)-returned-paid);return '<tr><td>'+esc(p.supplierName)+'</td><td>'+esc(p.id)+'</td><td>'+money(p.total)+'</td><td>'+money(paid)+'</td><td>'+money(balance)+'</td><td>'+((p.payments||[]).length)+' payment(s)</td></tr>';}).join("")||'<tr><td colspan="6">No purchase records.</td></tr>';
+  const hist=byId("csPurchaseReturnTable");if(hist)hist.innerHTML=(csPurchases||[]).filter(p=>(Number(p.returnedQty)||0)>0).map(p=>'<tr><td>'+esc(p.returnDate||"")+'</td><td>'+esc(p.supplierName)+'</td><td>'+esc(p.productName)+'</td><td>'+Number(p.returnedQty)+'</td><td>'+esc(p.returnReason||"")+'</td></tr>').join("")||'<tr><td colspan="5">No returns recorded.</td></tr>';
+ }
+ window.recordSupplierPayment=async function(){
+  const p=csPurchases.find(x=>x.id===byId("csSupplierPaymentPurchase").value),amount=Number(byId("csSupplierPaymentAmount").value);
+  if(!p||!Number.isFinite(amount)||amount<=0){notify("Select purchase and enter a valid amount.","error");return;}
+  const paid=(p.payments||[]).reduce((s,x)=>s+(Number(x.amount)||0),0),due=Math.max(0,(Number(p.total)||0)-(Number(p.returnedQty)||0)*(Number(p.unitCost)||0)-paid);
+  if(amount>due+.001){notify("Payment cannot exceed supplier balance.","error");return;}
+  const old=JSON.parse(JSON.stringify(p));p.payments=Array.isArray(p.payments)?p.payments:[];p.payments.push({date:new Date().toISOString(),amount,method:byId("csSupplierPaymentMethod").value});
+  try{await safeSave("csPurchases",csPurchases);byId("csSupplierPaymentAmount").value="";renderPurchasesExtra();notify("Supplier payment recorded.");}catch(e){Object.assign(p,old);notify("Payment save failed.","error");}
+ };
+ window.recordPurchaseReturn=async function(){
+  const p=csPurchases.find(x=>x.id===byId("csPurchaseReturnSelect").value),qty=Number(byId("csPurchaseReturnQty").value),reason=byId("csPurchaseReturnReason").value.trim(),product=p&&products.find(x=>x.id===p.productId);
+  const max=Number(p?.qty||0)-Number(p?.returnedQty||0);
+  if(!p||!product||!Number.isInteger(qty)||qty<=0||qty>max||qty>Number(product.qty)){notify("Check purchase and return quantity; stock must be available.","error");return;}
+  const oldP=JSON.parse(JSON.stringify(p)),oldQty=product.qty;p.returnedQty=(Number(p.returnedQty)||0)+qty;p.returnDate=new Date().toISOString().slice(0,10);p.returnReason=reason||"Supplier return";product.qty=Number(product.qty)-qty;
+  try{await safeSave("products",products);await safeSave("csPurchases",csPurchases);byId("csPurchaseReturnQty").value="";byId("csPurchaseReturnReason").value="";refreshAll();renderPurchasesExtra();notify("Purchase return recorded; stock reduced.");}catch(e){Object.assign(p,oldP);product.qty=oldQty;notify("Return save failed. Check connection.","error");}
+ };
+ const oldRender=window.initCounterStockEnhancements;
+ function extraRender(){renderDues();renderPurchasesExtra();const status=byId("offlineSyncStatus");if(status)status.textContent=pending().length+" offline bill(s) waiting to sync.";}
+ const oldRefresh=window.refreshAll;if(oldRefresh)window.refreshAll=function(){oldRefresh.apply(this,arguments);extraRender();};
+ if(oldRender)window.initCounterStockEnhancements=function(){oldRender();extraRender();};
+ const oldGenerate=window.generateBill;
+ window.generateBill=async function(){
+  if(navigator.onLine)return oldGenerate.apply(this,arguments);
+  if(!cart.length){notify("Add products before generating the bill.","error");return;}
+  const t=cartTotals(),customer=byId("customerName").value.trim()||"Walk-in Customer",mobile=byId("customerMobile").value.trim();
+  const invoice={id:"OFF-"+Date.now(),date:new Date().toISOString(),customer,mobile,items:cart.map(x=>({...x})),grossSubtotal:t.gross,itemDiscountTotal:t.itemDiscount,billDiscountTotal:t.billDiscount,subtotal:t.subtotal,gstRate:Number(byId("gstRate").value)||0,gst:t.gst,grandTotal:t.grandTotal,paymentMethod:byId("posPayment")?.value||"Cash",amountPaid:0,balanceDue:t.grandTotal,syncStatus:"pending"};
+  const received=Number(byId("posReceived")?.value)||0;invoice.amountPaid=Math.min(invoice.grandTotal,received);invoice.balanceDue=Math.max(0,invoice.grandTotal-invoice.amountPaid);
+  const changes=cart.map(x=>({productId:x.productId,qty:x.qty}));for(const x of cart){const p=products.find(y=>y.id===x.productId);if(!p||Number(p.qty)<x.qty){notify("Cached stock is insufficient; connect to internet to verify.","error");return;}}
+  for(const x of changes){const p=products.find(y=>y.id===x.productId);p.qty-=x.qty;}
+  salesHistory.push(invoice);const q=pending();q.push({invoice,changes});setPending(q);
+  cart=[];byId("customerName").value="";byId("customerMobile").value="";renderCart();refreshAll();renderInvoice(invoice);notify("Offline bill saved on this device. It will sync when internet returns.");return;
+ };
+ async function syncOfflineBills(){
+  if(!navigator.onLine||!window.isUserAuthenticated||!pending().length)return;
+  let q=pending();
+  for(let i=0;i<q.length;i++){
+   const item=q[i];try{
+    const freshProducts=await window.firebaseGetData("products")||[],freshSales=await window.firebaseGetData("salesHistory")||[];
+    if(freshSales.some(x=>x.id===item.invoice.id)){q.splice(i--,1);setPending(q);continue;}
+    const next=freshProducts.map(p=>({...p}));let conflict=false;
+    for(const change of item.changes){const p=next.find(x=>x.id===change.productId);if(!p||Number(p.qty)<change.qty){conflict=true;break;}p.qty=Number(p.qty)-change.qty;}
+    if(conflict){item.conflict="Stock changed before offline sync";continue;}
+    item.invoice.syncStatus="synced";freshSales.push(item.invoice);
+    await safeSave("products",next);await safeSave("salesHistory",freshSales);products=next;salesHistory=freshSales;q.splice(i--,1);setPending(q);
+   }catch(e){break;}
+  }
+  setPending(q);refreshAll();extraRender();
+ }
+ window.addEventListener("online",()=>setTimeout(syncOfflineBills,1200));
+ window.addEventListener("load",()=>setTimeout(syncOfflineBills,1800));
+ window.syncCounterStockOfflineBills=syncOfflineBills;
+ document.addEventListener("DOMContentLoaded",extraRender);
 })();
 </script>
 </body>
