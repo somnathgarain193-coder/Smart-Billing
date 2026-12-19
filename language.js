@@ -727,6 +727,9 @@ Object.assign(translations.hi, {
 
 // Login and Sign Up screen translations (registered after all dictionaries are initialized).
 Object.assign(translations.en, {
+ "Internet সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।":"Check your internet connection and try again.",
+ "নতুন Account নেই?":"No account yet?",
+ "আগে থেকেই Account আছে?":"Already have an account?",
  "আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।":"Log in to your Shop Management Account or create a new account.",
  "Email অথবা 10 digit mobile number":"Email or 10-digit mobile number",
  "আপনার পাসওয়ার্ড":"Your password",
@@ -743,6 +746,9 @@ Object.assign(translations.en, {
  "Google Account যাচাই করা হচ্ছে...":"Verifying your Google Account..."
 });
 Object.assign(translations.bn, {
+ "Check your internet connection and try again.":"ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+ "No account yet?":"নতুন Account নেই?",
+ "Already have an account?":"আগে থেকেই Account আছে?",
  "Log in to your Shop Management Account or create a new account.":"আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।",
  "Email Address / Mobile Number":"ইমেল ঠিকানা / মোবাইল নম্বর",
  "Email or 10-digit mobile number":"ইমেল অথবা ১০ সংখ্যার মোবাইল নম্বর",
@@ -761,6 +767,10 @@ Object.assign(translations.bn, {
  "Verifying your Google Account...":"আপনার Google Account যাচাই করা হচ্ছে..."
 });
 Object.assign(translations.hi, {
+ "Internet সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।":"अपना इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।",
+ "Check your internet connection and try again.":"अपना इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।",
+ "No account yet?":"अभी अकाउंट नहीं है?",
+ "Already have an account?":"पहले से अकाउंट है?",
  "Log in to your Shop Management Account or create a new account.":"अपने Shop Management Account में लॉगिन करें या नया अकाउंट बनाएं।",
  "Email Address / Mobile Number":"ईमेल पता / मोबाइल नंबर",
  "Email or 10-digit mobile number":"ईमेल या 10 अंकों का मोबाइल नंबर",
