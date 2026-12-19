@@ -898,6 +898,9 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <button id="googleLoginButton" class="google-login-button" type="button" onclick="googleLogin()"><span class="google-mark" aria-hidden="true">G</span> Continue with Google</button>
   <p class="auth-switch" id="forgotPasswordRow"><button id="forgotPasswordButton" type="button" onclick="forgotPassword()">Forgot Password?</button></p>
   <div class="auth-switch"><span id="authSwitchText">নতুন Account নেই?</span> <button id="authSwitchButton" type="button" onclick="toggleAuthMode()">Sign Up</button></div>
+  <div id="signupLegalConsent" class="auth-switch hidden" style="text-align:left">
+   <label style="display:flex;gap:8px;align-items:flex-start;line-height:1.5"><input id="acceptLegalTerms" type="checkbox" style="margin-top:4px;flex:0 0 auto"> <span>আমি <a href="./terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a>, <a href="./privacy.html" target="_blank" rel="noopener">Privacy Policy</a> এবং <a href="./refund.html" target="_blank" rel="noopener">Refund Policy</a> পড়েছি ও সম্মত।</span></label>
+  </div>
   <div id="phoneGate" class="hidden" style="margin-top:14px">
    <p><strong>Account চালু করতে Mobile Number দিন</strong></p>
    <p class="muted">একটি Mobile Number শুধু একটি CounterStock Account-এ ব্যবহার করা যাবে। OTP যাচাই এই Free Plan সংস্করণে নেই।</p>
@@ -1742,8 +1745,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <h3>App Settings</h3>
    <div class="form-group"><label for="languageSelector">Language</label><select id="languageSelector"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option><option value="as">অসমীয়া</option><option value="gu">ગુજરાતી</option><option value="kn">ಕನ್ನಡ</option><option value="ml">മലയാളം</option><option value="mr">मराठी</option><option value="or">ଓଡ଼ିଆ</option><option value="pa">ਪੰਜਾਬੀ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="ur">اردو</option><option value="ar">العربية</option><option value="zh">中文</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="es">Español</option><option value="pt">Português</option><option value="ru">Русский</option></select></div>
    <div class="button-row"><button class="btn btn-light" type="button" id="darkModeButton" onclick="toggleDarkMode()">🌙 Enable Dark Mode</button></div>
-   <div class="button-row"><button class="btn btn-light" type="button" onclick="showTermsOfService()">App Terms of Service</button></div>
-   <div id="termsOfServicePanel" class="card" hidden><h3>Terms of Service</h3><p class="muted">Use this application for lawful shop management and billing. Keep your login credentials private. You are responsible for invoice accuracy, tax settings, backups and business records. Subscription access is subject to the active plan.</p></div>
+   <div class="button-row" style="display:flex;flex-wrap:wrap;gap:8px"><a class="btn btn-light" href="./terms.html" target="_blank" rel="noopener">📄 Terms &amp; Conditions</a><a class="btn btn-light" href="./privacy.html" target="_blank" rel="noopener">🔒 Privacy Policy</a><a class="btn btn-light" href="./refund.html" target="_blank" rel="noopener">💳 Refund Policy</a></div>
   </div>
   <div class="card"><h3>Send Feedback</h3><p class="muted">আপনার মতামত সরাসরি Admin Feedback Page-এ পৌঁছাবে।</p>
    <div class="form-group"><label for="feedbackCategory">Feedback Category</label><select id="feedbackCategory"><option>Suggestion</option><option>Bug Report</option><option>App Experience</option><option>Other</option></select></div>
@@ -3742,6 +3744,9 @@ window.toggleAuthMode = () => {
  document.getElementById("emailLabel").textContent="Email Address";
  phoneGroup.classList.toggle("hidden",authMode!=="signup");
  document.getElementById("signupPhone").required=authMode==="signup";
+ document.getElementById("signupLegalConsent").classList.toggle("hidden",authMode!=="signup");
+ document.getElementById("acceptLegalTerms").required=authMode==="signup";
+ if(authMode!=="signup") document.getElementById("acceptLegalTerms").checked=false;
  document.getElementById("otpGroup").classList.add("hidden");
   document.getElementById("recaptcha-container").classList.add("hidden");
  document.getElementById("loginMessage").textContent = "";
@@ -3761,6 +3766,7 @@ window.accountSubmit = async event => {
  loginButton.disabled=true;
  try {
   if(authMode==="signup") {
+   if(!document.getElementById("acceptLegalTerms").checked) throw new Error("Account তৈরি করতে Terms, Privacy ও Refund Policy-তে সম্মতি দিন।");
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new Error("সঠিক Email Address লিখুন।");
    const phone=normalizePhone(document.getElementById("signupPhone").value);
    if(password.length<6) throw new Error("Password কমপক্ষে ৬ অক্ষরের হতে হবে।");
