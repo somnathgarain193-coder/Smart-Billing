@@ -6,9 +6,9 @@
 
 1. Firebase Console → Project settings → General → Your apps-এ Android app যোগ করুন।
 2. Android package name দিন: `com.universalretail.smartbilling`।
-3. Android build-এর SHA-1 fingerprint যোগ করুন। GitHub Actions-এর Android APK build log-এ `signingReport` ধাপ থেকে SHA-1 পাওয়া যাবে।
+3. Android APK workflow-এর `counterstock-android-signing-report` artifact download করে `Variant: debug` অংশের SHA-1 Firebase Console-এ যোগ করুন।
 4. Firebase Console → Authentication → Sign-in method-এ Google provider Enabled রাখুন।
-5. Firebase Console-এ Android app-এর জন্য Google configuration সম্পূর্ণ করুন। যদি Console updated `google-services.json` দিতে বলে, সেটি repository root-এ `google-services.json` নামে যোগ করতে হবে এবং Android build workflow-তে `android/app/google-services.json`-এ কপি করতে হবে।
+5. SHA-1 যোগ করার পর Firebase Console থেকে updated `google-services.json` download করুন এবং GitHub repository-র root-এ `google-services.json` নামে upload করুন। পরবর্তী Android build workflow এটি `android/app/google-services.json`-এ কপি করে Google services Gradle plugin চালু করবে। এই ফাইল ছাড়া native Google Login runtime-এ সম্পূর্ণ হবে না।
 
 ## গুরুত্বপূর্ণ
 

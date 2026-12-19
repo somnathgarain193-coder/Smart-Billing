@@ -38,6 +38,32 @@ jobs:
             fs.writeFileSync(file, source);
           }
           NODE
+      - name: Configure Firebase Android OAuth resources
+        run: |
+          if [ -f google-services.json ]; then
+            cp google-services.json android/app/google-services.json
+            node --input-type=module <<'NODE'
+            import fs from 'node:fs';
+            const rootFile = 'android/build.gradle';
+            let rootGradle = fs.readFileSync(rootFile, 'utf8');
+            if (!rootGradle.includes('com.google.gms:google-services')) {
+              rootGradle = rootGradle.replace(/dependencies\s*\{/, match => match + "\n        classpath 'com.google.gms:google-services:4.4.2'");
+              fs.writeFileSync(rootFile, rootGradle);
+            }
+            const appFile = 'android/app/build.gradle';
+            let appGradle = fs.readFileSync(appFile, 'utf8');
+            if (!appGradle.includes("com.google.gms.google-services")) {
+              appGradle += "\napply plugin: 'com.google.gms.google-services'\n";
+              fs.writeFileSync(appFile, appGradle);
+            }
+            NODE
+          else
+            echo "::warning::google-services.json not found. Android Google Login requires the Firebase Android configuration file before runtime testing."
+          fi
+      - name: Export Android signing fingerprint
+        run: |
+          cd android
+          ./gradlew signingReport | tee ../android-signing-report.txt
       - run: npm run prepare:web
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
@@ -49,6 +75,11 @@ jobs:
         with:
           name: universal-retail-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload Android signing report
+        uses: actions/upload-artifact@v4
+        with:
+          name: counterstock-android-signing-report
+          path: android-signing-report.txt
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website and APK to Pages
