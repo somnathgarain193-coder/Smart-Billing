@@ -67,6 +67,13 @@
  bn["Terms & Conditions"]="শর্তাবলি";bn["Privacy Policy"]="গোপনীয়তা নীতি";bn["Refund & Cancellation Policy"]="রিফান্ড ও বাতিলকরণ নীতি";
  hi["Terms & Conditions"]="नियम और शर्तें";hi["Privacy Policy"]="गोपनीयता नीति";hi["Refund & Cancellation Policy"]="रिफंड और रद्दीकरण नीति";
  const dict=lang==="bn"?{}:(lang==="hi"?hi:bn);
+ if(lang==="bn"){
+   const h=page.querySelector("h1");
+   const bnTitle={terms:"শর্তাবলি",privacy:"গোপনীয়তা নীতি",refund:"রিফান্ড ও বাতিলকরণ নীতি"};
+   const pageKey=location.pathname.split("/").pop().replace(".html","");
+   if(h&&bnTitle[pageKey])h.textContent=bnTitle[pageKey];
+   const back=document.querySelector(".back");if(back)back.textContent="← অ্যাপে ফিরে যান";
+ }
  if(lang!=="bn"){
    const walker=document.createTreeWalker(page,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
    nodes.forEach(n=>{let v=n.nodeValue;Object.keys(dict).sort((a,b)=>b.length-a.length).forEach(k=>{if(v.includes(k))v=v.split(k).join(dict[k]);});n.nodeValue=v;});
