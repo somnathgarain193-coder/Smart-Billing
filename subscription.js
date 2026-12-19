@@ -52,6 +52,7 @@ function addSubscriptionPage() {
   </div>
   <div class="card"><h3>Previous Subscriptions</h3><div id="previousSubscriptions"><p class="muted">লোড হচ্ছে...</p></div></div>`;
  container.appendChild(page);
+ window.translateAppLanguage?.(page);
  button.dataset.lockAllowed="true";
  const openPurchaseSupport = () => {
   window.showPage("supportPage");
