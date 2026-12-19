@@ -85,7 +85,7 @@ function openUserDetails(uid){
 function renderUsers(){
  const q=$("userSearch").value.trim().toLowerCase();
  const list=users.filter(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return [uid,shop.name,owner.name,owner.email,owner.phone,owner.mobile,owner.mobileNumber,data.email].join(" ").toLowerCase().includes(q);});
- $("usersTable").innerHTML=list.length?'<table><thead><tr><th>Shop Name</th></tr></thead><tbody>'+list.map(({uid,data})=>'<tr><td><button type="button" class="shop-link" data-open-user="'+esc(uid)+'">'+esc(data.shopDetails?.name||"Shop name not set")+'</button></td></tr>').join("")+'</tbody></table>':'<p class="empty">No matching users.</p>';
+ $("usersTable").innerHTML=list.length?list.map(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return '<article class="users-table-card"><div><strong>'+esc(shop.name||"Shop name not set")+'</strong><small>Owner: '+esc(owner.name||"Not provided")+'</small></div><button type="button" data-open-user="'+esc(uid)+'">User Details</button></article>';}).join(""):'<p class="empty">No matching users.</p>';
  $("usersTable").querySelectorAll("[data-open-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.openUser)));
 }
 async function activatePlan(uid,kind,button){
@@ -129,6 +129,8 @@ function renderFeedback(){
  feedback.sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
  $("feedbackList").innerHTML=feedback.length?feedback.map(f=>'<article class="feedback"><strong>'+esc(f.category||"Feedback")+'</strong><p class="muted">Shop: '+esc(f.shopName||"—")+' · Owner: '+esc(f.ownerName||"—")+' · '+esc(f.email||"")+' · '+esc(date(f.createdAt))+'</p><p>'+esc(f.message||"")+'</p><small class="muted">UID: '+esc(f.uid)+'</small></article>').join(""):'<p class="empty">No feedback received yet.</p>';
 }
+$("openUsersDashboard").addEventListener("click",()=>{$("dashboardHome").classList.add("hidden");$("adminWorkspace").classList.remove("hidden");tab("users");});
+$("backToDashboard").addEventListener("click",()=>{$("adminWorkspace").classList.add("hidden");$("dashboardHome").classList.remove("hidden");$("userDetailsModal").classList.add("hidden");});
 $("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classList.add("hidden"));
 $("userDetailsModal").addEventListener("click",e=>{if(e.target.id==="userDetailsModal")e.currentTarget.classList.add("hidden");});
 $("userSearch").addEventListener("input",renderUsers);
