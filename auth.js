@@ -272,6 +272,7 @@ if (!validateConfig()) {
      return;
     }
     window.isUserAuthenticated = true;
+    window.authIdentity = { uid:user.uid, email:user.email||"", phoneNumber:user.phoneNumber||"", displayName:user.displayName||"" };
     try { await migrateLegacyData(user.uid); }
     catch (migrationError) { console.warn("Cloud migration deferred:", migrationError); }
     if (navigator.onLine) await syncPendingWrites().catch(console.warn);
