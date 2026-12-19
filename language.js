@@ -819,6 +819,17 @@ Object.assign(translations.hi, {
  "Your account is currently marked as deleted. Your shop data has been kept safely. Restore the account to continue using CounterStock.":"आपका खाता अभी बंद के रूप में चिह्नित है। दुकान का डेटा सुरक्षित रखा गया है। CounterStock का उपयोग जारी रखने के लिए खाता बहाल करें।",
  "Restore My Account":"मेरा खाता बहाल करें"
 });
+/* Login network error: keep one canonical source string so dynamically-created auth messages translate reliably. */
+Object.assign(translations.en, {
+ "Check your internet connection and try again.":"Check your internet connection and try again."
+});
+Object.assign(translations.bn, {
+ "Check your internet connection and try again.":"ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।"
+});
+Object.assign(translations.hi, {
+ "Check your internet connection and try again.":"अपना इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।"
+});
+
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
 
