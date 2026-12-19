@@ -911,6 +911,14 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  </form>
 </section>
 
+<section id="accountRestoreGate" hidden style="max-width:520px;margin:36px auto;padding:24px;background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 8px 28px #0001">
+ <h2 style="color:#5420d8">Restore CounterStock Account</h2>
+ <p>Your account is currently marked as deleted. Your shop data has been kept safely. Restore the account to continue using CounterStock.</p>
+ <button type="button" class="btn btn-success" onclick="restoreDeletedAccount()">Restore My Account</button>
+ <button type="button" class="btn btn-light" style="margin-top:8px" onclick="cancelAccountRestore()">Logout</button>
+ <p id="accountRestoreMessage" role="status" aria-live="polite"></p>
+</section>
+
 <div id="appShell" hidden>
 <header>
  <div class="header-content">
@@ -1731,6 +1739,11 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
 </div>
 
+ <div class="card" style="border:1px solid #fecaca">
+  <h3 style="color:#b42318">Danger Zone</h3>
+  <p class="muted">Delete your CounterStock account temporarily. Your shop data will be kept and you can restore the account later by logging in with the same credentials.</p>
+  <button type="button" class="btn btn-danger" onclick="requestAccountDeletion()">🗑️ Delete Account</button>
+ </div>
 
 </section>
 
@@ -3588,6 +3601,7 @@ function closeProfileMenu() {
  if (menu) menu.open = false;
 }
 function showLogin(message="") {
+ const restoreGate=document.getElementById("accountRestoreGate"); if(restoreGate) restoreGate.hidden=true;
  closeProfileMenu();
  window.isUserAuthenticated = false;
  if (typeof window.clearPrivateData === "function") window.clearPrivateData();
@@ -3898,6 +3912,36 @@ window.googleLogin = async () => {
  } finally { button.disabled = false; }
 };
 
+window.requestAccountDeletion=async()=>{
+ const user=auth.currentUser;
+ if(!user||user.uid===ADMIN_UID){if(window.notify)window.notify("Admin account deletion is not available here.","error");return;}
+ const accepted=window.confirm("Delete this CounterStock account? Your shop data will be retained. You can restore the account later by logging in with the same credentials. Continue?");
+ if(!accepted)return;
+ try{
+  await set(ref(database,"accountLifecycle/"+user.uid),{status:"DELETED",deletedAt:Date.now(),version:1});
+  if(typeof closeBarcodeScanner==="function")closeBarcodeScanner();
+  await signOut(auth);
+  alert("Your account has been marked as deleted. Your shop data is retained. Log in with the same credentials whenever you want to restore it.");
+ }catch(error){
+  if(window.notify)window.notify("Account deletion request failed: "+(error.message||"Unknown error"),"error");
+ }
+};
+window.restoreDeletedAccount=async()=>{
+ const user=auth.currentUser;
+ const message=document.getElementById("accountRestoreMessage");
+ if(!user){message.textContent="Please log in again with the same credentials.";return;}
+ const button=document.querySelector("#accountRestoreGate button");
+ button.disabled=true;message.textContent="Restoring your account...";
+ try{
+  await set(ref(database,"accountLifecycle/"+user.uid),{status:"ACTIVE",restoredAt:Date.now(),version:1});
+  window.pendingRestoreUser=null;
+  location.reload();
+ }catch(error){message.textContent="Could not restore account: "+(error.message||"Please try again.");button.disabled=false;}
+};
+window.cancelAccountRestore=async()=>{
+ try{window.pendingRestoreUser=null;await signOut(auth);}catch(error){document.getElementById("accountRestoreMessage").textContent=error.message||"Logout failed.";}
+};
+
 window.adminLogin = window.accountSubmit;
 
 window.adminLogout = async () => {
@@ -3924,6 +3968,18 @@ if (!validateConfig()) {
    if (signupInProgress) return;
    if (!user) { window.isSubscriptionLocked=false; document.body.classList.remove("subscription-locked"); showLogin(); return; }
    try {
+    if(user.uid!==ADMIN_UID){
+     const lifecycleSnap=await get(ref(database,"accountLifecycle/"+user.uid));
+     const lifecycle=lifecycleSnap.val()||{};
+     if(lifecycle.status==="DELETED"){
+      window.pendingRestoreUser=user;
+      window.isUserAuthenticated=false;
+      authLoading.hidden=true;loginScreen.hidden=true;appShell.hidden=true;
+      document.getElementById("accountRestoreGate").hidden=false;
+      document.getElementById("accountRestoreMessage").textContent="This account was marked for deletion on "+(lifecycle.deletedAt?new Date(lifecycle.deletedAt).toLocaleString():"an earlier date")+".";
+      return;
+     }
+    }
     if(user.uid!==ADMIN_UID){
      const profileSnap=await get(ref(database,"users/"+user.uid+"/userProfile"));
      const profile=profileSnap.val()||{};
