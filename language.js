@@ -244,6 +244,80 @@ Object.assign(translations.hi, {
  "Purchase Subscription":"सदस्यता खरीदें"
 });
 
+
+/* Complete English coverage for Bengali text used by dynamically loaded feature pages. */
+Object.assign(translations.en, {
+ "প্রথমে Cart-এ পণ্য যোগ করুন।":"Please add products to the cart first.",
+ "প্রাপ্ত টাকার পরিমাণ সঠিক নয়।":"The amount received is invalid.",
+ "সম্পূর্ণ টাকা না পেলে Partial Payment অথবা Credit নির্বাচন করুন।":"Select Partial Payment or Credit if the full amount has not been received.",
+ "Partial Payment-এর জন্য প্রাপ্ত টাকার পরিমাণ লিখুন।":"Enter the amount received for Partial Payment.",
+ "Bill তৈরি হয়েছে, কিন্তু Payment Details সংরক্ষণ হয়নি। আবার Sync করুন।":"The bill was created, but payment details were not saved. Please sync again.",
+ "POS Settings সংরক্ষণ হয়নি: ":"POS settings could not be saved: ",
+ "টি Bill Hold করা আছে।":" bill(s) on hold.",
+ "Cart-এ পণ্য যোগ করুন।":"Please add products to the cart.",
+ "Bill Hold করা হয়েছে।":"Bill held successfully.",
+ "Bill Hold করা যায়নি: ":"Could not hold bill: ",
+ "কোনো Held Bill নেই।":"No held bills.",
+ "বর্তমান Cart বাদ দিয়ে Held Bill Resume করবেন?":"Discard the current cart and resume the held bill?",
+ "Held Bill Resume হয়েছে।":"Held bill resumed.",
+ "Held Bill Resume করা যায়নি: ":"Could not resume held bill: ",
+ "দ্রুত সহায়তার জন্য WhatsApp-এ যোগাযোগ করুন অথবা In-App Support Ticket তৈরি করুন।":"For quick help, contact us on WhatsApp or create an in-app support ticket.",
+ "সমস্যার সংক্ষিপ্ত শিরোনাম":"Briefly describe the issue",
+ "সমস্যাটি বিস্তারিত লিখুন...":"Describe the issue in detail...",
+ "সর্বোচ্চ 3টি, প্রতিটি Compress করে 200 KB-এর মধ্যে":"Up to 3 screenshots, each compressed to under 200 KB",
+ "সমস্যার Screenshot নির্বাচন করুন। শুধু Image ফাইল গ্রহণ করা হবে। Screenshot স্বয়ংক্রিয়ভাবে ছোট করে সংরক্ষণ করা হবে।":"Select screenshots of the issue. Only image files are accepted. Screenshots will be compressed automatically.",
+ "নিরাপত্তার জন্য Password, OTP বা Payment PIN লিখবেন না।":"For your security, do not enter your password, OTP or payment PIN.",
+ "কোনো Screenshot নির্বাচন করা হয়নি।":"No screenshots selected.",
+ "Screenshot 200 KB-এর মধ্যে compress করা যায়নি।":"Could not compress the screenshot below 200 KB.",
+ "Screenshot পড়া যায়নি।":"Could not read the screenshot.",
+ "Subject এবং Description পূরণ করুন।":"Please complete the subject and description.",
+ "লেখার সীমা অতিক্রম হয়েছে।":"The text exceeds the allowed limit.",
+ "সর্বোচ্চ 3টি Screenshot যোগ করতে পারবেন।":"You can attach up to 3 screenshots.",
+ "শুধু Image ফাইল দিন এবং প্রতিটি Screenshot 10 MB-এর মধ্যে রাখুন।":"Only image files are accepted; each screenshot must be under 10 MB.",
+ "Ticket জমা হচ্ছে...":"Submitting ticket...",
+ "Screenshot compress হচ্ছে... (":"Compressing screenshot... (",
+ "নতুন Email-এ verification link পাঠানো হয়েছে। Verify করার পর Email পরিবর্তন হবে।":"A verification link was sent to your new email. Your email address will change after verification.",
+ "আবার Login করুন।":"Please log in again.",
+ "Feedback লিখুন।":"Please enter your feedback.",
+ "Feedback ২০০০ অক্ষরের মধ্যে লিখুন।":"Feedback must be within 2,000 characters.",
+ "Feedback পাঠানো হচ্ছে...":"Sending feedback...",
+ "ধন্যবাদ! আপনার Feedback Admin-এর কাছে পাঠানো হয়েছে।":"Thank you! Your feedback has been sent to the Admin.",
+ "Feedback পাঠানো যায়নি। Firebase Rules/Internet পরীক্ষা করুন।":"Could not send feedback. Check Firebase Rules and your internet connection.",
+ "এখানে নিবন্ধিত Shop, Owner এবং Subscription-এর অবস্থা দেখা ও পরিবর্তন করা যাবে। Free/ Paid মেয়াদ দিন হিসেবে নির্ধারণ করুন।":"View and update registered shops, owners and subscription status here. Set Free/Paid subscription duration in days.",
+ "Admin permission যাচাই হচ্ছে...":"Verifying admin permissions...",
+ "তথ্য লোড করা যায়নি। Admin permission এবং Firebase Rules পরীক্ষা করুন।":"Could not load data. Check admin permissions and Firebase Rules.",
+ "User list লোড হচ্ছে...":"Loading user list...",
+ "কোনো User পাওয়া যায়নি।":"No users found.",
+ "মেয়াদ (দিন)":"Duration (days)",
+ "মেয়াদ 1 থেকে 3650 দিনের মধ্যে দিন।":"Enter a duration between 1 and 3650 days.",
+ " দিনের জন্য সংরক্ষিত হয়েছে।":" saved for the specified number of days.",
+ "মোট User: ":"Total users: ",
+ " · Paid/Free মেয়াদ পরিবর্তন করতে দিনের সংখ্যা লিখে সংশ্লিষ্ট Button চাপুন।":" · To change Paid/Free duration, enter the number of days and press the relevant button.",
+ "লোড হচ্ছে...":"Loading...",
+ "এখনও কোনো Previous Subscription History নেই।":"No previous subscription history yet.",
+ "Paytm, PhonePe, Google Pay অথবা সমর্থিত Bank UPI App থেকে পেমেন্ট করতে পারবেন। টাকা পাঠানোর আগে Admin-এর কাছ থেকে সঠিক Plan ও Amount নিশ্চিত করুন।":"You can pay using Paytm, PhonePe, Google Pay or a supported bank UPI app. Confirm the correct plan and amount with the Admin before sending payment.",
+ "পেমেন্টের পর Transaction ID / UTR নম্বরটি User Support-এ পাঠান। Admin পেমেন্ট যাচাই করে Subscription চালু করবেন।":"After payment, send the Transaction ID / UTR number to User Support. The Admin will verify the payment and activate the subscription.",
+ "প্রথম সাবস্ক্রিপশনের অফার":"First-year subscription offer",
+ "প্রথম সাবস্ক্রিপশনের অফার ইতিমধ্যে ব্যবহার করা হয়েছে":"First-year offer already used",
+ "এই অফার আবার নেওয়া যাবে না":"This offer cannot be used again",
+ "আপনার":"Your",
+ "এর মেয়াদ শেষ হয়েছে":"has expired",
+ "সব পেজ দেখা যাবে, কিন্তু":"All pages remain visible, but",
+ "নবায়ন না হওয়া পর্যন্ত ব্যবসায়িক কাজের":"business actions remain disabled until renewal",
+ "বন্ধ থাকবে":"will remain disabled",
+ "নবায়নের জন্য":"For renewal",
+ "তৈরি করুন অথবা":"create a ticket or",
+ "এ যোগাযোগ করুন":"contact us",
+ "নতুন Email-এ":"to your new email",
+ "যাচাই হচ্ছে...":"Verifying...",
+ "তথ্য লোড করা যায়নি":"Could not load data",
+ "পরীক্ষা করুন":"Please check",
+ "কোনো":"No ",
+ "পাওয়া যায়নি।":" found.",
+ "মোট":"Total",
+ "দিনের জন্য সংরক্ষিত হয়েছে।":"saved for the specified number of days."
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
@@ -299,4 +373,4 @@ const observer = new MutationObserver(records => {
     });
   }
 });
-observer.observe(document.body, {childList:true,subtree:true});
+observer.observe(document.body, {childList:true,subtree:true,characterData:true});
