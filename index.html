@@ -3570,9 +3570,10 @@ function closeBarcodeScanner(){
 
 </script>
 
+<script src="./native-auth.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, initializeAuth, indexedDBLocalPersistence, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, signInWithCredential, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
@@ -3881,9 +3882,19 @@ window.googleLogin = async () => {
  button.disabled = true;
  loginMessage.textContent = "Google Account যাচাই করা হচ্ছে...";
  try {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  await signInWithPopup(auth, provider);
+  if (window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.() === true) {
+   const nativeAuth = window.CounterStockNativeAuth.FirebaseAuthentication;
+   if (!nativeAuth?.signInWithGoogle) throw new Error("Native Google Login module is not available. Please install the latest CounterStock APK.");
+   const nativeResult = await nativeAuth.signInWithGoogle({ skipNativeAuth: true });
+   const idToken = nativeResult?.credential?.idToken;
+   if (!idToken) throw new Error("Google ID Token পাওয়া যায়নি। Firebase Android SHA-1 ও Google provider সেটিং পরীক্ষা করুন।");
+   const credential = GoogleAuthProvider.credential(idToken);
+   await signInWithCredential(auth, credential);
+  } else {
+   const provider = new GoogleAuthProvider();
+   provider.setCustomParameters({ prompt: "select_account" });
+   await signInWithPopup(auth, provider);
+  }
   pendingGoogleCredential = null;
   pendingGoogleEmail = "";
  } catch (error) {
@@ -3959,9 +3970,19 @@ if (!validateConfig()) {
 } else {
  try {
   const app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
+  const nativePlatform = window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.() === true;
+  if (nativePlatform) {
+   try {
+    auth = initializeAuth(app, { persistence: indexedDBLocalPersistence });
+   } catch (initError) {
+    if (initError?.code === "auth/already-initialized") auth = getAuth(app);
+    else throw initError;
+   }
+  } else {
+   auth = getAuth(app);
+   await setPersistence(auth, browserLocalPersistence);
+  }
   database = getDatabase(app);
-  await setPersistence(auth, browserLocalPersistence);
   authReadyResolve();
   onAuthStateChanged(auth, async user => {
    if (signupInProgress) return;
