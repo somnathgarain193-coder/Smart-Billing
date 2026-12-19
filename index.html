@@ -3868,7 +3868,7 @@ window.forgotPassword = async () => {
    "auth/invalid-email": "সঠিক Email Address দিন।",
    "auth/user-not-found": "এই Email দিয়ে Account পাওয়া যায়নি।",
    "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
-   "auth/network-request-failed": "Internet সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+   "auth/network-request-failed": "Check your internet connection and try again.",
    "auth/unauthorized-domain": "এই Website Domain Firebase Authentication-এর Authorized domains-এ যোগ করতে হবে।"
   };
   loginMessage.textContent = messages[error.code] || "Reset link পাঠানো যায়নি। Firebase Email/Password settings পরীক্ষা করুন।";
@@ -3903,7 +3903,7 @@ window.googleLogin = async () => {
     "auth/popup-blocked": "Browser popup আটকে দিয়েছে। Popup অনুমতি দিয়ে আবার চেষ্টা করুন।",
     "auth/operation-not-allowed": "Firebase Console → Authentication → Sign-in method থেকে Google provider চালু করুন।",
     "auth/unauthorized-domain": "এই Website Domain Firebase Authentication-এর Authorized domains-এ যোগ করুন।",
-    "auth/network-request-failed": "Internet সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+    "auth/network-request-failed": "Check your internet connection and try again.",
     "auth/credential-already-in-use": "এই Google Account অন্য একটি Firebase Account-এর সঙ্গে যুক্ত। স্বয়ংক্রিয়ভাবে Account merge করা হয়নি।"
    };
    loginMessage.textContent = messages[error.code] || ("Google Login করা যায়নি: " + (error.message || error.code));
