@@ -39,27 +39,34 @@ jobs:
           }
           NODE
       - name: Configure Firebase Android OAuth resources
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          if [ -f google-services.json ]; then
-            cp google-services.json android/app/google-services.json
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
             node --input-type=module <<'NODE'
-            import fs from 'node:fs';
-            const rootFile = 'android/build.gradle';
-            let rootGradle = fs.readFileSync(rootFile, 'utf8');
-            if (!rootGradle.includes('com.google.gms:google-services')) {
-              rootGradle = rootGradle.replace(/dependencies\s*\{/, match => match + "\n        classpath 'com.google.gms:google-services:4.4.2'");
-              fs.writeFileSync(rootFile, rootGradle);
-            }
-            const appFile = 'android/app/build.gradle';
-            let appGradle = fs.readFileSync(appFile, 'utf8');
-            if (!appGradle.includes("com.google.gms.google-services")) {
-              appGradle += "\napply plugin: 'com.google.gms.google-services'\n";
-              fs.writeFileSync(appFile, appGradle);
-            }
-            NODE
+          import fs from 'node:fs';
+          const rootFile = 'android/build.gradle';
+          let rootGradle = fs.readFileSync(rootFile, 'utf8');
+          if (!rootGradle.includes('com.google.gms:google-services')) {
+            rootGradle = rootGradle.replace(/dependencies\s*\{/, match => match + "\\n        classpath 'com.google.gms:google-services:4.4.2'");
+            fs.writeFileSync(rootFile, rootGradle);
+          }
+          const appFile = 'android/app/build.gradle';
+          let appGradle = fs.readFileSync(appFile, 'utf8');
+          if (!appGradle.includes("com.google.gms.google-services")) {
+            appGradle += "\\napply plugin: 'com.google.gms.google-services'\\n";
+            fs.writeFileSync(appFile, appGradle);
+          }
+          NODE
           else
-            echo "::warning::google-services.json not found. Android Google Login requires the Firebase Android configuration file before runtime testing."
+            echo "::warning::GOOGLE_SERVICES_JSON_BASE64 secret not configured. APK will build, but native Google Login will not work until Firebase Android configuration is added."
           fi
+      - name: Cache stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: counterstock-android-debug-keystore-v1
       - name: Export Android signing fingerprint
         run: |
           cd android
