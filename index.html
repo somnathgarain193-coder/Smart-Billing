@@ -3126,8 +3126,9 @@ async function restoreBackup(){
   for(const k of ["csExpenses","csStockHistory","csStaff"])if(backup[k]!==undefined&&!Array.isArray(backup[k]))throw new Error("Invalid backup list: "+k);
   if(backup.products.length>50000||backup.salesHistory.length>100000)throw new Error("Backup record count is too large.");
  }catch(e){notify(e.message||"Invalid backup file","error");return;}
- const ok=await askConfirm("Backup date: "+(backup.backupDate||"unknown")+". Current shop data will be replaced. Download a current backup before continuing?","Safe Restore");
+ const ok=await askConfirm("Backup date: "+(backup.backupDate||"unknown")+". Current shop data will be replaced. A fresh backup will be downloaded automatically first. Continue?","Safe Restore");
  if(!ok)return;
+ downloadBackup();
  const old={products,salesHistory,shopDetails,userProfile,csExpenses,csStockHistory,csStaff};
  const next={products:backup.products,salesHistory:backup.salesHistory,shopDetails:backup.shopDetails,userProfile:backup.userProfile&&typeof backup.userProfile==="object"&&!Array.isArray(backup.userProfile)?backup.userProfile:{},csExpenses:backup.csExpenses||[],csStockHistory:backup.csStockHistory||[],csStaff:backup.csStaff||[]};
  try{
