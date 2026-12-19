@@ -3381,12 +3381,14 @@ if (!validateConfig()) {
     window.isSubscriptionLocked = user.uid !== ADMIN_UID;
     if(user.uid===ADMIN_UID){window.subscriptionState={status:"ADMIN",expiresAt:null};window.isSubscriptionLocked=false;}
     else {
-     const subscriptionSnap=await get(ref(database,"subscriptions/"+user.uid));
-     const sub=subscriptionSnap.val()||{};
+     const [subscriptionSnap,controlSnap]=await Promise.all([get(ref(database,"subscriptions/"+user.uid)),get(ref(database,"accountControls/"+user.uid))]);
+     const sub=subscriptionSnap.val()||{},control=controlSnap.val()||{};
+     if(control.blocked===true){window.isUserAuthenticated=false;await signOut(auth);showLogin("এই Account Admin দ্বারা Block করা হয়েছে। Support-এর সঙ্গে যোগাযোগ করুন।");return;}
      const expiresAt=Number(sub.expiresAt)||0;
      const expired=(expiresAt>0 && expiresAt<=Date.now()) || String(sub.status||"").toUpperCase()==="EXPIRED";
-     window.subscriptionState={status:expired?"EXPIRED":(sub.status||"FREE"),expiresAt:expiresAt||null};
-     window.isSubscriptionLocked=expired||String(sub.status||"").toUpperCase()==="SUSPENDED";
+     const required=control.subscriptionRequired!==false;
+     window.subscriptionState={status:required?(expired?"EXPIRED":(sub.status||"FREE")):"FREE ACCESS",expiresAt:expiresAt||null,subscriptionRequired:required};
+     window.isSubscriptionLocked=required&&(expired||String(sub.status||"").toUpperCase()!=="PAID"||expiresAt<=Date.now()||String(sub.status||"").toUpperCase()==="SUSPENDED");
     }
     document.body.classList.toggle("subscription-locked",!!window.isSubscriptionLocked);
     window.dispatchEvent(new CustomEvent("subscription-state-changed"));
