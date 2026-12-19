@@ -54,13 +54,13 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: counterstock-android-debug-keystore-v1
+      - run: npm run prepare:web
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Export Android signing fingerprint
         run: |
           cd android
           ./gradlew signingReport | tee ../android-signing-report.txt
-      - run: npm run prepare:web
-      - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Prepare public APK download
         run: |
           mkdir -p downloads
