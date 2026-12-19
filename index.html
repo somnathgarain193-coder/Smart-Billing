@@ -3364,7 +3364,7 @@ window.toggleAuthMode = () => {
 function normalizePhone(value) {
  const raw=String(value||"").replace(/[\s()-]/g,"");
  if(/^\d{10}$/.test(raw)) return "+91"+raw;
- if(/^\\+91\d{10}$/.test(raw)) return raw;
+ if(/^\+91\d{10}$/.test(raw)) return raw;
  throw new Error("সঠিক Indian mobile number দিন (10 digit, অথবা +91 সহ)।");
 }
 window.accountSubmit = async event => {
