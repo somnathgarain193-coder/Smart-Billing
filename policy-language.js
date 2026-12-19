@@ -66,6 +66,39 @@
  };
  bn["Terms & Conditions"]="শর্তাবলি";bn["Privacy Policy"]="গোপনীয়তা নীতি";bn["Refund & Cancellation Policy"]="রিফান্ড ও বাতিলকরণ নীতি";
  hi["Terms & Conditions"]="नियम और शर्तें";hi["Privacy Policy"]="गोपनीयता नीति";hi["Refund & Cancellation Policy"]="रिफंड और रद्दीकरण नीति";
+ Object.assign(bn,{
+  "কার্যকর তারিখ: ":"Effective date: ",
+  "সর্বশেষ আপডেট: ":"Last updated: ",
+  "Account ও নিরাপত্তা":"Account and Security",
+  "Subscription ও মূল্য":"Subscription and Pricing",
+  "App ব্যবহারের নিয়ম":"App Usage Rules",
+  "তথ্য ও Backup":"Data and Backups",
+  "পরিষেবার প্রাপ্যতা ও সীমাবদ্ধতা":"Service Availability and Limitations",
+  "Account সীমাবদ্ধ বা বন্ধ":"Account Restriction or Closure",
+  "শর্তাবলি পরিবর্তন":"Changes to These Terms",
+  "আইন ও যোগাযোগ":"Law and Contact",
+  "কোন তথ্য নেওয়া হতে পারে":"Information We May Collect",
+  "তথ্য ব্যবহারের উদ্দেশ্য":"How We Use Information",
+  "তথ্য সংরক্ষণ ও পরিষেবা প্রদানকারী":"Data Storage and Service Providers",
+  "তথ্য শেয়ার":"Information Sharing",
+  "তথ্য মুছে ফেলা":"Data Deletion",
+  "নীতির পরিবর্তন ও যোগাযোগ":"Policy Changes and Contact",
+  "Subscription Payment":"Subscription Payment",
+  "Payment যাচাই":"Payment Verification",
+  "Refund অনুরোধ":"Refund Request",
+  "Cancellation ও Renewal":"Cancellation and Renewal",
+  "Payment manual verification-এর মাধ্যমে Admin সক্রিয় করেন।":"The Admin activates the subscription after manual payment verification.",
+  "Payment confirmation এবং Activation এক বিষয় নয়।":"Payment confirmation does not mean activation.",
+  "Payment করার পর":"After making a payment, ",
+  "সঠিক amount":"the correct amount",
+  "প্রয়োজনীয় প্রমাণ":"the required proof",
+  "Support-এ যোগাযোগ করুন":"contact Support",
+  "Password গোপন রাখুন":"keep your password confidential",
+  "প্রশ্ন বা অভিযোগ:":"Questions or complaints: ",
+  "প্রশ্ন বা Privacy request:":"Questions or privacy requests: ",
+  "Refund বা Payment সংক্রান্ত অনুরোধ:":"For refund or payment requests: ",
+  "আপনার মতামত":"Your feedback"
+ });
  const dict=lang==="bn"?{}:(lang==="hi"?hi:bn);
  if(lang==="bn"){
    const h=page.querySelector("h1");
