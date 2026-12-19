@@ -11,7 +11,7 @@
 ## Firebase setup (required)
 1. Firebase Console → Authentication → Sign-in method → enable **Email/Password** and **Google**. For Google, select a support email and save.
 2. Authentication → Settings → Authorized domains: add `somnathgarain193-coder.github.io` (and any custom domain). Do not include `https://` or a path.
-3. Realtime Database → Rules: publish the contents of `database.rules.json`.
+3. Realtime Database → Rules: publish the latest contents of `database.rules.json`. These rules include `phoneRegistry` permissions and a one-time initial `userProfile` write required for account registration. Committing this file alone does not update Firebase Console; publish the JSON there as well.
 4. Confirm `databaseURL` in `firebase-config.js` exactly matches the Realtime Database URL shown in Firebase Console.
 5. Deploy every file in this ZIP to the site root over HTTPS.
 
