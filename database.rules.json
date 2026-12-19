@@ -6,7 +6,7 @@
       ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
         ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountLifecycle').child($uid).child('status').val() != 'DELETED'))",
-        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountLifecycle').child($uid).child('status').val() != 'DELETED' && root.child('accountControls').child($uid).child('blocked').val() != true && (root.child('accountControls').child($uid).child('subscriptionRequired').val() == false || (root.child('subscriptions').child($uid).child('status').val() == 'PAID' && root.child('subscriptions').child($uid).child('expiresAt').val() > now))))"
+        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountLifecycle').child($uid).child('status').val() != 'DELETED' && root.child('accountControls').child($uid).child('blocked').val() != true && (root.child('accountControls').child($uid).child('subscriptionRequired').val() == false || (root.child('subscriptions').child($uid).child('status').val() == 'PAID' && root.child('subscriptions').child($uid).child('expiresAt').val() > now) || (!data.child('userProfile').child('phone').exists() && newData.child('userProfile').child('phone').isString() && newData.child('userProfile').child('email').isString() && !root.child('accountControls').child($uid).exists()))))"
       }
     },
     "admins": {
@@ -74,6 +74,11 @@
       "$uid": {
         ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || auth.uid == $uid)",
         ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'"
+      }
+    },
+    "phoneRegistry": {
+      "$phoneHash": {
+        ".write": "auth != null && newData.isString() && newData.val() == auth.uid && (!data.exists() || data.val() == auth.uid)"
       }
     }
   }
