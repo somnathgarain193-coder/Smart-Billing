@@ -940,6 +940,43 @@ Object.assign(translations.hi, {
  "নতুন Email-এ verification link পাঠানো হয়েছে।":"नए ईमेल पर सत्यापन लिंक भेजा गया है।"
 });
 
+/* Remaining static and generated Expiry/Login/Support labels. */
+Object.assign(translations.en, {
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"Products with an expiry date entered in the Products form will appear here. Products expiring within 30 days will be listed separately.",
+ "Expiry Date":"Expiry Date",
+ "Product Expiry Tracking":"Product Expiry Tracking",
+ "Expired and upcoming expiry dates":"Expired and upcoming expiry dates",
+ "No expiry dates recorded. Add dates in Products.":"No expiry dates recorded. Add dates in Products.",
+ "Email পরিবর্তন করলে verification link পাঠানো হবে।":"A verification link will be sent if you change your email.",
+ "ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।":"Check your internet connection and try again.",
+ "নতুন Account নেই?":"No account yet?",
+ "আগে থেকেই Account আছে?":"Already have an account?",
+ "আপনার Account যাচাই করা হচ্ছে...":"Verifying your account...",
+ "যাচাই হচ্ছে...":"Verifying...",
+ "৬ সংখ্যার OTP":"6-digit OTP",
+ "আপনার পাসওয়ার্ড":"Your password",
+ "সঠিক Email Address লিখুন।":"Enter a valid email address.",
+ "সঠিক Phone Number দিন।":"Enter a valid phone number.",
+ "পাঠানো হচ্ছে...":"Sending...",
+ "সর্বোচ্চ 3টি, প্রতিটি Compress করে 200 KB-এর মধ্যে":"Up to 3 images, each compressed to under 200 KB",
+ "সমস্যার Screenshot নির্বাচন করুন। শুধু Image ফাইল গ্রহণ করা হবে। Screenshot স্বয়ংক্রিয়ভাবে ছোট করে সংরক্ষণ করা হবে।":"Select screenshots of the issue. Only image files are accepted. Screenshots will be automatically compressed.",
+ "এর মধ্যে compress করা যায়নি।":" could not be compressed.",
+ "পড়া যায়নি।":" could not be read.",
+ "এবং Description পূরণ করুন।":" and description are required.",
+ "লেখার সীমা অতিক্রম হয়েছে।":"The text exceeds the allowed limit.",
+ "Screenshot compress হচ্ছে... (":"Compressing screenshot... (",
+ "নতুন Email-এ verification link পাঠানো হয়েছে।":"A verification link has been sent to the new email."
+});
+Object.assign(translations.bn, {
+ "Products with an expiry date entered in the Products form will appear here. Products expiring within 30 days will be listed separately.":"Products form-এ Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে.",
+ "No expiry dates recorded. Add dates in Products.":"এখনও কোনো Expiry Date যোগ করা হয়নি। Products পেজে তারিখ যোগ করুন।"
+});
+Object.assign(translations.hi, {
+ "Products form-এর Expiry Date যোগ করলে এখানে দেখা যাবে। ৩০ দিনের মধ্যে মেয়াদ শেষ হবে এমন পণ্য আলাদা করে দেখানো হবে।":"Products फ़ॉर्म में Expiry Date जोड़ने पर यहाँ दिखाई देगा। 30 दिनों के भीतर समाप्त होने वाले उत्पाद अलग दिखाए जाएँगे।",
+ "Products with an expiry date entered in the Products form will appear here. Products expiring within 30 days will be listed separately.":"Products फ़ॉर्म में समाप्ति तिथि जोड़ने पर यहाँ दिखाई देगा। 30 दिनों के भीतर समाप्त होने वाले उत्पाद अलग दिखाए जाएँगे।",
+ "No expiry dates recorded. Add dates in Products.":"अभी कोई समाप्ति तिथि दर्ज नहीं है। Products में तारीखें जोड़ें।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
