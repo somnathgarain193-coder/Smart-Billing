@@ -5,8 +5,8 @@
     "users": {
       ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
       "$uid": {
-        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
-        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountControls').child($uid).child('blocked').val() != true && (root.child('accountControls').child($uid).child('subscriptionRequired').val() == false || (root.child('subscriptions').child($uid).child('status').val() == 'PAID' && root.child('subscriptions').child($uid).child('expiresAt').val() > now))))"
+        ".read": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountLifecycle').child($uid).child('status').val() != 'DELETED'))",
+        ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && root.child('accountLifecycle').child($uid).child('status').val() != 'DELETED' && root.child('accountControls').child($uid).child('blocked').val() != true && (root.child('accountControls').child($uid).child('subscriptionRequired').val() == false || (root.child('subscriptions').child($uid).child('status').val() == 'PAID' && root.child('subscriptions').child($uid).child('expiresAt').val() > now))))"
       }
     },
     "admins": {
@@ -60,6 +60,13 @@
         "$requestId": {
           ".write": "auth != null && (auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' || (auth.uid == $uid && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('status').val() == 'PENDING' && newData.child('amount').isNumber()))"
         }
+      }
+    },
+    "accountLifecycle": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
+        ".write": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
+        ".validate": "!newData.exists() || (newData.child('status').isString() && (newData.child('status').val() == 'ACTIVE' || newData.child('status').val() == 'DELETED'))"
       }
     },
     "accountControls": {
