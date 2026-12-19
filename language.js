@@ -779,6 +779,19 @@ Object.assign(translations.hi, {
  "Verifying your Google Account...":"आपका Google अकाउंट सत्यापित किया जा रहा है..."
 });
 
+/* Profile email verification helper text translations. */
+Object.assign(translations.en, {
+ "Email পরিবর্তন করলে verification link পাঠানো হবে।":"A verification link will be sent if you change your email.",
+ "Email পরিবর্তন করলে verification link পাঠানো হবে।":"A verification link will be sent if you change your email."
+});
+Object.assign(translations.bn, {
+ "A verification link will be sent if you change your email.":"Email পরিবর্তন করলে verification link পাঠানো হবে।"
+});
+Object.assign(translations.hi, {
+ "Email পরিবর্তন করলে verification link পাঠানো হবে।":"ईमेल बदलने पर एक सत्यापन लिंक भेजा जाएगा।",
+ "A verification link will be sent if you change your email.":"ईमेल बदलने पर एक सत्यापन लिंक भेजा जाएगा।"
+});
+
 const selector = document.getElementById("languageSelector");
 Object.assign(translations.bn, {
  "Danger Zone":"সতর্কতামূলক বিভাগ",
