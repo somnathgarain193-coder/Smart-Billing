@@ -682,9 +682,19 @@ body.subscription-locked #appShell .page:not(#subscriptionPage):not(#supportPage
   <h2 id="loginTitle">CounterStock</h2>
   <p id="authIntro">আপনার Shop Management Account-এ Login করুন অথবা নতুন Account তৈরি করুন।</p>
   <div class="form-group">
-   <label for="adminEmail">Email Address</label>
-   <input id="adminEmail" type="email" autocomplete="username" required placeholder="you@example.com">
+   <label for="adminEmail" id="emailLabel">Email Address / Mobile Number</label>
+   <input id="adminEmail" type="text" autocomplete="username" required placeholder="Email অথবা 10 digit mobile number">
   </div>
+  <div class="form-group hidden" id="signupPhoneGroup">
+   <label for="signupPhone">Mobile Number (OTP verification)</label>
+   <input id="signupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10 digit mobile number">
+  </div>
+  <div class="form-group hidden" id="otpGroup">
+   <label for="phoneOtp">SMS OTP</label>
+   <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="৬ সংখ্যার OTP">
+   <button class="btn btn-light" type="button" id="verifyOtpButton" onclick="verifyPhoneOtp()">Verify OTP</button>
+  </div>
+  <div id="recaptcha-container"></div>
   <div class="form-group">
    <label for="adminPassword">Password (কমপক্ষে ৬ অক্ষর)</label>
    <input id="adminPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="আপনার পাসওয়ার্ড">
@@ -3144,7 +3154,7 @@ function closeBarcodeScanner(){
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, linkWithCredential } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
@@ -3159,6 +3169,10 @@ let database = null;
 let authMode = "login";
 let pendingGoogleCredential = null;
 let pendingGoogleEmail = "";
+let signupInProgress = false;
+let phoneConfirmation = null;
+let recaptchaVerifier = null;
+let phoneOtpPurpose = "";
 let authReadyResolve;
 window.firebaseReady = new Promise(resolve => { authReadyResolve = resolve; });
 window.isUserAuthenticated = false;
@@ -3277,48 +3291,95 @@ window.toggleAuthMode = () => {
  document.getElementById("authSwitchText").textContent = authMode === "login" ? "নতুন Account নেই?" : "আগে থেকেই Account আছে?";
  document.getElementById("authSwitchButton").textContent = authMode === "login" ? "Sign Up" : "Login";
  document.getElementById("adminPassword").setAttribute("autocomplete", authMode === "login" ? "current-password" : "new-password");
+ const identifier=document.getElementById("adminEmail");
+ const phoneGroup=document.getElementById("signupPhoneGroup");
+ identifier.type=authMode==="signup"?"email":"text";
+ identifier.placeholder=authMode==="signup"?"you@example.com":"Email অথবা 10 digit mobile number";
+ document.getElementById("emailLabel").textContent=authMode==="signup"?"Email Address":"Email Address অথবা Mobile Number";
+ phoneGroup.classList.toggle("hidden",authMode!=="signup");
+ document.getElementById("signupPhone").required=authMode==="signup";
+ document.getElementById("otpGroup").classList.add("hidden");
  document.getElementById("loginMessage").textContent = "";
 };
 
+function normalizePhone(value) {
+ const raw=String(value||"").replace(/[\\s()-]/g,"");
+ if(/^\\d{10}$/.test(raw)) return "+91"+raw;
+ if(/^\\+91\\d{10}$/.test(raw)) return raw;
+ throw new Error("সঠিক Indian mobile number দিন (10 digit, অথবা +91 সহ)।");
+}
+function getRecaptcha() {
+ if(recaptchaVerifier) { try { recaptchaVerifier.clear(); } catch(_) {} }
+ recaptchaVerifier=new RecaptchaVerifier(auth,"recaptcha-container",{size:"normal"});
+ return recaptchaVerifier;
+}
 window.accountSubmit = async event => {
  event.preventDefault();
  if (!auth) { loginMessage.textContent = "Firebase configuration সম্পূর্ণ হয়নি।"; return; }
- const email = document.getElementById("adminEmail").value.trim();
- const password = document.getElementById("adminPassword").value;
- loginButton.disabled = true;
- loginMessage.textContent = authMode === "login" ? "Login করা হচ্ছে..." : "নতুন Account তৈরি হচ্ছে...";
+ const value=document.getElementById("adminEmail").value.trim();
+ const password=document.getElementById("adminPassword").value;
+ loginButton.disabled=true;
  try {
-  if (authMode === "signup") {
-   await createUserWithEmailAndPassword(auth, email, password);
+  if(authMode==="signup") {
+   const email=value;
+   const phone=normalizePhone(document.getElementById("signupPhone").value);
+   signupInProgress=true;
+   const credential=await createUserWithEmailAndPassword(auth,email,password);
+   phoneConfirmation=await linkWithPhoneNumber(credential.user,phone,getRecaptcha());
+   phoneOtpPurpose="signup";
+   document.getElementById("otpGroup").classList.remove("hidden");
+   loginMessage.textContent="আপনার মোবাইলে SMS OTP পাঠানো হয়েছে। OTP লিখে Verify করুন।";
+  } else if(value.includes("@")) {
+   if(pendingGoogleCredential && value.toLowerCase()!==pendingGoogleEmail.toLowerCase()) throw new Error("Google-এর একই Email Address লিখুন।");
+   await signInWithEmailAndPassword(auth,value,password);
+   if(pendingGoogleCredential){await linkWithCredential(auth.currentUser,pendingGoogleCredential);pendingGoogleCredential=null;pendingGoogleEmail="";}
   } else {
-   if (pendingGoogleCredential && email.toLowerCase() !== pendingGoogleEmail.toLowerCase()) throw new Error("যে Email-এর Google Account যুক্ত করতে চান, সেই একই Email দিয়ে Login করুন।");
-   await signInWithEmailAndPassword(auth, email, password);
-   if (pendingGoogleCredential) {
-    await linkWithCredential(auth.currentUser, pendingGoogleCredential);
-    pendingGoogleCredential = null;
-    pendingGoogleEmail = "";
-    loginMessage.textContent = "Google Account সফলভাবে আপনার আগের Account-এর সঙ্গে যুক্ত হয়েছে।";
+   const phone=normalizePhone(value);
+   phoneConfirmation=await signInWithPhoneNumber(auth,phone,getRecaptcha());
+   phoneOtpPurpose="login";
+   document.getElementById("otpGroup").classList.remove("hidden");
+   loginMessage.textContent="SMS OTP পাঠানো হয়েছে। OTP লিখে Verify করুন।";
+  }
+ } catch(error) {
+  signupInProgress=false;
+  const messages={
+   "auth/email-already-in-use":"এই Email দিয়ে Account আগে থেকেই আছে। Login করুন।",
+   "auth/invalid-email":"সঠিক Email Address দিন।",
+   "auth/weak-password":"Password কমপক্ষে ৬ অক্ষরের হতে হবে।",
+   "auth/invalid-credential":"Email অথবা Password সঠিক নয়।",
+   "auth/invalid-phone-number":"সঠিক Mobile Number দিন।",
+   "auth/operation-not-allowed":"Firebase Console-এ প্রয়োজনীয় Email/Password ও Phone provider চালু করুন।",
+   "auth/too-many-requests":"অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।",
+   "auth/captcha-check-failed":"reCAPTCHA যাচাই হয়নি। আবার চেষ্টা করুন।",
+   "auth/quota-exceeded":"SMS OTP limit শেষ হয়েছে। পরে আবার চেষ্টা করুন।",
+   "auth/unauthorized-domain":"GitHub Pages domain Firebase Authentication → Authorized domains-এ যোগ করুন।"
+  };
+  loginMessage.textContent=messages[error.code]||error.message||"Login/Sign Up করা যায়নি।";
+ } finally {loginButton.disabled=false;}
+};
+window.verifyPhoneOtp=async()=>{
+ const code=document.getElementById("phoneOtp").value.trim();
+ if(!phoneConfirmation||!/^\\d{6}$/.test(code)){loginMessage.textContent="৬ সংখ্যার OTP লিখুন।";return;}
+ const button=document.getElementById("verifyOtpButton");button.disabled=true;
+ try{
+  const result=await phoneConfirmation.confirm(code);
+  if(phoneOtpPurpose==="signup"){
+   const user=result.user;
+   if(!user.email){throw new Error("Email verification পাওয়া যায়নি। আবার Sign Up করুন।");}
+   signupInProgress=false;
+   window.location.reload();
+  }else{
+   if(!result.user.email){
+    await signOut(auth);
+    loginMessage.textContent="এই নম্বরে Email যুক্ত Account নেই। Email ও Mobile Number দিয়ে Sign Up করুন।";
+    document.getElementById("otpGroup").classList.add("hidden");
+    phoneConfirmation=null;return;
    }
   }
- } catch (error) {
-  const messages = {
-   "auth/email-already-in-use": "এই Email দিয়ে Account আগে থেকেই আছে। Login করুন।",
-   "auth/invalid-email": "সঠিক Email Address দিন।",
-   "auth/weak-password": "Password কমপক্ষে ৬ অক্ষরের হতে হবে।",
-   "auth/invalid-credential": "Email অথবা Password সঠিক নয়।",
-   "auth/network-request-failed": "Internet সংযোগ বা Firebase-এর সঙ্গে নেটওয়ার্ক সংযোগ পরীক্ষা করুন।",
-   "auth/unauthorized-domain": "এই Website Domain Firebase Authentication-এর Authorized domains-এ যোগ করা নেই।",
-   "auth/operation-not-allowed": "Firebase Console-এ Email/Password Sign-in চালু করুন।",
-   "auth/too-many-requests": "অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করুন.",
-   "auth/invalid-api-key": "Firebase API Key ভুল বা নিষ্ক্রিয়। firebase-config.js পরীক্ষা করুন।",
-   "auth/app-not-authorized": "এই Web App Firebase Project-এ অনুমোদিত নয়।",
-   "auth/user-disabled": "এই Account নিষ্ক্রিয় করা হয়েছে।",
-   "auth/weak-password": "Password কমপক্ষে ৬ অক্ষরের হতে হবে."
-  };
-  loginMessage.textContent = (messages[error.code] || "সমস্যা হয়েছে: " + (error.message || error.code)) + " [" + (error.code || "unknown") + "]";
- } finally { loginButton.disabled = false; }
+ }catch(error){
+  loginMessage.textContent=error.code==="auth/invalid-verification-code"?"OTP ভুল হয়েছে। আবার পরীক্ষা করুন।":(error.message||"OTP যাচাই হয়নি।");
+ }finally{button.disabled=false;}
 };
-
 window.forgotPassword = async () => {
  if (!auth) { loginMessage.textContent = "Firebase চালু হয়নি। পরে আবার চেষ্টা করুন।"; return; }
  if (authMode !== "login") { loginMessage.textContent = "Password reset করতে আগে Login mode-এ ফিরে আসুন।"; return; }
@@ -3401,6 +3462,7 @@ if (!validateConfig()) {
   await setPersistence(auth, browserLocalPersistence);
   authReadyResolve();
   onAuthStateChanged(auth, async user => {
+   if (signupInProgress) return;
    if (!user) { window.isSubscriptionLocked=false; document.body.classList.remove("subscription-locked"); showLogin(); return; }
    try {
     window.isSubscriptionLocked = user.uid !== ADMIN_UID;
