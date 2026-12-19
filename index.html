@@ -833,6 +833,24 @@ header .header-shortcut svg{display:block!important;visibility:visible!important
  header .header-shortcut svg{width:22px!important;height:22px!important;min-width:22px!important;min-height:22px!important}
 }
 </style>
+<style id="counterstock-dark-theme">
+body.dark-theme{background:#111827!important;color:#e5e7eb!important}
+body.dark-theme header{background:linear-gradient(115deg,#171044,#392078 58%,#54218a)!important}
+body.dark-theme nav{background:#1f2937ed!important;border-color:#374151!important}
+body.dark-theme nav button{background:#273449!important;color:#ddd6fe!important;border-color:#4b3b70!important}
+body.dark-theme nav button.active{background:#6d28d9!important;color:#fff!important}
+body.dark-theme .card,body.dark-theme .stat-card,body.dark-theme .cs-page-heading{background:#1f2937!important;color:#e5e7eb!important;border-color:#374151!important}
+body.dark-theme .card h3,body.dark-theme .section-title,body.dark-theme .cs-page-heading h2,body.dark-theme .stat-card strong,body.dark-theme .report-box strong{color:#c4b5fd!important}
+body.dark-theme .cs-page-heading p,body.dark-theme .muted,body.dark-theme .stat-card h4,body.dark-theme label{color:#cbd5e1!important}
+body.dark-theme input,body.dark-theme select,body.dark-theme textarea{background:#111827!important;color:#f9fafb!important;border-color:#4b5563!important}
+body.dark-theme .report-box,body.dark-theme .best-item,body.dark-theme .cart-total,body.dark-theme .billing-product-info{background:#273449!important;color:#e5e7eb!important;border-color:#374151!important}
+body.dark-theme th{background:#312e5c!important;color:#ddd6fe!important}
+body.dark-theme td,body.dark-theme th{border-color:#4b5563!important}
+body.dark-theme #loginScreen{background:#111827!important}
+body.dark-theme #loginScreen .login-card{background:#1f2937!important}
+body.dark-theme #loginScreen h2{color:#c4b5fd!important}
+body.dark-theme #loginScreen p{color:#cbd5e1!important}
+</style>
 </head>
 <body>
 
@@ -974,6 +992,11 @@ header .header-shortcut svg{display:block!important;visibility:visible!important
   <div id="bestSellingProducts">
    <p class="muted">No sales data available.</p>
   </div>
+ </div>
+
+ <div class="card" id="lowStockCard">
+  <h3>⚠️ Low Stock Alert (5 or less)</h3>
+  <div id="lowStockList"><p class="muted">Stock status will appear here.</p></div>
  </div>
 
  <div class="card">
@@ -1472,6 +1495,10 @@ header .header-shortcut svg{display:block!important;visibility:visible!important
  <div class="card">
 
   <h3>Business Reports</h3>
+  <div class="button-row">
+   <button class="btn btn-success" type="button" onclick="exportSalesCSV()">⬇️ Export Sales CSV</button>
+   <button class="btn btn-light" type="button" onclick="exportStockCSV()">⬇️ Export Stock CSV</button>
+  </div>
 
   <div class="report-grid">
 
@@ -1643,6 +1670,7 @@ header .header-shortcut svg{display:block!important;visibility:visible!important
   <div class="card">
    <h3>App Settings</h3>
    <div class="form-group"><label for="languageSelector">Language</label><select id="languageSelector"><option value="en">English</option><option value="bn">বাংলা</option><option value="hi">हिन्दी</option></select></div>
+   <div class="button-row"><button class="btn btn-light" type="button" id="darkModeButton" onclick="toggleDarkMode()">🌙 Enable Dark Mode</button></div>
    <div class="button-row"><button class="btn btn-light" type="button" onclick="showTermsOfService()">App Terms of Service</button></div>
    <div id="termsOfServicePanel" class="card" hidden><h3>Terms of Service</h3><p class="muted">Use this application for lawful shop management and billing. Keep your login credentials private. You are responsible for invoice accuracy, tax settings, backups and business records. Subscription access is subject to the active plan.</p></div>
   </div>
@@ -2743,7 +2771,21 @@ function showDashboard(){
  renderMonthlyRevenue();
 
  renderBestSelling();
+ renderLowStock();
 
+}
+
+function renderLowStock(){
+ const target=document.getElementById("lowStockList");
+ if(!target) return;
+ const low=products.filter(p=>Number(p.qty||0)<=5)
+  .sort((a,b)=>(Number(a.qty)||0)-(Number(b.qty)||0));
+ target.innerHTML=low.length?low.map(p=>`
+  <div class="best-item">
+   <strong>${escapeHTML(p.name||"Unnamed Product")}</strong>
+   <span style="font-weight:800;color:${Number(p.qty||0)===0?"#dc2626":"#d97706"}">${Number(p.qty)||0} left</span>
+  </div>
+ `).join(""):'<p class="muted">All products have more than 5 units in stock.</p>';
 }
 
 /* MONTHLY REVENUE CHART */
@@ -3093,6 +3135,44 @@ async function restoreBackup(){
  }
 }
 
+function csvCell(value){
+ let s=String(value??"");
+ if(/^[=+@\-\t\r]/.test(s)) s="'"+s;
+ return '"'+s.replace(/"/g,'""')+'"';
+}
+function downloadCSV(filename,rows){
+ if(!rows.length){notify("Export করার মতো কোনো তথ্য নেই।","error");return;}
+ const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=filename;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ notify("CSV ফাইল তৈরি হয়েছে।");
+}
+function exportStockCSV(){
+ const rows=[["Product ID","Product","Category","Barcode","Quantity","Purchase Price","Selling Price","Stock Value"]];
+ products.forEach(p=>rows.push([p.id,p.name,p.category,p.barcode,Number(p.qty)||0,Number(p.purchase)||0,Number(p.selling)||0,(Number(p.qty)||0)*(Number(p.purchase)||0)]));
+ downloadCSV("counterstock-stock-report.csv",rows);
+}
+function exportSalesCSV(){
+ const rows=[["Invoice ID","Date","Customer","Mobile","Subtotal","GST","Grand Total","Payment Method","Paid","Due"]];
+ salesHistory.forEach(inv=>rows.push([inv.id,inv.date,inv.customer,inv.mobile,inv.subtotal,inv.gst,inv.grandTotal,inv.paymentMethod,inv.amountPaid,inv.balanceDue]));
+ downloadCSV("counterstock-sales-report.csv",rows);
+}
+function applyDarkMode(){
+ const enabled=localStorage.getItem("counterstock-dark-mode")==="true";
+ document.body.classList.toggle("dark-theme",enabled);
+ const button=document.getElementById("darkModeButton");
+ if(button) button.textContent=enabled?"☀️ Disable Dark Mode":"🌙 Enable Dark Mode";
+}
+function toggleDarkMode(){
+ const enabled=!document.body.classList.contains("dark-theme");
+ localStorage.setItem("counterstock-dark-mode",String(enabled));
+ applyDarkMode();
+}
+
 function refreshAll(){
  const header=document.getElementById("headerShopName");
 
@@ -3122,6 +3202,7 @@ async function startApp(){
   if(profileChanged && !window.isSubscriptionLocked) await saveData("userProfile",userProfile);
 
   if(typeof window.initAdvancedPOS==="function") window.initAdvancedPOS();
+  applyDarkMode();
   refreshAll();
   renderCart();
 
