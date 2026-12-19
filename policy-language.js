@@ -138,6 +138,12 @@
  "প্রকাশের আগে সিদ্ধান্ত প্রয়োজন:":"Decision required before publication:",
  "এই পেজে নির্দিষ্ট Refund deadline, processing timeline বা non-refundable rule ঘোষণা করা হয়নি, কারণ সেগুলো এখনও নিশ্চিত করা হয়নি। বাস্তব ব্যবসায়িক সিদ্ধান্ত ও প্রযোজ্য আইন যাচাই করে নীতি চূড়ান্ত করুন।":"No specific refund deadline, processing timeline, or non-refundable rule is announced on this page because these have not yet been confirmed. Finalize the policy after checking actual business decisions and applicable law."
  });
+ Object.assign(bn,{
+ "শর্তাবলি":"Terms & Conditions",
+ "গোপনীয়তা নীতি":"Privacy Policy",
+ "রিফান্ড ও বাতিলকরণ নীতি":"Refund & Cancellation Policy",
+ "রিফান্ড ও বাতিলকরণ নীতিমালা":"Refund & Cancellation Policy"
+ });
  const dict=lang==="bn"?{}:(lang==="hi"?hi:bn);
  if(lang==="bn"){
    const h=page.querySelector("h1");
