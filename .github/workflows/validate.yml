@@ -30,6 +30,7 @@ jobs:
           node --input-type=module --check < firebase-config.js
           node --input-type=module --check < management/admin.js
           node --check scripts/prepare-web.mjs
+          node --check scripts/generate-icons.mjs
       - name: Check inline scripts in index.html
         run: |
           node --input-type=module <<'NODE'
