@@ -79,7 +79,10 @@ jobs:
       - name: Upload website and APK to Pages
         uses: actions/upload-pages-artifact@v3
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: .
       - name: Deploy public APK download
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
