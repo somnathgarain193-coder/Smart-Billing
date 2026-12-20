@@ -38,7 +38,6 @@ jobs:
           config.appId = 'com.counterstock.management';
           config.appName = 'CounterStock Management';
           config.webDir = 'www';
-          delete config.plugins;
           fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
           NODE
       - name: Add Android platform
