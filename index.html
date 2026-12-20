@@ -869,6 +869,22 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 </style>
 
 <div id="authLoading" role="status" aria-live="polite">Verifying your account...</div>
+<script>
+/* Apply the saved language to the first loading message synchronously, avoiding a Bengali flash. */
+(function(){
+  var messages = {
+    en: "Verifying your account...",
+    bn: "আপনার Account যাচাই করা হচ্ছে...",
+    hi: "आपका अकाउंट सत्यापित किया जा रहा है..."
+  };
+  try {
+    var selected = localStorage.getItem("smartBillingLanguage") || "en";
+    document.getElementById("authLoading").textContent = messages[selected] || messages.en;
+  } catch (_) {
+    document.getElementById("authLoading").textContent = messages.en;
+  }
+})();
+</script>
 <section id="loginScreen" aria-labelledby="loginTitle" hidden>
  <form class="login-card" onsubmit="accountSubmit(event)">
   <h2 id="loginTitle">CounterStock</h2>
@@ -4075,7 +4091,7 @@ if (!validateConfig()) {
 <script type="module" src="./subscription.js?v=26"></script>
 <script type="module" src="./admin-dashboard.js?v=2"></script>
 <script type="module" src="./account-center.js?v=26"></script>
-<script type="module" src="./language.js?v=36"></script>
+<script type="module" src="./language.js?v=37"></script>
 <script>
 (function(){
 "use strict";
