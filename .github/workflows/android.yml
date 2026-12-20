@@ -24,6 +24,8 @@ jobs:
           java-version: '21'
       - run: npm install
       - run: npx cap add android
+      - name: Generate CounterStock Android and web app icons
+        run: npm run icons:generate
       - name: Add Android camera and notification permissions
         run: |
           python3 - <<'PY'
