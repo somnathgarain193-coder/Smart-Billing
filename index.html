@@ -3344,13 +3344,20 @@ async function startApp(){
  }
 }
 
-if("serviceWorker" in navigator){
- window.addEventListener("load",()=>{
-  navigator.serviceWorker.register("./service-worker.js")
-   .catch(error=>
-    console.error("Service worker registration failed:",error)
-   );
- });
+// Capacitor native plugin injection can be blocked by a service worker.
+// Keep service workers for browser/PWA use only; remove any old registration in the native app.
+const isCounterStockNative = window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.() === true;
+if ("serviceWorker" in navigator) {
+ if (isCounterStockNative) {
+  navigator.serviceWorker.getRegistrations()
+   .then(registrations => Promise.all(registrations.map(registration => registration.unregister())))
+   .catch(error => console.warn("Native service worker cleanup:", error));
+ } else {
+  window.addEventListener("load", () => {
+   navigator.serviceWorker.register("./service-worker.js")
+    .catch(error => console.error("Service worker registration failed:", error));
+  });
+ }
 }
 
 window.startApp = startApp;
