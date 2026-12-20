@@ -41,7 +41,7 @@ jobs:
           for permission in permissions:
               tag = f'<uses-permission android:name="{permission}" />'
               if permission not in source:
-                  source = source.replace('<application', f'    {tag}\\n    <application', 1)
+                  source = source.replace('<application', f'    {tag}\n    <application', 1)
           manifest.write_text(source)
 
           java_files = list(Path('android/app/src/main/java').rglob('MainActivity.java'))
@@ -70,8 +70,8 @@ jobs:
               '''
               java = java.replace('public class MainActivity extends BridgeActivity {',
                                   'public class MainActivity extends BridgeActivity {' + insertion, 1)
-              java = re.sub(r'(super\\.onCreate\\(savedInstanceState\\);)',
-                            r'\\1\\n        requestCounterStockPermissions();', java, count=1)
+              java = re.sub(r'(super\.onCreate\(savedInstanceState\);)',
+                            r'\1\n        requestCounterStockPermissions();', java, count=1)
               if 'requestCounterStockPermissions();' not in java:
                   raise SystemExit('Could not add runtime permission request to MainActivity')
               activity.write_text(java)
