@@ -1723,6 +1723,9 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
     <option>Jewellery</option>
     <option>Other</option>
    </select>
+   <input id="otherBusinessCategory" type="text" maxlength="80"
+    placeholder="Type your business category" style="display:none;margin-top:10px"
+    aria-label="Other business category">
   </div>
 
   <div class="form-group">
@@ -3111,6 +3114,19 @@ function showReports(){
  }
 }
 
+document.addEventListener("DOMContentLoaded",()=>{
+ const select=document.getElementById("settingsBusinessCategory");
+ const other=document.getElementById("otherBusinessCategory");
+ if(select&&other){
+  select.addEventListener("change",()=>{
+   const show=select.value==="Other";
+   other.style.display=show?"block":"none";
+   if(!show) other.value="";
+   if(show) other.focus();
+  });
+ }
+});
+
 function loadSettingsForm(){
  const category=
   shopDetails.category||
@@ -3120,7 +3136,15 @@ function loadSettingsForm(){
  const categoryInput=document.getElementById("settingsBusinessCategory");
  const productCategory=document.getElementById("businessCategory");
 
- if(categoryInput) categoryInput.value=category;
+ if(categoryInput) {
+  const isOther = category === "Other" || !Array.from(categoryInput.options).some(o => o.value === category || o.textContent.trim() === category);
+  categoryInput.value = isOther ? "Other" : category;
+  const otherInput = document.getElementById("otherBusinessCategory");
+  if(otherInput) {
+   otherInput.style.display = isOther ? "block" : "none";
+   otherInput.value = isOther && category !== "Other" ? category : "";
+  }
+ }
  if(productCategory) productCategory.value=category;
 
  document.getElementById("shopName").value=shopDetails.name||"";
@@ -3181,7 +3205,10 @@ async function saveProfile(){
 }
 
 async function saveBusinessCategory(){
- const category=document.getElementById("settingsBusinessCategory").value;
+ const selected=document.getElementById("settingsBusinessCategory").value;
+ const other=document.getElementById("otherBusinessCategory");
+ const category=selected==="Other"?(other?.value.trim()||"") : selected;
+ if(!category){notify("Please enter your business category.","error");other?.focus();return;}
 
  shopDetails.category=category;
 
@@ -3196,13 +3223,14 @@ async function saveSettings(){
  try{
   shopDetails={
    ...shopDetails,
-   category:document.getElementById("settingsBusinessCategory").value,
+   category:(()=>{const selected=document.getElementById("settingsBusinessCategory").value;const other=document.getElementById("otherBusinessCategory");return selected==="Other"?(other?.value.trim()||""):selected;})(),
    name:document.getElementById("shopName").value.trim()||"CounterStock",
    address:document.getElementById("shopAddress").value.trim(),
    phone:document.getElementById("shopPhone").value.trim(),
    gst:document.getElementById("shopGST").value.trim()
   };
 
+  if(!shopDetails.category){notify("Please enter your business category.","error");document.getElementById("otherBusinessCategory")?.focus();return;}
   await saveData("shopDetails",shopDetails);
 
   document.getElementById("businessCategory").value=shopDetails.category;
