@@ -4166,11 +4166,44 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
  const money=v=>"₹"+(Number(v)||0).toFixed(2);
  const save=(k,v)=>window.firebaseSaveData(k,v);
  const today=()=>new Date().toISOString().slice(0,10);
+ async function scheduleCounterStockExpiryNotifications(){
+  const lang=window.getAppLanguage?.()||localStorage.getItem("smartBillingLanguage")||"en";
+  const title=({en:"Product expiry alert",bn:"পণ্যের মেয়াদ সংক্রান্ত সতর্কতা",hi:"उत्पाद समाप्ति चेतावनी"})[lang]||"Product expiry alert";
+  const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
+  const uid=window.auth?.currentUser?.uid||"local";
+  const productsWithExpiry=(products||[]).filter(p=>p.expiry&&p.id);
+  for(const p of productsWithExpiry){
+   const parts=String(p.expiry).split("-").map(Number);if(parts.length!==3||!parts[0])continue;
+   for(const days of [30,15,1,0]){
+    const when=new Date(parts[0],parts[1]-1,parts[2]-days,9,0,0,0);
+    const key="cs-expiry:"+uid+":"+p.id+":"+p.expiry+":"+days;
+    const body=lang==="bn"?(days===0?p.name+" পণ্যের মেয়াদ আজ শেষ হয়েছে।":p.name+" পণ্যের মেয়াদ "+days+" দিনের মধ্যে শেষ হবে।"):lang==="hi"?(days===0?p.name+" की समय-सीमा आज समाप्त हो गई।":p.name+" की समय-सीमा "+days+" दिनों में समाप्त होगी।"):(days===0?p.name+" expired today.":p.name+" expired within "+days+" days.");
+    try{
+     if(native&&window.CounterStockNativeAuth?.LocalNotifications){
+      const api=window.CounterStockNativeAuth.LocalNotifications;let perm=await api.checkPermissions();if(perm.display!=="granted")perm=await api.requestPermissions();if(perm.display!=="granted")continue;
+      const id=(Math.abs(key.split("").reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261))%2000000000)+1;
+      const pending=await api.getPending();
+      if(!pending.notifications.some(n=>n.id===id)){
+       const at=when.getTime()<=Date.now()?new Date(Date.now()+1500):when;
+       await api.schedule({notifications:[{id,title,body,schedule:{at}}]});
+      }
+     }else if(when.getTime()<=Date.now()&&!localStorage.getItem(key)){
+      if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification({title,body});
+      else if("Notification"in window){if(Notification.permission==="default")await Notification.requestPermission();if(Notification.permission==="granted")new Notification(title,{body,tag:key});}
+      localStorage.setItem(key,"1");
+     }else if(when.getTime()>Date.now()&&!window[key]){
+      window[key]=setTimeout(async()=>{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification({title,body});else if("Notification"in window&&Notification.permission==="granted")new Notification(title,{body,tag:key});localStorage.setItem(key,"1");},Math.min(when.getTime()-Date.now(),2147480000));
+     }
+    }catch(error){console.warn("Expiry notification scheduling failed",error);}
+   }
+  }
+ }
  function render(){
   const staff=document.getElementById("csStaffTable");
   if(staff)staff.innerHTML=(csStaff||[]).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone||"—")+'</td><td>'+esc(x.role||"Other")+'</td><td><button class="btn btn-danger" onclick="deleteCSStaff(\''+esc(x.id)+'\')">Delete</button></td></tr>').join("")||'<tr><td colspan="4">No staff added.</td></tr>';
   const map=new Map();(salesHistory||[]).forEach(inv=>{const name=String(inv.customer||"Walk-in Customer").trim(),mobile=String(inv.mobile||"").trim();if(name==="Walk-in Customer"&&!mobile)return;const key=(mobile||name).toLowerCase(),c=map.get(key)||{name,mobile,bills:0,total:0};c.bills++;c.total+=Number(inv.grandTotal)||0;map.set(key,c);});
   const top=document.getElementById("csTopCustomerTable");if(top)top.innerHTML=[...map.values()].sort((a,b)=>b.total-a.total).slice(0,100).map((c,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.mobile||"—")+'</td><td>'+c.bills+'</td><td>'+money(c.total)+'</td></tr>').join("")||'<tr><td colspan="5">No customer purchases recorded.</td></tr>';
+  scheduleCounterStockExpiryNotifications();
   const now=today(),d=new Date();d.setDate(d.getDate()+30);const limit=d.toISOString().slice(0,10),alerts=[],exp=(products||[]).filter(p=>p.expiry).sort((a,b)=>String(a.expiry).localeCompare(String(b.expiry)));
   (products||[]).forEach(p=>{if(Number(p.qty)<=5)alerts.push("Low stock: "+p.name+" ("+(Number(p.qty)||0)+" left)");if(p.expiry&&p.expiry<now)alerts.push("Expired: "+p.name+" ("+p.expiry+")");else if(p.expiry&&p.expiry<=limit)alerts.push("Expiry soon: "+p.name+" ("+p.expiry+")");});
   const alert=document.getElementById("csSmartAlertList");if(alert)alert.innerHTML=alerts.slice(0,100).map(x=>'<div class="best-item">'+esc(x)+'</div>').join("")||'<p class="muted">No low-stock or expiry alerts.</p>';
