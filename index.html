@@ -3715,7 +3715,7 @@ window.completePhoneRegistration=async()=>{
  const button=document.querySelector("#phoneGate button");button.disabled=true;
  try{
   const phone=await claimPhoneNumber(user.uid,window.getPhoneWithCountryCode("googlePhone"));
-  await set(ref(database,"users/"+user.uid+"/userProfile"),{email:user.email||"",phone,phoneVerified:false,name:user.displayName||""});
+  await set(ref(database,"users/"+user.uid+"/userProfile"),{email:user.email||"",phone,phoneVerified:false,name:user.displayName||"",createdAt:user.metadata?.creationTime?Date.parse(user.metadata.creationTime):Date.now()});
   window.pendingPhoneUser=null;window.location.reload();
  }catch(error){
   loginMessage.textContent=error.code==="PERMISSION_DENIED"?"এই Mobile Number ইতিমধ্যে অন্য CounterStock Account-এ ব্যবহার করা হয়েছে। অন্য নম্বর দিন।":(error.message||"Mobile Number সংরক্ষণ করা যায়নি।");
@@ -3844,7 +3844,7 @@ window.accountSubmit = async event => {
    const credential=await createUserWithEmailAndPassword(auth,value,password);
    try {
     const claimedPhone=await claimPhoneNumber(credential.user.uid,phone);
-    await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone:claimedPhone,phoneVerified:false,name:credential.user.displayName||""});
+    await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone:claimedPhone,phoneVerified:false,name:credential.user.displayName||"",createdAt:credential.user.metadata?.creationTime?Date.parse(credential.user.metadata.creationTime):Date.now()});
    } catch(claimError) {
     await deleteUser(credential.user);
     await signOut(auth);
@@ -4079,6 +4079,7 @@ if (!validateConfig()) {
      const profile=profileSnap.val()||{};
      if(!profile.phone){showPhoneGate(user);return;}
      await claimPhoneNumber(user.uid,profile.phone);
+     if(!profile.createdAt){const createdAt=user.metadata?.creationTime?Date.parse(user.metadata.creationTime):Date.now();await update(ref(database,"users/"+user.uid+"/userProfile"),{createdAt});}
     }
     document.getElementById("phoneGate").classList.add("hidden");
     window.isSubscriptionLocked = user.uid !== ADMIN_UID;
