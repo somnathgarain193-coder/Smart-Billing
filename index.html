@@ -1319,7 +1319,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <div class="form-group full">
     <label>Barcode / Product ID</label>
     <div style="display:flex;gap:8px">
-     <input id="billBarcode" placeholder="Enter or scan barcode">
+     <input id="billBarcode" placeholder="Enter or scan barcode" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();findBillingBarcode();}">
      <button class="btn" onclick="findBillingBarcode()">Find</button>
       <button class="btn" type="button"
  onclick="openBarcodeScanner('billing')">
