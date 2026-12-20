@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const root = process.cwd();
 const out = path.join(root, 'www');
@@ -24,4 +25,5 @@ const htmlPath = path.join(out, 'index.html');
 let html = fs.readFileSync(htmlPath, 'utf8');
 html = html.replace('<title>CounterStock Management</title>', '<title>CounterStock Management</title>');
 fs.writeFileSync(htmlPath, html);
-console.log('Prepared standalone CounterStock Management app in www/.');
+execFileSync(process.execPath, ['node_modules/esbuild/bin/esbuild', 'native-auth-entry.js', '--bundle', '--format=iife', '--outfile=www/native-auth.js'], { stdio: 'inherit' });
+console.log('Prepared standalone CounterStock Management app and native authentication bridge in www/.');
