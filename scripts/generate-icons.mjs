@@ -3,7 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import pngToIco from 'png-to-ico';
 
-const source = path.resolve('assets/counterstock-icon.svg');
+const source = path.resolve('icon.png');
 const png = path.resolve('build/counterstock-icon.png');
 fs.mkdirSync(path.dirname(png), { recursive: true });
 await sharp(source).resize(512, 512).png().toFile(png);
