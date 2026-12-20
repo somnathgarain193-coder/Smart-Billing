@@ -182,7 +182,7 @@
   function updateHeldStatus() {
     const status = byId("posHeldStatus");
     if (status) status.textContent =
-      (shopDetails.posHeldBills || []).length + "টি Bill Hold করা আছে।";
+      (shopDetails.posHeldBills || []).length + " bills are on hold.";
   }
 
   window.initAdvancedPOS = function () {
