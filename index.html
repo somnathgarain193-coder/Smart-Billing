@@ -1275,6 +1275,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 <div class="form-group"><label>Billing Counter</label><select id="posCounter"><option>Counter 1</option><option>Counter 2</option></select></div>
 <div class="form-group"><label>Payment Method</label><select id="posPayment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit</option><option>Partial Payment</option></select></div>
 <div class="form-group"><label>Thermal Paper Width</label><select id="posPaperWidth"><option value="58">58mm</option><option value="80" selected>80mm</option></select></div>
+<div class="form-group" id="desktopPrinterGroup" style="display:none"><label>Thermal Printer (Windows Desktop)</label><select id="desktopPrinterSelect"><option value="">Select printer</option></select><div class="button-row mt-10"><button class="btn btn-light" type="button" onclick="refreshDesktopPrinters()">Refresh Printers</button></div><small id="desktopPrinterStatus" class="muted">Connect and install your printer driver, then refresh.</small></div>
 <div class="form-group"><label>Amount Received (₹)</label><input id="posReceived" type="number" min="0" step="0.01" placeholder="0.00"></div>
 <div class="form-group"><label>Counter Setup</label><select id="posCounterMode"><option value="single">Single Counter</option><option value="multi" selected>Multiple Counters</option></select></div>
 </div><p class="muted mt-10">GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।</p>
@@ -1487,7 +1488,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="button-row">
 
-  <button class="btn btn-success" onclick="window.print()">
+  <button class="btn btn-success" onclick="printCounterStockInvoice()">
    Print Invoice
   </button>
 
@@ -3382,7 +3383,29 @@ if ("serviceWorker" in navigator) {
 
 window.startApp = startApp;
 window.showTermsOfService = function(){const p=document.getElementById("termsOfServicePanel");if(p)p.hidden=!p.hidden;};
-window.reprintInvoice = function(id){const inv=salesHistory.find(x=>x.id===id);if(!inv){notify("Invoice not found.","error");return;}currentInvoice=inv;renderInvoice(inv);window.print();};
+window.reprintInvoice = function(id){const inv=salesHistory.find(x=>x.id===id);if(!inv){notify("Invoice not found.","error");return;}currentInvoice=inv;renderInvoice(inv);printCounterStockInvoice();};
+window.refreshDesktopPrinters = async function(){
+ const bridge=window.counterStockDesktop,group=document.getElementById("desktopPrinterGroup"),select=document.getElementById("desktopPrinterSelect"),status=document.getElementById("desktopPrinterStatus");
+ if(!bridge||!select)return;
+ if(group)group.style.display="";
+ try{
+  const printers=await bridge.listPrinters(),previous=localStorage.getItem("counterStockDesktopPrinter")||"";
+  select.innerHTML='<option value="">Choose Windows printer (system dialog)</option>';
+  printers.forEach(printer=>{const option=document.createElement("option");option.value=printer.name;option.textContent=printer.displayName+(printer.isDefault?" (Default)":"");select.appendChild(option);});
+  if(printers.some(p=>p.name===previous))select.value=previous;
+  else if(printers.some(p=>p.isDefault))select.value=printers.find(p=>p.isDefault).name;
+  if(status)status.textContent=printers.length?printers.length+" printer(s) found.":"No printer found. Connect printer and install its Windows driver.";
+ }catch(error){if(status)status.textContent=error.message||"Could not load printers.";}
+};
+window.printCounterStockInvoice = async function(){
+ const bridge=window.counterStockDesktop;
+ if(!bridge){window.print();return;}
+ const select=document.getElementById("desktopPrinterSelect"),deviceName=select?.value||"",width=document.getElementById("posPaperWidth")?.value||"80";
+ if(select)localStorage.setItem("counterStockDesktopPrinter",deviceName);
+ try{await bridge.printInvoice({deviceName,width});notify("Invoice sent to printer.");}
+ catch(error){notify(error.message||"Printing failed. Check printer connection and driver.","error");}
+};
+if(window.counterStockDesktop){document.addEventListener("DOMContentLoaded",()=>window.refreshDesktopPrinters());}
 window.clearPrivateData = function(){
  csExpenses=[];
  csStockHistory=[];
