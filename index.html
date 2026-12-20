@@ -4265,10 +4265,11 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   if('Notification' in window&&Notification.permission==='granted')new Notification(copy.title,{body:copy.body,tag:'expiry-'+id});
  }
  async function scan(){
-  if(!Array.isArray(window.products)||!window.products.length)return;
+  const productList=(typeof products!=='undefined'&&Array.isArray(products))?products:window.products;
+  if(!Array.isArray(productList)||!productList.length)return;
   const allowed=await permission();if(!allowed)return;
   const today=dateOnly(dayKey(new Date()));if(!today)return;
-  const list=window.products.filter(p=>p&&p.expiry&&dateOnly(p.expiry));
+  const list=productList.filter(p=>p&&p.expiry&&dateOnly(p.expiry));
   const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
   for(const p of list){
    const expiry=dateOnly(p.expiry);const diff=Math.round((expiry-today)/86400000);
@@ -4302,7 +4303,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   }
  }
  let started=false;
- function start(){if(started)return;started=true;setTimeout(scan,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan();});window.addEventListener('counterstock-data-ready',scan);window.addEventListener('storage',e=>{if(e.key==='smartBillingLanguage')scan();});}
+ function start(){if(started)return;started=true;setTimeout(scan,2500);setInterval(scan,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan();});window.addEventListener('counterstock-data-ready',scan);window.addEventListener('storage',e=>{if(e.key==='smartBillingLanguage')scan();});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
  window.checkCounterStockExpiryNotifications=scan;
 })();
