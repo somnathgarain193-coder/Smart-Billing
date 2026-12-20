@@ -997,6 +997,22 @@ Object.assign(translations.hi, {
  " bills are on hold.":" बिल होल्ड पर हैं।"
 });
 
+/* Exact translations for the remaining POS helper messages and held-bill counter. */
+Object.assign(translations.en, {
+ "টি Bill Hold করা আছে।":" bills are on hold.",
+ "0টি Bill Hold করা আছে।":"0 bills are on hold.",
+ "GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।":"Enter the GST rate in the existing GST Rate (%) field. In Inclusive mode, GST is calculated from the total price.",
+ "Purchase save করলে Product Stock বাড়বে এবং purchase cost-এর weighted average হিসাব হবে।":"Saving a purchase will increase product stock and calculate the weighted average purchase cost.",
+ "Invoice অনুযায়ী বাকি টাকা গ্রহণ করে রেকর্ড করুন।":"Collect and record the outstanding amount against each invoice."
+});
+Object.assign(translations.hi, {
+ "টি Bill Hold করা আছে।":" बिल होल्ड पर हैं।",
+ "0টি Bill Hold করা আছে।":"0 बिल होल्ड पर हैं।",
+ "GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।":"पहले से मौजूद GST Rate (%) फ़ील्ड में GST दर लिखें। Inclusive mode में कुल कीमत में से GST की गणना होगी।",
+ "Purchase save করলে Product Stock বাড়বে এবং purchase cost-এর weighted average হিসাব হবে।":"Purchase सेव करने पर Product Stock बढ़ेगा और खरीद लागत का weighted average निकाला जाएगा।",
+ "Invoice অনুযায়ী বাকি টাকা গ্রহণ করে রেকর্ড করুন।":"हर Invoice के अनुसार बकाया राशि लें और उसका रिकॉर्ड रखें।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
