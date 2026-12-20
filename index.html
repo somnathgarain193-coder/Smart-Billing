@@ -3820,11 +3820,12 @@ window.toggleAuthMode = () => {
 };
 
 function normalizePhone(value) {
- const raw=String(value||"").replace(/[\s()-]/g,"");
- if(/^\d{10}$/.test(raw)) return "+91"+raw;
- if(/^\+91\d{10}$/.test(raw)) return raw;
- throw new Error("সঠিক Indian mobile number দিন (10 digit, অথবা +91 সহ)।");
+ const raw=String(value||"").replace(/[^0-9+]/g,"");
+ const digitsOnly=raw.replace(/\D/g,"");
+ if(!raw.startsWith("+")||digitsOnly.length<7||digitsOnly.length>15) throw new Error("সঠিক Country Code-সহ Mobile Number দিন।");
+ return "+"+digitsOnly;
 }
+
 window.accountSubmit = async event => {
  event.preventDefault();
  if (!auth) { loginMessage.textContent = "Firebase configuration সম্পূর্ণ হয়নি।"; return; }
