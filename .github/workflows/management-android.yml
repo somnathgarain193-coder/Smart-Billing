@@ -71,8 +71,22 @@ jobs:
           fi
       - name: Sync Android project
         run: npx cap sync android
-      - name: Build Management APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Cache stable Management Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: counterstock-management-android-debug-keystore-v1
+      - name: Build Management APK and export signing fingerprint
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          ./gradlew signingReport | tee ../management-android-signing-report.txt
+      - name: Upload Management Android signing report
+        uses: actions/upload-artifact@v4
+        with:
+          name: counterstock-management-android-signing-report
+          path: management-android-signing-report.txt
       - name: Prepare APK
         run: |
           mkdir -p management-downloads
