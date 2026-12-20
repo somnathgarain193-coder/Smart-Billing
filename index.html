@@ -4228,7 +4228,65 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   if(!products.length){notify("No products to print.","error");return;}
   const html=products.map((p,i)=>'<div class="label"><b>'+esc(p.name)+'</b><svg id="bar'+i+'"></svg><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
   const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
-  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script></body></html>');w.document.close();
+  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script>
+<script>
+/* CounterStock expiry reminders: 30, 15, 1 day and expiry day. */
+(function(){
+ const offsets=[30,15,1,0];
+ const language=()=>window.getAppLanguage?.()||localStorage.getItem('smartBillingLanguage')||'en';
+ const messages={
+  en:{title:'Product expiry reminder',soon:(n,d)=>n+' expires in '+d+' day'+(d===1?'':'s')+'.',today:n=>n+' expired today.'},
+  bn:{title:'পণ্যের মেয়াদ সংক্রান্ত সতর্কতা',soon:(n,d)=>n+'-এর মেয়াদ '+d+' দিনের মধ্যে শেষ হবে।',today:n=>n+'-এর মেয়াদ আজ শেষ হয়েছে।'},
+  hi:{title:'उत्पाद समाप्ति सूचना',soon:(n,d)=>n+' की अवधि '+d+' दिन में समाप्त होगी।',today:n=>n+' की अवधि आज समाप्त हो गई है।'}
+ };
+ const dateOnly=v=>{const d=new Date(String(v)+'T00:00:00');return Number.isNaN(d.getTime())?null:d;};
+ const dayKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+ const idFor=(p,offset)=>{let s=String(p.id||p.name||'item')+'|'+p.expiry+'|'+offset,h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)%2000000000+1;};
+ async function permission(){
+  try{
+   const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
+   if(native&&window.CounterStockNativeAuth.LocalNotifications){const api=window.CounterStockNativeAuth.LocalNotifications;let p=await api.checkPermissions();if(p.display!=='granted')p=await api.requestPermissions();return p.display==='granted';}
+   if(window.counterStockDesktop)return true;
+   if('Notification' in window){if(Notification.permission==='granted')return true;if(Notification.permission==='default')return (await Notification.requestPermission())==='granted';}
+  }catch(e){console.warn('Notification permission:',e);}
+  return false;
+ }
+ function copyFor(p,offset){const lang=language(),dict=messages[lang]||messages.en,n=String(p.name||'Product');return {title:dict.title,body:offset===0?dict.today(n):dict.soon(n,offset)};}
+ async function send(p,offset,when){
+  const copy=copyFor(p,offset),id=idFor(p,offset),native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
+  if(native&&window.CounterStockNativeAuth.LocalNotifications){
+   const api=window.CounterStockNativeAuth.LocalNotifications;
+   const pending=await api.getPending();if(pending.notifications.some(x=>x.id===id))return;
+   const at=new Date(when);if(at.getTime()<=Date.now())at.setTime(Date.now()+1500);
+   await api.schedule({notifications:[{id,title:copy.title,body:copy.body,schedule:{at},extra:{type:'product-expiry',productId:String(p.id||p.name),offset}}]});return;
+  }
+  if(window.counterStockDesktop?.showNotification){await window.counterStockDesktop.showNotification(copy);return;}
+  if('Notification' in window&&Notification.permission==='granted')new Notification(copy.title,{body:copy.body,tag:'expiry-'+id});
+ }
+ async function scan(){
+  if(!Array.isArray(window.products)||!window.products.length)return;
+  const allowed=await permission();if(!allowed)return;
+  const today=dateOnly(dayKey(new Date()));if(!today)return;
+  const list=window.products.filter(p=>p&&p.expiry&&dateOnly(p.expiry));
+  const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
+  for(const p of list){
+   const expiry=dateOnly(p.expiry);const diff=Math.round((expiry-today)/86400000);
+   for(const offset of offsets){
+    if(diff!==offset)continue;
+    const key='cs-expiry-notified-v2:'+idFor(p,offset)+':'+dayKey(today);
+    if(localStorage.getItem(key))continue;
+    try{await send(p,offset,new Date(today.getFullYear(),today.getMonth(),today.getDate(),9,0,0));localStorage.setItem(key,'1');}catch(e){console.warn('Expiry notification failed:',e);}
+   }
+  }
+ }
+ let started=false;
+ function start(){if(started)return;started=true;setTimeout(scan,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan();});window.addEventListener('counterstock-data-ready',scan);window.addEventListener('storage',e=>{if(e.key==='smartBillingLanguage')scan();});}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+ window.checkCounterStockExpiryNotifications=scan;
+})();
+</script>
+</body></html>');w.document.close();
  };
 
  const oldAddStock=window.addStock;window.addStock=async function(){
