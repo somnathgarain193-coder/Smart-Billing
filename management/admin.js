@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, linkWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential, linkWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, push } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "../firebase-config.js";
 
@@ -42,13 +42,33 @@ $("loginForm").addEventListener("submit",async e=>{
 });
 $("googleLoginBtn").addEventListener("click",async()=>{
  const btn=$("googleLoginBtn");btn.disabled=true;$("loginMessage").textContent="Opening Google sign-in…";
- try{await signInWithPopup(auth,googleProvider);}
- catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":err.code==="auth/operation-not-allowed"?"Google sign-in is not enabled in Firebase Console yet.": "Google sign-in failed. Please try again.";}
+ try{
+  if(window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.()===true){
+   const nativeAuth=window.CounterStockNativeAuth.FirebaseAuthentication;
+   if(!nativeAuth?.signInWithGoogle)throw new Error("Native Google sign-in module is unavailable. Install the updated Management APK.");
+   const result=await nativeAuth.signInWithGoogle({skipNativeAuth:true});
+   const idToken=result?.credential?.idToken;
+   if(!idToken)throw new Error("Google ID token was not returned. Check Firebase Android SHA fingerprints and Google provider settings.");
+   await signInWithCredential(auth,GoogleAuthProvider.credential(idToken));
+  }else{
+   await signInWithPopup(auth,googleProvider);
+  }
+ }
+ catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":err.code==="auth/operation-not-allowed"?"Google sign-in is not enabled in Firebase Console yet.":(err.message||"Google sign-in failed. Please try again."));}
  finally{btn.disabled=false;}
 });
 $("linkGoogleBtn").addEventListener("click",async()=>{
  const btn=$("linkGoogleBtn");btn.disabled=true;
- try{await linkWithPopup(auth.currentUser,googleProvider);$("loginMessage").textContent="Google account linked to this Admin account successfully.";}
+ try{
+  if(window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.()===true){
+   const nativeAuth=window.CounterStockNativeAuth.FirebaseAuthentication;
+   const result=await nativeAuth.signInWithGoogle({skipNativeAuth:true});
+   const idToken=result?.credential?.idToken;
+   if(!idToken)throw new Error("Google ID token was not returned.");
+   await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(idToken));
+  }else await linkWithPopup(auth.currentUser,googleProvider);
+  $("loginMessage").textContent="Google account linked to this Admin account successfully.";
+ }
  catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/provider-already-linked"?"A Google account is already linked.":err.code==="auth/credential-already-in-use"?"This Google account is linked to a different Firebase user. Contact support before changing admin access.":"Could not link Google account. Please try again.";}
  finally{btn.disabled=false;}
 });
