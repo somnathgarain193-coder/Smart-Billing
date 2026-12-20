@@ -3163,7 +3163,8 @@ async function saveProfile(){
   const currentEmail=window.authIdentity?.email||"";
   // Save editable profile fields independently; an email-auth verification
   // failure must not block saving owner name, contact number or photo.
-  userProfile={...userProfile,name,email:currentEmail||userProfile.email||"",phone,image};
+  const country=window.getCounterStockCountryDetails?.()||{};
+  userProfile={...userProfile,name,email:currentEmail||userProfile.email||"",phone,image,...country};
   await saveData("userProfile",userProfile);
   loadSettingsForm();
   if(typeof window.updateProfileMenu==="function") window.updateProfileMenu();
@@ -4426,7 +4427,8 @@ function initSettingsCountry(){
  const selected=localStorage.getItem("smartBillingCountry")||"IN";
  COUNTRY_CODES.map(([iso,dial])=>({iso,dial,name:names.of(iso)||iso})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{const opt=document.createElement("option");opt.value=c.iso;opt.textContent=flagFor(c.iso)+" "+c.name;select.appendChild(opt);});
  select.value=COUNTRY_CODES.some(x=>x[0]===selected)?selected:"IN";
- const apply=()=>{const iso=select.value,entry=COUNTRY_CODES.find(x=>x[0]===iso);if(!entry)return;localStorage.setItem("smartBillingCountry",iso);defaultCode=entry[1];if(flag)flag.textContent=flagFor(iso);if(status)status.textContent="Selected country: "+(names.of(iso)||iso)+" (+"+entry[1]+")";document.querySelectorAll("select.cs-country-code").forEach(el=>{el.value=entry[1];});};
+ const apply=()=>{const iso=select.value,entry=COUNTRY_CODES.find(x=>x[0]===iso);if(!entry)return;localStorage.setItem("smartBillingCountry",iso);defaultCode=entry[1];if(flag)flag.textContent=flagFor(iso);if(status)status.textContent="Selected country: "+(names.of(iso)||iso)+" (+"+entry[1]+")";document.querySelectorAll("select.cs-country-code").forEach(el=>{el.value=entry[1];});if(window.isUserAuthenticated&&typeof window.firebaseSaveData==="function"){const profile=window.userProfile||{};Object.assign(profile,{country:names.of(iso)||iso,countryISO:iso,countryCode:"+"+entry[1],countryFlag:flagFor(iso)});window.firebaseSaveData("userProfile",profile).catch(err=>console.warn("Could not sync country to profile",err));}};
+window.getCounterStockCountryDetails=()=>{const iso=select.value||"IN",entry=COUNTRY_CODES.find(x=>x[0]===iso)||["IN","91"];return {country:names.of(iso)||iso,countryISO:iso,countryCode:"+"+entry[1],countryFlag:flagFor(iso)};};
  select.addEventListener("change",apply);apply();
 }
 function createOptions(select,selected){
