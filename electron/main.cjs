@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification } = require('electron');
 const path = require('node:path');
 
 function createWindow() {
@@ -42,6 +42,12 @@ ipcMain.handle('counterstock:print-invoice', async (event, options = {}) => {
       else reject(new Error(failureReason || 'Printing failed.'));
     });
   });
+});
+
+ipcMain.handle('counterstock:show-notification', async (_event, options = {}) => {
+  if (!Notification.isSupported()) return { success: false, reason: 'Notifications are not supported on this system.' };
+  new Notification({ title: String(options.title || 'CounterStock'), body: String(options.body || '') }).show();
+  return { success: true };
 });
 
 app.whenReady().then(createWindow);
