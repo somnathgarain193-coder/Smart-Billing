@@ -4273,10 +4273,31 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   for(const p of list){
    const expiry=dateOnly(p.expiry);const diff=Math.round((expiry-today)/86400000);
    for(const offset of offsets){
-    if(diff!==offset)continue;
-    const key='cs-expiry-notified-v2:'+idFor(p,offset)+':'+dayKey(today);
+    if(diff<offset)continue;
+    const trigger=new Date(expiry);trigger.setDate(trigger.getDate()-offset);trigger.setHours(9,0,0,0);
+    const id=idFor(p,offset),copy=copyFor(p,offset);
+    const key='cs-expiry-scheduled-v3:'+id+':'+dayKey(trigger);
     if(localStorage.getItem(key))continue;
-    try{await send(p,offset,new Date(today.getFullYear(),today.getMonth(),today.getDate(),9,0,0));localStorage.setItem(key,'1');}catch(e){console.warn('Expiry notification failed:',e);}
+    try{
+     if(native&&window.CounterStockNativeAuth.LocalNotifications){
+      const api=window.CounterStockNativeAuth.LocalNotifications;
+      const pending=await api.getPending();if(!pending.notifications.some(x=>x.id===id)){
+       const at=trigger.getTime()<=Date.now()?new Date(Date.now()+1500):trigger;
+       await api.schedule({notifications:[{id,title:copy.title,body:copy.body,schedule:{at},extra:{type:'product-expiry',productId:String(p.id||p.name),offset}}]});
+      }
+      localStorage.setItem(key,'1');
+     } else {
+      const delay=trigger.getTime()-Date.now();
+      if(delay<=0){
+       if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);
+       else if('Notification' in window&&Notification.permission==='granted')new Notification(copy.title,{body:copy.body,tag:'expiry-'+id});
+       localStorage.setItem(key,'1');
+      } else if(delay<2147480000){
+       const timerKey='cs-expiry-timer-v3:'+key;
+       if(!window[timerKey]){window[timerKey]=setTimeout(async()=>{try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if('Notification' in window&&Notification.permission==='granted')new Notification(copy.title,{body:copy.body,tag:'expiry-'+id});localStorage.setItem(key,'1');}catch(e){console.warn('Expiry notification failed:',e);}delete window[timerKey];},delay);}
+      }
+     }
+    }catch(e){console.warn('Expiry notification failed:',e);}
    }
   }
  }
