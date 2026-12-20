@@ -1013,6 +1013,19 @@ Object.assign(translations.hi, {
  "Invoice অনুযায়ী বাকি টাকা গ্রহণ করে রেকর্ড করুন।":"हर Invoice के अनुसार बकाया राशि लें और उसका रिकॉर्ड रखें।"
 });
 
+Object.assign(translations.en, {
+ "Type your business category":"Type your business category",
+ "Please enter your business category.":"Please enter your business category."
+});
+Object.assign(translations.bn, {
+ "Type your business category":"আপনার ব্যবসার ধরন লিখুন",
+ "Please enter your business category.":"অনুগ্রহ করে আপনার ব্যবসার ধরন লিখুন।"
+});
+Object.assign(translations.hi, {
+ "Type your business category":"अपने व्यवसाय की श्रेणी लिखें",
+ "Please enter your business category.":"कृपया अपने व्यवसाय की श्रेणी लिखें।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
