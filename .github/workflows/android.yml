@@ -52,8 +52,8 @@ jobs:
       - name: Cache stable Android debug signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: counterstock-android-debug-keystore-v1
+          path: ~/.config/.android/debug.keystore
+          key: counterstock-android-debug-keystore-v2
       - run: npm run prepare:web
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
