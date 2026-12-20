@@ -26,6 +26,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Generate CounterStock Windows app icon
+        run: npm run icons:generate
+
       - name: Build Windows EXE
         run: npm run windows:dist -- --publish never
 
