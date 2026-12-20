@@ -4262,6 +4262,77 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   const html=products.map((p,i)=>'<div class="label"><b>'+esc(p.name)+'</b><svg id="bar'+i+'"></svg><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
   const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
   w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script>
+</body></html>');w.document.close();
+ };
+
+ const oldAddStock=window.addStock;window.addStock=async function(){
+  const p=products.find(x=>x.id===byId("stockProduct")?.value),before=Number(p?.qty)||0,qty=Number(byId("stockQty")?.value),reason=byId("stockReason")?.value.trim()||"Stock added";
+  if(!p){return oldAddStock.apply(this,arguments);}
+  await oldAddStock.apply(this,arguments);
+  if(Number(p.qty)===before+qty){csStockHistory=Array.isArray(csStockHistory)?csStockHistory:[];csStockHistory.push({date:new Date().toISOString(),productId:p.id,productName:p.name,movement:"Adjustment +",qty,balance:p.qty,reason});try{await safeSave("csStockHistory",csStockHistory);}catch(e){notify("Stock updated, but adjustment reason could not be saved.","error");}byId("stockReason").value="";}
+ };
+ function renderPurchasesExtra(){
+  const sel=byId("csSupplierPaymentPurchase"),ret=byId("csPurchaseReturnSelect");if(!sel||!ret)return;
+  const opts=(csPurchases||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.supplierName)+" — "+esc(p.productName)+" — "+esc(p.id)+'</option>').join("");
+  sel.innerHTML='<option value="">Select purchase</option>'+opts;ret.innerHTML='<option value="">Select purchase</option>'+opts;
+  const bal=byId("csSupplierBalanceTable");if(bal)bal.innerHTML=(csPurchases||[]).map(p=>{const paid=(p.payments||[]).reduce((s,x)=>s+(Number(x.amount)||0),0),returned=(Number(p.returnedQty)||0)*(Number(p.unitCost)||0),balance=Math.max(0,(Number(p.total)||0)-returned-paid);return '<tr><td>'+esc(p.supplierName)+'</td><td>'+esc(p.id)+'</td><td>'+money(p.total)+'</td><td>'+money(paid)+'</td><td>'+money(balance)+'</td><td>'+((p.payments||[]).length)+' payment(s)</td></tr>';}).join("")||'<tr><td colspan="6">No purchase records.</td></tr>';
+  const hist=byId("csPurchaseReturnTable");if(hist)hist.innerHTML=(csPurchases||[]).filter(p=>(Number(p.returnedQty)||0)>0).map(p=>'<tr><td>'+esc(p.returnDate||"")+'</td><td>'+esc(p.supplierName)+'</td><td>'+esc(p.productName)+'</td><td>'+Number(p.returnedQty)+'</td><td>'+esc(p.returnReason||"")+'</td></tr>').join("")||'<tr><td colspan="5">No returns recorded.</td></tr>';
+ }
+ window.recordSupplierPayment=async function(){
+  const p=csPurchases.find(x=>x.id===byId("csSupplierPaymentPurchase").value),amount=Number(byId("csSupplierPaymentAmount").value);
+  if(!p||!Number.isFinite(amount)||amount<=0){notify("Select purchase and enter a valid amount.","error");return;}
+  const paid=(p.payments||[]).reduce((s,x)=>s+(Number(x.amount)||0),0),due=Math.max(0,(Number(p.total)||0)-(Number(p.returnedQty)||0)*(Number(p.unitCost)||0)-paid);
+  if(amount>due+.001){notify("Payment cannot exceed supplier balance.","error");return;}
+  const old=JSON.parse(JSON.stringify(p));p.payments=Array.isArray(p.payments)?p.payments:[];p.payments.push({date:new Date().toISOString(),amount,method:byId("csSupplierPaymentMethod").value});
+  try{await safeSave("csPurchases",csPurchases);byId("csSupplierPaymentAmount").value="";renderPurchasesExtra();notify("Supplier payment recorded.");}catch(e){Object.assign(p,old);notify("Payment save failed.","error");}
+ };
+ window.recordPurchaseReturn=async function(){
+  const p=csPurchases.find(x=>x.id===byId("csPurchaseReturnSelect").value),qty=Number(byId("csPurchaseReturnQty").value),reason=byId("csPurchaseReturnReason").value.trim(),product=p&&products.find(x=>x.id===p.productId);
+  const max=Number(p?.qty||0)-Number(p?.returnedQty||0);
+  if(!p||!product||!Number.isInteger(qty)||qty<=0||qty>max||qty>Number(product.qty)){notify("Check purchase and return quantity; stock must be available.","error");return;}
+  const oldP=JSON.parse(JSON.stringify(p)),oldQty=product.qty;p.returnedQty=(Number(p.returnedQty)||0)+qty;p.returnDate=new Date().toISOString().slice(0,10);p.returnReason=reason||"Supplier return";product.qty=Number(product.qty)-qty;
+  try{await safeSave("products",products);await safeSave("csPurchases",csPurchases);byId("csPurchaseReturnQty").value="";byId("csPurchaseReturnReason").value="";refreshAll();renderPurchasesExtra();notify("Purchase return recorded; stock reduced.");}catch(e){Object.assign(p,oldP);product.qty=oldQty;notify("Return save failed. Check connection.","error");}
+ };
+ const oldRender=window.initCounterStockEnhancements;
+ function extraRender(){renderDues();renderPurchasesExtra();const status=byId("offlineSyncStatus");if(status)status.textContent=pending().length+" offline bill(s) waiting to sync.";}
+ const oldRefresh=window.refreshAll;if(oldRefresh)window.refreshAll=function(){oldRefresh.apply(this,arguments);extraRender();};
+ if(oldRender)window.initCounterStockEnhancements=function(){oldRender();extraRender();};
+ const priorAddProduct=window.addProduct;window.addProduct=async function(){const name=byId("pName")?.value.trim().toLowerCase(),barcode=byId("pBarcode")?.value.trim();if(name&&products.some(p=>(p.name||"").trim().toLowerCase()===name)){notify("A product with this name already exists. Check the product list before adding again.","error");return;}if(barcode&&products.some(p=>String(p.barcode||"").trim()===barcode)){notify("This barcode is already assigned to another product.","error");return;}return priorAddProduct.apply(this,arguments);};
+ const oldGenerate=window.generateBill;
+ window.generateBill=async function(){
+  if(navigator.onLine){const before=salesHistory.length;await oldGenerate.apply(this,arguments);if(salesHistory.length>before){const inv=salesHistory[salesHistory.length-1],method=byId("posPayment")?.value||"Cash",received=Number(byId("posReceived")?.value)||0;inv.paymentMethod=method;inv.amountPaid=Math.min(Number(inv.grandTotal)||0,(method==="Credit"||method==="Partial Payment")?received:(received>0?received:Number(inv.grandTotal)||0));inv.balanceDue=Math.max(0,(Number(inv.grandTotal)||0)-inv.amountPaid);try{await safeSave("salesHistory",salesHistory);renderDues();}catch(e){notify("Bill saved, but payment details did not save. Please check connection.","error");}}return;}
+  if(!cart.length){notify("Add products before generating the bill.","error");return;}
+  const t=cartTotals(),customer=byId("customerName").value.trim()||"Walk-in Customer",mobile=byId("customerMobile").value.trim();
+  const invoice={id:"OFF-"+Date.now(),date:new Date().toISOString(),customer,mobile,items:cart.map(x=>({...x})),grossSubtotal:t.gross,itemDiscountTotal:t.itemDiscount,billDiscountTotal:t.billDiscount,subtotal:t.subtotal,gstRate:Number(byId("gstRate").value)||0,gst:t.gst,grandTotal:t.grandTotal,paymentMethod:byId("posPayment")?.value||"Cash",amountPaid:0,balanceDue:t.grandTotal,syncStatus:"pending"};
+  const received=Number(byId("posReceived")?.value)||0;invoice.amountPaid=Math.min(invoice.grandTotal,received);invoice.balanceDue=Math.max(0,invoice.grandTotal-invoice.amountPaid);
+  const changes=cart.map(x=>({productId:x.productId,qty:x.qty}));for(const x of cart){const p=products.find(y=>y.id===x.productId);if(!p||Number(p.qty)<x.qty){notify("Cached stock is insufficient; connect to internet to verify.","error");return;}}
+  for(const x of changes){const p=products.find(y=>y.id===x.productId);p.qty-=x.qty;}
+  salesHistory.push(invoice);const q=pending();q.push({invoice,changes});setPending(q);
+  cart=[];byId("customerName").value="";byId("customerMobile").value="";renderCart();refreshAll();renderInvoice(invoice);notify("Offline bill saved on this device. It will sync when internet returns.");return;
+ };
+ async function syncOfflineBills(){
+  if(!navigator.onLine||!window.isUserAuthenticated||!pending().length)return;
+  let q=pending();
+  for(let i=0;i<q.length;i++){
+   const item=q[i];try{
+    const freshProducts=await window.firebaseGetData("products")||[],freshSales=await window.firebaseGetData("salesHistory")||[];
+    if(freshSales.some(x=>x.id===item.invoice.id)){q.splice(i--,1);setPending(q);continue;}
+    const next=freshProducts.map(p=>({...p}));let conflict=false;
+    for(const change of item.changes){const p=next.find(x=>x.id===change.productId);if(!p||Number(p.qty)<change.qty){conflict=true;break;}p.qty=Number(p.qty)-change.qty;}
+    if(conflict){item.conflict="Stock changed before offline sync";continue;}
+    item.invoice.syncStatus="synced";freshSales.push(item.invoice);
+    await safeSave("products",next);await safeSave("salesHistory",freshSales);products=next;salesHistory=freshSales;q.splice(i--,1);setPending(q);
+   }catch(e){break;}
+  }
+  setPending(q);refreshAll();extraRender();
+ }
+ window.addEventListener("online",()=>setTimeout(syncOfflineBills,1200));
+ window.addEventListener("load",()=>setTimeout(syncOfflineBills,1800));
+ const priorStart=window.startApp;if(priorStart)window.startApp=async function(){const result=await priorStart.apply(this,arguments);setTimeout(syncOfflineBills,1000);extraRender();return result;};
+ window.syncCounterStockOfflineBills=syncOfflineBills;
+ document.addEventListener("DOMContentLoaded",extraRender);
+})();
+</script>
 <script>
 /* CounterStock expiry reminders: 30, 15, 1 day and expiry day. */
 (function(){
@@ -4339,77 +4410,6 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
  function start(){if(started)return;started=true;setTimeout(scan,2500);setInterval(scan,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan();});window.addEventListener('counterstock-data-ready',scan);window.addEventListener('storage',e=>{if(e.key==='smartBillingLanguage')scan();});}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
  window.checkCounterStockExpiryNotifications=scan;
-})();
-</script>
-</body></html>');w.document.close();
- };
-
- const oldAddStock=window.addStock;window.addStock=async function(){
-  const p=products.find(x=>x.id===byId("stockProduct")?.value),before=Number(p?.qty)||0,qty=Number(byId("stockQty")?.value),reason=byId("stockReason")?.value.trim()||"Stock added";
-  if(!p){return oldAddStock.apply(this,arguments);}
-  await oldAddStock.apply(this,arguments);
-  if(Number(p.qty)===before+qty){csStockHistory=Array.isArray(csStockHistory)?csStockHistory:[];csStockHistory.push({date:new Date().toISOString(),productId:p.id,productName:p.name,movement:"Adjustment +",qty,balance:p.qty,reason});try{await safeSave("csStockHistory",csStockHistory);}catch(e){notify("Stock updated, but adjustment reason could not be saved.","error");}byId("stockReason").value="";}
- };
- function renderPurchasesExtra(){
-  const sel=byId("csSupplierPaymentPurchase"),ret=byId("csPurchaseReturnSelect");if(!sel||!ret)return;
-  const opts=(csPurchases||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.supplierName)+" — "+esc(p.productName)+" — "+esc(p.id)+'</option>').join("");
-  sel.innerHTML='<option value="">Select purchase</option>'+opts;ret.innerHTML='<option value="">Select purchase</option>'+opts;
-  const bal=byId("csSupplierBalanceTable");if(bal)bal.innerHTML=(csPurchases||[]).map(p=>{const paid=(p.payments||[]).reduce((s,x)=>s+(Number(x.amount)||0),0),returned=(Number(p.returnedQty)||0)*(Number(p.unitCost)||0),balance=Math.max(0,(Number(p.total)||0)-returned-paid);return '<tr><td>'+esc(p.supplierName)+'</td><td>'+esc(p.id)+'</td><td>'+money(p.total)+'</td><td>'+money(paid)+'</td><td>'+money(balance)+'</td><td>'+((p.payments||[]).length)+' payment(s)</td></tr>';}).join("")||'<tr><td colspan="6">No purchase records.</td></tr>';
-  const hist=byId("csPurchaseReturnTable");if(hist)hist.innerHTML=(csPurchases||[]).filter(p=>(Number(p.returnedQty)||0)>0).map(p=>'<tr><td>'+esc(p.returnDate||"")+'</td><td>'+esc(p.supplierName)+'</td><td>'+esc(p.productName)+'</td><td>'+Number(p.returnedQty)+'</td><td>'+esc(p.returnReason||"")+'</td></tr>').join("")||'<tr><td colspan="5">No returns recorded.</td></tr>';
- }
- window.recordSupplierPayment=async function(){
-  const p=csPurchases.find(x=>x.id===byId("csSupplierPaymentPurchase").value),amount=Number(byId("csSupplierPaymentAmount").value);
-  if(!p||!Number.isFinite(amount)||amount<=0){notify("Select purchase and enter a valid amount.","error");return;}
-  const paid=(p.payments||[]).reduce((s,x)=>s+(Number(x.amount)||0),0),due=Math.max(0,(Number(p.total)||0)-(Number(p.returnedQty)||0)*(Number(p.unitCost)||0)-paid);
-  if(amount>due+.001){notify("Payment cannot exceed supplier balance.","error");return;}
-  const old=JSON.parse(JSON.stringify(p));p.payments=Array.isArray(p.payments)?p.payments:[];p.payments.push({date:new Date().toISOString(),amount,method:byId("csSupplierPaymentMethod").value});
-  try{await safeSave("csPurchases",csPurchases);byId("csSupplierPaymentAmount").value="";renderPurchasesExtra();notify("Supplier payment recorded.");}catch(e){Object.assign(p,old);notify("Payment save failed.","error");}
- };
- window.recordPurchaseReturn=async function(){
-  const p=csPurchases.find(x=>x.id===byId("csPurchaseReturnSelect").value),qty=Number(byId("csPurchaseReturnQty").value),reason=byId("csPurchaseReturnReason").value.trim(),product=p&&products.find(x=>x.id===p.productId);
-  const max=Number(p?.qty||0)-Number(p?.returnedQty||0);
-  if(!p||!product||!Number.isInteger(qty)||qty<=0||qty>max||qty>Number(product.qty)){notify("Check purchase and return quantity; stock must be available.","error");return;}
-  const oldP=JSON.parse(JSON.stringify(p)),oldQty=product.qty;p.returnedQty=(Number(p.returnedQty)||0)+qty;p.returnDate=new Date().toISOString().slice(0,10);p.returnReason=reason||"Supplier return";product.qty=Number(product.qty)-qty;
-  try{await safeSave("products",products);await safeSave("csPurchases",csPurchases);byId("csPurchaseReturnQty").value="";byId("csPurchaseReturnReason").value="";refreshAll();renderPurchasesExtra();notify("Purchase return recorded; stock reduced.");}catch(e){Object.assign(p,oldP);product.qty=oldQty;notify("Return save failed. Check connection.","error");}
- };
- const oldRender=window.initCounterStockEnhancements;
- function extraRender(){renderDues();renderPurchasesExtra();const status=byId("offlineSyncStatus");if(status)status.textContent=pending().length+" offline bill(s) waiting to sync.";}
- const oldRefresh=window.refreshAll;if(oldRefresh)window.refreshAll=function(){oldRefresh.apply(this,arguments);extraRender();};
- if(oldRender)window.initCounterStockEnhancements=function(){oldRender();extraRender();};
- const priorAddProduct=window.addProduct;window.addProduct=async function(){const name=byId("pName")?.value.trim().toLowerCase(),barcode=byId("pBarcode")?.value.trim();if(name&&products.some(p=>(p.name||"").trim().toLowerCase()===name)){notify("A product with this name already exists. Check the product list before adding again.","error");return;}if(barcode&&products.some(p=>String(p.barcode||"").trim()===barcode)){notify("This barcode is already assigned to another product.","error");return;}return priorAddProduct.apply(this,arguments);};
- const oldGenerate=window.generateBill;
- window.generateBill=async function(){
-  if(navigator.onLine){const before=salesHistory.length;await oldGenerate.apply(this,arguments);if(salesHistory.length>before){const inv=salesHistory[salesHistory.length-1],method=byId("posPayment")?.value||"Cash",received=Number(byId("posReceived")?.value)||0;inv.paymentMethod=method;inv.amountPaid=Math.min(Number(inv.grandTotal)||0,(method==="Credit"||method==="Partial Payment")?received:(received>0?received:Number(inv.grandTotal)||0));inv.balanceDue=Math.max(0,(Number(inv.grandTotal)||0)-inv.amountPaid);try{await safeSave("salesHistory",salesHistory);renderDues();}catch(e){notify("Bill saved, but payment details did not save. Please check connection.","error");}}return;}
-  if(!cart.length){notify("Add products before generating the bill.","error");return;}
-  const t=cartTotals(),customer=byId("customerName").value.trim()||"Walk-in Customer",mobile=byId("customerMobile").value.trim();
-  const invoice={id:"OFF-"+Date.now(),date:new Date().toISOString(),customer,mobile,items:cart.map(x=>({...x})),grossSubtotal:t.gross,itemDiscountTotal:t.itemDiscount,billDiscountTotal:t.billDiscount,subtotal:t.subtotal,gstRate:Number(byId("gstRate").value)||0,gst:t.gst,grandTotal:t.grandTotal,paymentMethod:byId("posPayment")?.value||"Cash",amountPaid:0,balanceDue:t.grandTotal,syncStatus:"pending"};
-  const received=Number(byId("posReceived")?.value)||0;invoice.amountPaid=Math.min(invoice.grandTotal,received);invoice.balanceDue=Math.max(0,invoice.grandTotal-invoice.amountPaid);
-  const changes=cart.map(x=>({productId:x.productId,qty:x.qty}));for(const x of cart){const p=products.find(y=>y.id===x.productId);if(!p||Number(p.qty)<x.qty){notify("Cached stock is insufficient; connect to internet to verify.","error");return;}}
-  for(const x of changes){const p=products.find(y=>y.id===x.productId);p.qty-=x.qty;}
-  salesHistory.push(invoice);const q=pending();q.push({invoice,changes});setPending(q);
-  cart=[];byId("customerName").value="";byId("customerMobile").value="";renderCart();refreshAll();renderInvoice(invoice);notify("Offline bill saved on this device. It will sync when internet returns.");return;
- };
- async function syncOfflineBills(){
-  if(!navigator.onLine||!window.isUserAuthenticated||!pending().length)return;
-  let q=pending();
-  for(let i=0;i<q.length;i++){
-   const item=q[i];try{
-    const freshProducts=await window.firebaseGetData("products")||[],freshSales=await window.firebaseGetData("salesHistory")||[];
-    if(freshSales.some(x=>x.id===item.invoice.id)){q.splice(i--,1);setPending(q);continue;}
-    const next=freshProducts.map(p=>({...p}));let conflict=false;
-    for(const change of item.changes){const p=next.find(x=>x.id===change.productId);if(!p||Number(p.qty)<change.qty){conflict=true;break;}p.qty=Number(p.qty)-change.qty;}
-    if(conflict){item.conflict="Stock changed before offline sync";continue;}
-    item.invoice.syncStatus="synced";freshSales.push(item.invoice);
-    await safeSave("products",next);await safeSave("salesHistory",freshSales);products=next;salesHistory=freshSales;q.splice(i--,1);setPending(q);
-   }catch(e){break;}
-  }
-  setPending(q);refreshAll();extraRender();
- }
- window.addEventListener("online",()=>setTimeout(syncOfflineBills,1200));
- window.addEventListener("load",()=>setTimeout(syncOfflineBills,1800));
- const priorStart=window.startApp;if(priorStart)window.startApp=async function(){const result=await priorStart.apply(this,arguments);setTimeout(syncOfflineBills,1000);extraRender();return result;};
- window.syncCounterStockOfflineBills=syncOfflineBills;
- document.addEventListener("DOMContentLoaded",extraRender);
 })();
 </script>
 </body>
