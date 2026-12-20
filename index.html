@@ -3609,7 +3609,7 @@ function showLogin(message="") {
  authLoading.hidden = true;
  appShell.hidden = true;
  loginScreen.hidden = false;
- if (message) loginMessage.textContent = message;
+ loginMessage.textContent = message || "";
 }
 
 function showApp() {
@@ -3893,19 +3893,17 @@ window.googleLogin = async () => {
   } else {
    const provider = new GoogleAuthProvider();
    provider.setCustomParameters({ prompt: "select_account" });
-   const isMobileBrowser = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-   if (isMobileBrowser) {
-    // Mobile Chrome/custom tabs can leave Firebase's popup handler on a blank page.
-    // Redirect returns to the app and is completed by getRedirectResult on startup.
-    signInWithRedirect(auth, provider).catch(error => {
-     console.error("Google redirect could not start:", error);
-     const code = error?.code || "unknown";
-     loginMessage.textContent = "Google Login শুরু করা যায়নি: " + code + " — " + (error?.message || "আবার চেষ্টা করুন।");
-     button.disabled = false;
-    });
-    return;
+   // Use popup on mobile too. Redirect across github.io and firebaseapp.com
+   // can lose the result in browsers that partition third-party auth storage.
+   try {
+    await signInWithPopup(auth, provider);
+   } catch (popupError) {
+    if (popupError?.code === "auth/popup-blocked") {
+     loginMessage.textContent = "Browser popup আটকে দিয়েছে। Popup অনুমতি দিন এবং আবার চেষ্টা করুন।";
+     throw popupError;
+    }
+    throw popupError;
    }
-   await signInWithPopup(auth, provider);
   }
   pendingGoogleCredential = null;
   pendingGoogleEmail = "";
@@ -4070,7 +4068,7 @@ if (!validateConfig()) {
 <script type="module" src="./subscription.js?v=26"></script>
 <script type="module" src="./admin-dashboard.js?v=2"></script>
 <script type="module" src="./account-center.js?v=26"></script>
-<script type="module" src="./language.js?v=35"></script>
+<script type="module" src="./language.js?v=36"></script>
 <script>
 (function(){
 "use strict";
