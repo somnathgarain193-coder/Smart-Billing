@@ -7,7 +7,8 @@
     "prepare:web": "esbuild native-auth-entry.js --bundle --format=iife --outfile=native-auth.js && node scripts/prepare-web.mjs",
     "cap:sync": "npm run prepare:web && cap sync android",
     "android:debug": "npm run prepare:web && cap sync android && cd android && gradlew.bat assembleDebug",
-    "windows:dist": "npm run prepare:web && electron-builder --win nsis"
+    "windows:dist": "npm run prepare:web && electron-builder --win nsis",
+    "icons:generate": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3",
@@ -19,7 +20,9 @@
     "@capacitor/android": "^7.4.3",
     "electron": "^36.4.0",
     "electron-builder": "^26.0.12",
-    "esbuild": "^0.25.12"
+    "esbuild": "^0.25.12",
+    "sharp": "^0.34.3",
+    "png-to-ico": "^2.1.8"
   },
   "main": "electron/main.cjs",
   "build": {
@@ -41,7 +44,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -49,4 +53,4 @@
       "allowToChangeInstallationDirectory": true
     }
   }
-}
+}\n
