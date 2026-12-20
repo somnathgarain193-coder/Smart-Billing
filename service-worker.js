@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "universal-retail-cache-";
-const CACHE_NAME = CACHE_PREFIX + "v30-google-login-freeze-fix";
+const CACHE_NAME = CACHE_PREFIX + "v31-mobile-google-popup";
 const APP_FILES = ["./", "./index.html", "./native-auth.js", "./manifest.json", "./firebase-config.js", "./advanced-pos.js", "./support.js", "./subscription.js", "./admin-dashboard.js", "./account-center.js", "./language.js", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
