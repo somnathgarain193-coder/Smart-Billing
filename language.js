@@ -977,6 +977,26 @@ Object.assign(translations.hi, {
  "No expiry dates recorded. Add dates in Products.":"अभी कोई समाप्ति तिथि दर्ज नहीं है। Products में तारीखें जोड़ें।"
 });
 
+
+/* CounterStock language fixes for POS, purchases, customer dues and startup. */
+Object.assign(translations.en, {
+ "GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।":"Enter the GST rate in the existing GST Rate (%) field. In Inclusive mode, GST is calculated from the total price.",
+ "Purchase save করলে Product Stock বাড়বে এবং purchase cost-এর weighted average হিসাব হবে।":"Saving a purchase will increase product stock and calculate the weighted average purchase cost.",
+ "Invoice অনুযায়ী বাকি টাকা গ্রহণ করে রেকর্ড করুন।":"Collect and record the outstanding amount against each invoice.",
+ " bills are on hold.":" bills are on hold."
+});
+Object.assign(translations.bn, {
+ "Verifying your account...":"আপনার Account যাচাই করা হচ্ছে...",
+ " bills are on hold.":"টি Bill Hold করা আছে।"
+});
+Object.assign(translations.hi, {
+ "GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।":"पहले से मौजूद GST Rate (%) फ़ील्ड में GST दर लिखें। Inclusive mode में कुल कीमत में से GST की गणना होगी।",
+ "Purchase save করলে Product Stock বাড়বে এবং purchase cost-এর weighted average হিসাব হবে।":"Purchase सेव करने पर Product Stock बढ़ेगा और खरीद लागत का weighted average निकाला जाएगा।",
+ "Invoice অনুযায়ী বাকি টাকা গ্রহণ করে রেকর্ড করুন।":"हर Invoice के अनुसार बकाया राशि लें और उसका रिकॉर्ड रखें।",
+ "Verifying your account...":"आपका अकाउंट सत्यापित किया जा रहा है...",
+ " bills are on hold.":" बिल होल्ड पर हैं।"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
