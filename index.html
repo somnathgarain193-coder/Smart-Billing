@@ -1053,28 +1053,6 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <div class="form-grid">
 
    <div class="form-group">
-    <label>Business Category</label>
-    <select id="businessCategory">
-     <option>Electronics</option>
-     <option>Grocery</option>
-     <option>Clothing</option>
-     <option>Footwear</option>
-     <option>Medicine</option>
-     <option>Stationery</option>
-     <option>Furniture</option>
-     <option>Cosmetics</option>
-     <option>Hardware</option>
-     <option>Mobile & Accessories</option>
-     <option>Gift Shop</option>
-     <option>Sports Shop</option>
-     <option>Electrical Shop</option>
-     <option>Bakery & Food Shop</option>
-     <option>Jewellery</option>
-     <option>Other</option>
-    </select>
-   </div>
-
-   <div class="form-group">
     <label>Product Image</label>
     <input type="file" id="pImage" accept="image/*">
     <img id="productPreview" class="preview hidden">
@@ -2204,7 +2182,7 @@ async function addProduct(){
 
  const name=document.getElementById("pName").value.trim();
 
- const category=document.getElementById("businessCategory").value;
+ const category=shopDetails.category||"General";
 
  const purchase=Number(document.getElementById("pPurchase").value);
 
@@ -3213,8 +3191,6 @@ async function saveBusinessCategory(){
  shopDetails.category=category;
 
  await saveData("shopDetails",shopDetails);
-
- document.getElementById("businessCategory").value=category;
 
  notify("Business category saved");
 }
