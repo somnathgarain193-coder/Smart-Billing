@@ -1,0 +1,19 @@
+appId: com.counterstock.management
+productName: CounterStock Management
+directories:
+  output: release-management
+files:
+  - electron/**
+  - www/**
+  - package.json
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+artifactName: ${productName} Setup ${version}.${ext}
