@@ -44,6 +44,31 @@ jobs:
         run: npx cap add android
       - name: Generate app icons
         run: npm run icons:generate
+      - name: Enable native Google Sign-In dependency
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'android/variables.gradle';
+          let source = fs.readFileSync(file, 'utf8');
+          if (!/rgcfaIncludeGoogle\\s*=/.test(source)) {
+            const match = source.match(/ext\\s*\\{/);
+            if (!match) throw new Error('Could not find ext block in android/variables.gradle');
+            const position = match.index + match[0].length;
+            source = source.slice(0, position) + '\\n    rgcfaIncludeGoogle = true' + source.slice(position);
+            fs.writeFileSync(file, source);
+          }
+          NODE
+      - name: Configure Management Firebase Android OAuth resources
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.MANAGEMENT_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            grep -q "com.google.gms:google-services" android/build.gradle || sed -i "/dependencies {/a\\        classpath 'com.google.gms:google-services:4.4.2'" android/build.gradle
+            grep -q "com.google.gms.google-services" android/app/build.gradle || printf "\\napply plugin: 'com.google.gms.google-services'\\n" >> android/app/build.gradle
+          else
+            echo "::warning::MANAGEMENT_GOOGLE_SERVICES_JSON secret not configured. Native Google Login will not work until the Management Android app is added in Firebase."
+          fi
       - name: Sync Android project
         run: npx cap sync android
       - name: Build Management APK
