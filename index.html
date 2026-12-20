@@ -4263,62 +4263,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   const html=products.map((p,i)=>'<div class="label"><b>'+esc(p.name)+'</b><svg id="bar'+i+'"></svg><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
   const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
   w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script>
-<script id="counterstock-country-code-support">
-(function(){
-"use strict";
-const COUNTRY_CODES=[["AC","247"],["AD","376"],["AE","971"],["AF","93"],["AG","1268"],["AI","1264"],["AL","355"],["AM","374"],["AO","244"],["AQ","672"],["AR","54"],["AS","1684"],["AT","43"],["AU","61"],["AW","297"],["AX","358"],["AZ","994"],["BA","387"],["BB","1246"],["BD","880"],["BE","32"],["BF","226"],["BG","359"],["BH","973"],["BI","257"],["BJ","229"],["BL","590"],["BM","1441"],["BN","673"],["BO","591"],["BQ","599"],["BR","55"],["BS","1242"],["BT","975"],["BV","47"],["BW","267"],["BY","375"],["BZ","501"],["CA","1"],["CC","61"],["CD","243"],["CF","236"],["CG","242"],["CH","41"],["CI","225"],["CK","682"],["CL","56"],["CM","237"],["CN","86"],["CO","57"],["CR","506"],["CU","53"],["CV","238"],["CW","599"],["CX","61"],["CY","357"],["CZ","420"],["DE","49"],["DJ","253"],["DK","45"],["DM","1767"],["DO","1809"],["DZ","213"],["EC","593"],["EE","372"],["EG","20"],["EH","212"],["ER","291"],["ES","34"],["ET","251"],["FI","358"],["FJ","679"],["FK","500"],["FM","691"],["FO","298"],["FR","33"],["GA","241"],["GB","44"],["GD","1473"],["GE","995"],["GF","594"],["GG","44"],["GH","233"],["GI","350"],["GL","299"],["GM","220"],["GN","224"],["GP","590"],["GQ","240"],["GR","30"],["GS","500"],["GT","502"],["GU","1671"],["GW","245"],["GY","592"],["HK","852"],["HM","672"],["HN","504"],["HR","385"],["HT","509"],["HU","36"],["ID","62"],["IE","353"],["IL","972"],["IM","44"],["IN","91"],["IO","246"],["IQ","964"],["IR","98"],["IS","354"],["IT","39"],["JE","44"],["JM","1876"],["JO","962"],["JP","81"],["KE","254"],["KG","996"],["KH","855"],["KI","686"],["KM","269"],["KN","1869"],["KP","850"],["KR","82"],["KW","965"],["KY","1345"],["KZ","7"],["LA","856"],["LB","961"],["LC","1758"],["LI","423"],["LK","94"],["LR","231"],["LS","266"],["LT","370"],["LU","352"],["LV","371"],["LY","218"],["MA","212"],["MC","377"],["MD","373"],["ME","382"],["MF","590"],["MG","261"],["MH","692"],["MK","389"],["ML","223"],["MM","95"],["MN","976"],["MO","853"],["MP","1670"],["MQ","596"],["MR","222"],["MS","1664"],["MT","356"],["MU","230"],["MV","960"],["MW","265"],["MX","52"],["MY","60"],["MZ","258"],["NA","264"],["NC","687"],["NE","227"],["NF","672"],["NG","234"],["NI","505"],["NL","31"],["NO","47"],["NP","977"],["NR","674"],["NU","683"],["NZ","64"],["OM","968"],["PA","507"],["PE","51"],["PF","689"],["PG","675"],["PH","63"],["PK","92"],["PL","48"],["PM","508"],["PN","64"],["PR","1787"],["PS","970"],["PT","351"],["PW","680"],["PY","595"],["QA","974"],["RE","262"],["RO","40"],["RS","381"],["RU","7"],["RW","250"],["SA","966"],["SB","677"],["SC","248"],["SD","249"],["SE","46"],["SG","65"],["SH","290"],["SI","386"],["SJ","47"],["SK","421"],["SL","232"],["SM","378"],["SN","221"],["SO","252"],["SR","597"],["SS","211"],["ST","239"],["SV","503"],["SX","1721"],["SY","963"],["SZ","268"],["TC","1649"],["TD","235"],["TF","262"],["TG","228"],["TH","66"],["TJ","992"],["TK","690"],["TL","670"],["TM","993"],["TN","216"],["TO","676"],["TR","90"],["TT","1868"],["TV","688"],["TW","886"],["TZ","255"],["UA","380"],["UG","256"],["UM","1"],["US","1"],["UY","598"],["UZ","998"],["VA","39"],["VC","1784"],["VE","58"],["VG","1284"],["VI","1340"],["VN","84"],["VU","678"],["WF","681"],["WS","685"],["XK","383"],["YE","967"],["YT","262"],["ZA","27"],["ZM","260"],["ZW","263"]];
-const names=new Intl.DisplayNames([document.documentElement.lang||"en"],{type:"region"});
-const PHONE_IDS=["signupPhone","googlePhone","profilePhone","shopPhone","csSupplierPhone","customerMobile","csStaffPhone"];
-const defaultCode="91";
-function createOptions(select,selected){
- COUNTRY_CODES.map(([iso,dial])=>({iso,dial,name:names.of(iso)||iso})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{
-  const opt=document.createElement("option");opt.value=c.dial;opt.textContent=c.name+" (+"+c.dial+")";opt.dataset.iso=c.iso;select.appendChild(opt);
- });
- select.value=selected||defaultCode;
-}
-function digits(v){return String(v||"").replace(/\D/g,"");}
-window.getPhoneWithCountryCode=function(id){
- const input=document.getElementById(id);if(!input)return "";
- const select=input.parentElement?.querySelector("select.cs-country-code");
- const raw=digits(input.value);if(!raw)return "";
- const code=select?.value||defaultCode;
- const normalized=code+raw;
- if(normalized.length<7||normalized.length>15)throw new Error("সঠিক Mobile Number এবং Country Code দিন।");
- return "+"+normalized;
-};
-window.setPhoneFieldValue=function(id,value){
- const input=document.getElementById(id);if(!input)return;
- const select=input.parentElement?.querySelector("select.cs-country-code");
- const raw=String(value||"").trim();
- if(!raw)return;
- const all=digits(raw);
- if(raw.startsWith("+")){
-  const match=COUNTRY_CODES.map(x=>x[1]).sort((a,b)=>b.length-a.length).find(code=>all.startsWith(code));
-  if(match){if(select)select.value=match;input.value=all.slice(match.length);return;}
- }
- input.value=raw.replace(/^\+/,"");
-};
-function init(){
- PHONE_IDS.forEach(id=>{
-  const input=document.getElementById(id);if(!input||input.dataset.countryCodeReady)return;
-  input.dataset.countryCodeReady="1";
-  const wrapper=document.createElement("div");wrapper.className="cs-phone-row";
-  const select=document.createElement("select");select.className="cs-country-code";select.setAttribute("aria-label","Country calling code");
-  const oldValue=input.value;input.parentNode.insertBefore(wrapper,input);wrapper.appendChild(select);wrapper.appendChild(input);
-  createOptions(select,defaultCode);
-  if(oldValue)window.setPhoneFieldValue(id,oldValue);
-  input.setAttribute("inputmode","tel");input.autocomplete="tel-national";
- });
-}
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
-})();
-</script>
-<style id="counterstock-country-code-style">
-.cs-phone-row{display:flex;gap:7px;align-items:stretch;width:100%;min-width:0}
-.cs-phone-row .cs-country-code{flex:0 0 43%;max-width:160px;min-width:100px;padding:10px 7px;font-size:13px}
-.cs-phone-row input{flex:1;min-width:0}
-@media(max-width:380px){.cs-phone-row{gap:5px}.cs-phone-row .cs-country-code{flex-basis:42%;min-width:90px;font-size:12px}}
-</style>
+
 
 </body></html>');w.document.close();
  };
@@ -4470,5 +4415,61 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  window.checkCounterStockExpiryNotifications=scan;
 })();
 </script>
+<script id="counterstock-country-code-support">
+(function(){
+"use strict";
+const COUNTRY_CODES=[["AC","247"],["AD","376"],["AE","971"],["AF","93"],["AG","1268"],["AI","1264"],["AL","355"],["AM","374"],["AO","244"],["AQ","672"],["AR","54"],["AS","1684"],["AT","43"],["AU","61"],["AW","297"],["AX","358"],["AZ","994"],["BA","387"],["BB","1246"],["BD","880"],["BE","32"],["BF","226"],["BG","359"],["BH","973"],["BI","257"],["BJ","229"],["BL","590"],["BM","1441"],["BN","673"],["BO","591"],["BQ","599"],["BR","55"],["BS","1242"],["BT","975"],["BV","47"],["BW","267"],["BY","375"],["BZ","501"],["CA","1"],["CC","61"],["CD","243"],["CF","236"],["CG","242"],["CH","41"],["CI","225"],["CK","682"],["CL","56"],["CM","237"],["CN","86"],["CO","57"],["CR","506"],["CU","53"],["CV","238"],["CW","599"],["CX","61"],["CY","357"],["CZ","420"],["DE","49"],["DJ","253"],["DK","45"],["DM","1767"],["DO","1809"],["DZ","213"],["EC","593"],["EE","372"],["EG","20"],["EH","212"],["ER","291"],["ES","34"],["ET","251"],["FI","358"],["FJ","679"],["FK","500"],["FM","691"],["FO","298"],["FR","33"],["GA","241"],["GB","44"],["GD","1473"],["GE","995"],["GF","594"],["GG","44"],["GH","233"],["GI","350"],["GL","299"],["GM","220"],["GN","224"],["GP","590"],["GQ","240"],["GR","30"],["GS","500"],["GT","502"],["GU","1671"],["GW","245"],["GY","592"],["HK","852"],["HM","672"],["HN","504"],["HR","385"],["HT","509"],["HU","36"],["ID","62"],["IE","353"],["IL","972"],["IM","44"],["IN","91"],["IO","246"],["IQ","964"],["IR","98"],["IS","354"],["IT","39"],["JE","44"],["JM","1876"],["JO","962"],["JP","81"],["KE","254"],["KG","996"],["KH","855"],["KI","686"],["KM","269"],["KN","1869"],["KP","850"],["KR","82"],["KW","965"],["KY","1345"],["KZ","7"],["LA","856"],["LB","961"],["LC","1758"],["LI","423"],["LK","94"],["LR","231"],["LS","266"],["LT","370"],["LU","352"],["LV","371"],["LY","218"],["MA","212"],["MC","377"],["MD","373"],["ME","382"],["MF","590"],["MG","261"],["MH","692"],["MK","389"],["ML","223"],["MM","95"],["MN","976"],["MO","853"],["MP","1670"],["MQ","596"],["MR","222"],["MS","1664"],["MT","356"],["MU","230"],["MV","960"],["MW","265"],["MX","52"],["MY","60"],["MZ","258"],["NA","264"],["NC","687"],["NE","227"],["NF","672"],["NG","234"],["NI","505"],["NL","31"],["NO","47"],["NP","977"],["NR","674"],["NU","683"],["NZ","64"],["OM","968"],["PA","507"],["PE","51"],["PF","689"],["PG","675"],["PH","63"],["PK","92"],["PL","48"],["PM","508"],["PN","64"],["PR","1787"],["PS","970"],["PT","351"],["PW","680"],["PY","595"],["QA","974"],["RE","262"],["RO","40"],["RS","381"],["RU","7"],["RW","250"],["SA","966"],["SB","677"],["SC","248"],["SD","249"],["SE","46"],["SG","65"],["SH","290"],["SI","386"],["SJ","47"],["SK","421"],["SL","232"],["SM","378"],["SN","221"],["SO","252"],["SR","597"],["SS","211"],["ST","239"],["SV","503"],["SX","1721"],["SY","963"],["SZ","268"],["TC","1649"],["TD","235"],["TF","262"],["TG","228"],["TH","66"],["TJ","992"],["TK","690"],["TL","670"],["TM","993"],["TN","216"],["TO","676"],["TR","90"],["TT","1868"],["TV","688"],["TW","886"],["TZ","255"],["UA","380"],["UG","256"],["UM","1"],["US","1"],["UY","598"],["UZ","998"],["VA","39"],["VC","1784"],["VE","58"],["VG","1284"],["VI","1340"],["VN","84"],["VU","678"],["WF","681"],["WS","685"],["XK","383"],["YE","967"],["YT","262"],["ZA","27"],["ZM","260"],["ZW","263"]];
+const names=new Intl.DisplayNames([document.documentElement.lang||"en"],{type:"region"});
+const PHONE_IDS=["signupPhone","googlePhone","profilePhone","shopPhone","csSupplierPhone","customerMobile","csStaffPhone"];
+const defaultCode="91";
+function createOptions(select,selected){
+ COUNTRY_CODES.map(([iso,dial])=>({iso,dial,name:names.of(iso)||iso})).sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>{
+  const opt=document.createElement("option");opt.value=c.dial;opt.textContent=c.name+" (+"+c.dial+")";opt.dataset.iso=c.iso;select.appendChild(opt);
+ });
+ select.value=selected||defaultCode;
+}
+function digits(v){return String(v||"").replace(/\D/g,"");}
+window.getPhoneWithCountryCode=function(id){
+ const input=document.getElementById(id);if(!input)return "";
+ const select=input.parentElement?.querySelector("select.cs-country-code");
+ const raw=digits(input.value);if(!raw)return "";
+ const code=select?.value||defaultCode;
+ const normalized=code+raw;
+ if(normalized.length<7||normalized.length>15)throw new Error("সঠিক Mobile Number এবং Country Code দিন।");
+ return "+"+normalized;
+};
+window.setPhoneFieldValue=function(id,value){
+ const input=document.getElementById(id);if(!input)return;
+ const select=input.parentElement?.querySelector("select.cs-country-code");
+ const raw=String(value||"").trim();
+ if(!raw)return;
+ const all=digits(raw);
+ if(raw.startsWith("+")){
+  const match=COUNTRY_CODES.map(x=>x[1]).sort((a,b)=>b.length-a.length).find(code=>all.startsWith(code));
+  if(match){if(select)select.value=match;input.value=all.slice(match.length);return;}
+ }
+ input.value=raw.replace(/^\+/,"");
+};
+function init(){
+ PHONE_IDS.forEach(id=>{
+  const input=document.getElementById(id);if(!input||input.dataset.countryCodeReady)return;
+  input.dataset.countryCodeReady="1";
+  const wrapper=document.createElement("div");wrapper.className="cs-phone-row";
+  const select=document.createElement("select");select.className="cs-country-code";select.setAttribute("aria-label","Country calling code");
+  const oldValue=input.value;input.parentNode.insertBefore(wrapper,input);wrapper.appendChild(select);wrapper.appendChild(input);
+  createOptions(select,defaultCode);
+  if(oldValue)window.setPhoneFieldValue(id,oldValue);
+  input.setAttribute("inputmode","tel");input.autocomplete="tel-national";
+ });
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
+</script>
+<style id="counterstock-country-code-style">
+.cs-phone-row{display:flex;gap:7px;align-items:stretch;width:100%;min-width:0}
+.cs-phone-row .cs-country-code{flex:0 0 43%;max-width:160px;min-width:100px;padding:10px 7px;font-size:13px}
+.cs-phone-row input{flex:1;min-width:0}
+@media(max-width:380px){.cs-phone-row{gap:5px}.cs-phone-row .cs-country-code{flex-basis:42%;min-width:90px;font-size:12px}}
+</style>
 </body>
 </html>
