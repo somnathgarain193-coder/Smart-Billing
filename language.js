@@ -978,6 +978,18 @@ Object.assign(translations.hi, {
 });
 
 
+/* Dashboard empty-state and status messages: keep these in the selected language. */
+Object.assign(translations.bn, {
+ "No low-stock or expiry alerts.":"কম স্টক বা মেয়াদ শেষ হওয়ার কোনো সতর্কতা নেই।",
+ "All products have more than 5 units in stock.":"সব পণ্যের স্টক ৫টির বেশি।",
+ "Your shop data is securely synchronized with Firebase.":"আপনার দোকানের ডেটা Firebase-এর সঙ্গে নিরাপদে সিঙ্ক্রোনাইজ করা আছে।"
+});
+Object.assign(translations.hi, {
+ "No low-stock or expiry alerts.":"कम स्टॉक या समाप्ति की कोई चेतावनी नहीं है।",
+ "All products have more than 5 units in stock.":"सभी उत्पादों का स्टॉक 5 से अधिक है।",
+ "Your shop data is securely synchronized with Firebase.":"आपके दुकान का डेटा Firebase के साथ सुरक्षित रूप से सिंक्रनाइज़ है।"
+});
+
 /* CounterStock language fixes for POS, purchases, customer dues and startup. */
 Object.assign(translations.en, {
  "GST rate আগের GST Rate (%) ঘরে লিখুন। Inclusive mode-এ মোট দামের ভেতর থেকে GST হিসাব হবে।":"Enter the GST rate in the existing GST Rate (%) field. In Inclusive mode, GST is calculated from the total price.",
