@@ -3634,7 +3634,7 @@ function closeBarcodeScanner(){
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, initializeAuth, indexedDBLocalPersistence, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
 const loginScreen = document.getElementById("loginScreen");
@@ -4085,7 +4085,7 @@ if (!validateConfig()) {
      const profile=profileSnap.val()||{};
      if(!profile.phone){showPhoneGate(user);return;}
      await claimPhoneNumber(user.uid,profile.phone);
-     if(!profile.createdAt){const createdAt=user.metadata?.creationTime?Date.parse(user.metadata.creationTime):Date.now();await update(ref(database,"users/"+user.uid+"/userProfile"),{createdAt});}
+     if(!profile.createdAt){const creationTime=user.metadata?.creationTime;const createdAt=creationTime?Date.parse(creationTime):NaN;if(Number.isFinite(createdAt)&&createdAt>0){await update(ref(database,"users/"+user.uid+"/userProfile"),{createdAt});}}
     }
     document.getElementById("phoneGate").classList.add("hidden");
     window.isSubscriptionLocked = user.uid !== ADMIN_UID;
