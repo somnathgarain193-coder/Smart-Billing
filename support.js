@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
 let database, auth, currentUser;
-let ref, get, push, set, update;
+let ref, get, push, set;
 
 function addSupportUI() {
  const container = document.querySelector("#appShell .container");
@@ -200,7 +200,6 @@ function bindTicketActions() {
    try {
     const msgRef = push(ref(database, `supportTickets/${uid}/${ticketId}/messages`));
     await set(msgRef, { text: text.slice(0,2000), senderUid: currentUser.uid, senderRole: "user", createdAt: Date.now() });
-    await update(ref(database, `supportTickets/${uid}/${ticketId}`), { updatedAt: Date.now() });
     await loadMyTickets();
    } catch (error) { showError(error); }
    finally { button.disabled = false; }
@@ -218,7 +217,7 @@ function bindTicketActions() {
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js"),
    import("https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js"),
   ]);
-  ({ ref, get, push, set, update } = databaseModule);
+  ({ ref, get, push, set } = databaseModule);
   auth = getAuth(getApp());
   // Use the same default RTDB instance created by index.html; do not initialize a second URL-specific instance.
   database = databaseModule.getDatabase(getApp());
