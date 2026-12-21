@@ -69,6 +69,18 @@
         ".validate": "newData.hasChildren(['status','version']) && newData.child('version').val() == 1 && ((newData.child('status').val() == 'DELETED' && newData.child('deletedAt').isNumber() && !newData.child('restoredAt').exists()) || (newData.child('status').val() == 'ACTIVE' && newData.child('restoredAt').isNumber() && !newData.child('deletedAt').exists()))",
         "$other": {
           ".validate": false
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() == 'ACTIVE' || newData.val() == 'DELETED')"
+        },
+        "version": {
+          ".validate": "newData.isNumber() && newData.val() == 1"
+        },
+        "deletedAt": {
+          ".validate": "newData.isNumber() && newData.parent().child('status').val() == 'DELETED'"
+        },
+        "restoredAt": {
+          ".validate": "newData.isNumber() && newData.parent().child('status').val() == 'ACTIVE'"
         }
       }
     },
