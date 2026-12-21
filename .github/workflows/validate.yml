@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, main-pos-integration]
+    branches: [main, main-pos-integration, security-hardening-review]
 
 jobs:
   validate:
@@ -52,6 +52,10 @@ jobs:
       - name: Validate JSON configuration
         run: |
           node -e "for (const f of ['database.rules.json','package.json','version.json','manifest.json']) JSON.parse(require('fs').readFileSync(f,'utf8'))"
+      - name: Install Node.js dependencies for emulator tests
+        run: npm install --no-audit --no-fund
+      - name: Test Realtime Database security rules in Firebase Emulator
+        run: npm run test:rules
       - name: Prepare browser and packaged app assets
         run: |
           node scripts/prepare-web.mjs

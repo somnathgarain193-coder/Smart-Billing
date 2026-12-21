@@ -11,8 +11,8 @@
     },
     "admins": {
       "$uid": {
-        ".read": "auth != null && auth.uid == $uid",
-        ".write": "auth != null && auth.uid == $uid"
+        ".read": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'",
+        ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2'"
       }
     },
     "supportTickets": {
@@ -66,7 +66,22 @@
       "$uid": {
         ".read": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
         ".write": "auth != null && (auth.uid == $uid || auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2')",
-        ".validate": "!newData.exists() || (newData.child('status').isString() && (newData.child('status').val() == 'ACTIVE' || newData.child('status').val() == 'DELETED'))"
+        ".validate": "newData.hasChildren(['status','version']) && newData.child('version').val() == 1 && ((newData.child('status').val() == 'DELETED' && newData.child('deletedAt').isNumber() && !newData.child('restoredAt').exists()) || (newData.child('status').val() == 'ACTIVE' && newData.child('restoredAt').isNumber() && !newData.child('deletedAt').exists()))",
+        "$other": {
+          ".validate": false
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() == 'ACTIVE' || newData.val() == 'DELETED')"
+        },
+        "version": {
+          ".validate": "newData.isNumber() && newData.val() == 1"
+        },
+        "deletedAt": {
+          ".validate": "newData.isNumber() && newData.parent().child('status').val() == 'DELETED'"
+        },
+        "restoredAt": {
+          ".validate": "newData.isNumber() && newData.parent().child('status').val() == 'ACTIVE'"
+        }
       }
     },
     "accountControls": {

@@ -9,7 +9,8 @@
     "android:debug": "npm run prepare:web && cap sync android && cd android && gradlew.bat assembleDebug",
     "windows:dist": "npm run prepare:web && electron-builder --win nsis",
     "icons:generate": "node scripts/generate-icons.mjs",
-    "prepare:management": "node scripts/prepare-management.mjs"
+    "prepare:management": "node scripts/prepare-management.mjs",
+    "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only database --project demo-counterstock-rules \"node --test tests/database-rules.test.mjs\""
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3",
@@ -24,7 +25,8 @@
     "electron-builder": "^26.0.12",
     "esbuild": "^0.25.12",
     "sharp": "^0.34.3",
-    "png-to-ico": "^2.1.8"
+    "png-to-ico": "^2.1.8",
+    "@firebase/rules-unit-testing": "^4.0.1"
   },
   "main": "electron/main.cjs",
   "build": {
