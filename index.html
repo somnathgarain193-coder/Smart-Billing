@@ -4085,7 +4085,7 @@ if (!validateConfig()) {
      const profile=profileSnap.val()||{};
      if(!profile.phone){showPhoneGate(user);return;}
      await claimPhoneNumber(user.uid,profile.phone);
-     if(!profile.createdAt){const creationTime=user.metadata?.creationTime;const createdAt=creationTime?Date.parse(creationTime):NaN;if(Number.isFinite(createdAt)&&createdAt>0){await update(ref(database,"users/"+user.uid+"/userProfile"),{createdAt});}}
+     if(!profile.createdAt){const creationTime=user.metadata?.creationTime;const createdAt=creationTime?Date.parse(creationTime):NaN;if(Number.isFinite(createdAt)&&createdAt>0){await set(ref(database,"users/"+user.uid+"/userProfile/createdAt"),createdAt);}}
     }
     document.getElementById("phoneGate").classList.add("hidden");
     window.isSubscriptionLocked = user.uid !== ADMIN_UID;
