@@ -54,7 +54,7 @@ $("googleLoginBtn").addEventListener("click",async()=>{
    await signInWithPopup(auth,googleProvider);
   }
  }
- catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":err.code==="auth/operation-not-allowed"?"Google sign-in is not enabled in Firebase Console yet.":(err.message||"Google sign-in failed. Please try again."));}
+ catch(err){console.error(err);$("loginMessage").textContent=err.code==="auth/unauthorized-domain"?"This website domain is not authorized in Firebase Authentication.":err.code==="auth/operation-not-allowed"?"Google sign-in is not enabled in Firebase Console yet.":(err.message||"Google sign-in failed. Please try again.");}
  finally{btn.disabled=false;}
 });
 $("linkGoogleBtn").addEventListener("click",async()=>{
