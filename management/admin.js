@@ -46,7 +46,7 @@ $("googleLoginBtn").addEventListener("click",async()=>{
   if(window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.()===true){
    const nativeAuth=window.CounterStockNativeAuth.FirebaseAuthentication;
    if(!nativeAuth?.signInWithGoogle)throw new Error("Native Google sign-in module is unavailable. Install the updated Management APK.");
-   const result=await nativeAuth.signInWithGoogle({skipNativeAuth:true});
+   const result=await nativeAuth.signInWithGoogle();
    const idToken=result?.credential?.idToken;
    if(!idToken)throw new Error("Google ID token was not returned. Check Firebase Android SHA fingerprints and Google provider settings.");
    await signInWithCredential(auth,GoogleAuthProvider.credential(idToken));
@@ -62,7 +62,7 @@ $("linkGoogleBtn").addEventListener("click",async()=>{
  try{
   if(window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.()===true){
    const nativeAuth=window.CounterStockNativeAuth.FirebaseAuthentication;
-   const result=await nativeAuth.signInWithGoogle({skipNativeAuth:true});
+   const result=await nativeAuth.signInWithGoogle();
    const idToken=result?.credential?.idToken;
    if(!idToken)throw new Error("Google ID token was not returned.");
    await linkWithCredential(auth.currentUser,GoogleAuthProvider.credential(idToken));
