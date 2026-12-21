@@ -26,7 +26,7 @@
     "esbuild": "^0.25.12",
     "sharp": "^0.34.3",
     "png-to-ico": "^2.1.8",
-    "@firebase/rules-unit-testing": "^6.0.0"
+    "@firebase/rules-unit-testing": "^4.0.1"
   },
   "main": "electron/main.cjs",
   "build": {
