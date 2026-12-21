@@ -10,7 +10,7 @@
     "windows:dist": "npm run prepare:web && electron-builder --win nsis",
     "icons:generate": "node scripts/generate-icons.mjs",
     "prepare:management": "node scripts/prepare-management.mjs",
-    "test:rules": "firebase emulators:exec --only database --project demo-counterstock-rules \"node --test tests/database-rules.test.mjs\""
+    "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only database --project demo-counterstock-rules \"node --test tests/database-rules.test.mjs\""
   },
   "dependencies": {
     "@capacitor/core": "^7.4.3",
