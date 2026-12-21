@@ -58,6 +58,7 @@ jobs:
             fs.writeFileSync(file, source);
           }
           NODE
+      # Firebase config is injected from the repository secret at build time.
       - name: Configure Management Firebase Android OAuth resources
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.MANAGEMENT_GOOGLE_SERVICES_JSON }}
