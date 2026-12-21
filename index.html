@@ -1939,6 +1939,12 @@ async function loadAllData(){
  if(!userProfile.email&&loginEmail){userProfile.email=loginEmail;profileChanged=true;}
  if(!userProfile.name&&derivedName){userProfile.name=derivedName;profileChanged=true;}
  if(!userProfile.phone&&identity.phoneNumber){userProfile.phone=identity.phoneNumber;profileChanged=true;}
+ // Backfill country metadata for older profiles after authentication.
+ // The country selector defaults to India (IN, +91) unless the user has selected another country.
+ const countryDetails=window.getCounterStockCountryDetails?.()||{country:"India",countryISO:"IN",countryCode:"+91",countryFlag:"🇮🇳"};
+ for(const key of ["country","countryISO","countryCode","countryFlag"]){
+  if(!userProfile[key]&&countryDetails[key]){userProfile[key]=countryDetails[key];profileChanged=true;}
+ }
  if(profileChanged && !window.isSubscriptionLocked) await saveData("userProfile",userProfile);
  window.dispatchEvent(new Event("shop-profile-updated"));
 }
