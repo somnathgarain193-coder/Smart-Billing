@@ -1299,7 +1299,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearPurchaseHistoryFilters()">Clear filters</button><button class="btn btn-secondary" type="button" onclick="exportFilteredPurchasesCSV()">Export filtered CSV</button></div>
   <div class="table-wrap mt-15"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Cost</th><th>Total</th><th>Reference</th></tr></thead><tbody id="csPurchaseTable"></tbody></table></div>
  </div>
- <div class="card"><h3>Supplier Payment Tracking</h3><div class="form-grid"><div class="form-group"><label>Purchase Record</label><select id="csSupplierPaymentPurchase"></select></div><div class="form-group"><label>Payment Amount (₹)</label><input id="csSupplierPaymentAmount" type="number" min="0.01" step="0.01"></div><div class="form-group"><label>Payment Method</label><select id="csSupplierPaymentMethod"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select></div></div><button class="btn btn-success" type="button" onclick="recordSupplierPayment()">Record Supplier Payment</button><div class="table-wrap mt-15"><table><thead><tr><th>Supplier</th><th>Purchase</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment History</th></tr></thead><tbody id="csSupplierBalanceTable"></tbody></table></div></div>
+ <div class="card"><h3>Supplier Payment Tracking</h3><div class="form-grid"><div class="form-group"><label>Purchase Record</label><select id="csSupplierPaymentPurchase"></select></div><div class="form-group"><label>Payment Amount (₹)</label><input id="csSupplierPaymentAmount" type="number" min="0.01" step="0.01"></div><div class="form-group"><label>Payment Method</label><select id="csSupplierPaymentMethod"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select></div></div><button class="btn btn-success" type="button" onclick="recordSupplierPayment()">Record Supplier Payment</button><div class="table-wrap mt-15"><table><thead><tr><th>Supplier</th><th>Purchase</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment History</th></tr></thead><tbody id="csSupplierBalanceTable"></tbody></table></div><h3 class="mt-15">Supplier Payment History</h3><div class="form-grid"><div class="form-group"><label>Search supplier / purchase / method</label><input id="csSupplierPaymentSearch" type="search" placeholder="Search payment records" oninput="renderSupplierPaymentHistory()"></div><div class="form-group"><label>From Date</label><input id="csSupplierPaymentFrom" type="date" onchange="renderSupplierPaymentHistory()"></div><div class="form-group"><label>To Date</label><input id="csSupplierPaymentTo" type="date" onchange="renderSupplierPaymentHistory()"></div></div><div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearSupplierPaymentFilters()">Clear filters</button><button class="btn btn-secondary" type="button" onclick="exportSupplierPaymentHistoryCSV()">Export filtered CSV</button></div><div class="table-wrap mt-15"><table><thead><tr><th>Date</th><th>Supplier</th><th>Purchase</th><th>Amount</th><th>Method</th></tr></thead><tbody id="csSupplierPaymentHistoryTable"></tbody></table></div></div>
  <div class="card"><h3>Purchase Return</h3><div class="form-grid"><div class="form-group"><label>Purchase Record</label><select id="csPurchaseReturnSelect"></select></div><div class="form-group"><label>Return Quantity</label><input id="csPurchaseReturnQty" type="number" min="1" step="1"></div><div class="form-group full"><label>Return Reason</label><input id="csPurchaseReturnReason" maxlength="160"></div></div><button class="btn btn-warning" type="button" onclick="recordPurchaseReturn()">Record Purchase Return</button><div class="table-wrap mt-15"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty Returned</th><th>Reason</th></tr></thead><tbody id="csPurchaseReturnTable"></tbody></table></div></div>
 </section>
 
@@ -4571,11 +4571,35 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   await oldAddStock.apply(this,arguments);
   if(Number(p.qty)===before+qty){csStockHistory=Array.isArray(csStockHistory)?csStockHistory:[];csStockHistory.push({date:new Date().toISOString(),productId:p.id,productName:p.name,movement:"Adjustment +",qty,balance:p.qty,reason});try{await safeSave("csStockHistory",csStockHistory);}catch(e){notify("Stock updated, but adjustment reason could not be saved.","error");}byId("stockReason").value="";}
  };
+ function getFilteredSupplierPayments(){
+  const search=(byId("csSupplierPaymentSearch")?.value||"").trim().toLowerCase();
+  const from=byId("csSupplierPaymentFrom")?.value||"",to=byId("csSupplierPaymentTo")?.value||"";
+  if(from&&to&&from>to){notify("From date cannot be later than To date.","error");return [];}
+  return (csPurchases||[]).flatMap(p=>(Array.isArray(p.payments)?p.payments:[]).map((payment,index)=>({purchase:p,payment,index}))).filter(x=>{
+   const date=String(x.payment.date||"").slice(0,10);
+   const matches=!search||[x.purchase.supplierName,x.purchase.id,x.payment.method].some(v=>String(v||"").toLowerCase().includes(search));
+   return matches&&(!from||date>=from)&&(!to||date<=to);
+  }).sort((a,b)=>String(b.payment.date||"").localeCompare(String(a.payment.date||"")));
+ }
+ window.renderSupplierPaymentHistory=function(){
+  const body=byId("csSupplierPaymentHistoryTable");if(!body)return;
+  body.innerHTML=getFilteredSupplierPayments().map(x=>'<tr><td>'+esc(x.payment.date||"")+'</td><td>'+esc(x.purchase.supplierName||"")+'</td><td>'+esc(x.purchase.id||"")+'</td><td>'+money(x.payment.amount)+'</td><td>'+esc(x.payment.method||"")+'</td></tr>').join("")||'<tr><td colspan="5">No matching supplier payments.</td></tr>';
+ };
+ window.clearSupplierPaymentFilters=function(){
+  ["csSupplierPaymentSearch","csSupplierPaymentFrom","csSupplierPaymentTo"].forEach(id=>{const el=byId(id);if(el)el.value="";});
+  renderSupplierPaymentHistory();
+ };
+ window.exportSupplierPaymentHistoryCSV=function(){
+  const rows=[["Payment Date","Supplier","Purchase ID","Payment Amount","Payment Method"]];
+  getFilteredSupplierPayments().forEach(x=>rows.push([x.payment.date,x.purchase.supplierName,x.purchase.id,Number(x.payment.amount)||0,x.payment.method]));
+  downloadCSV("counterstock-supplier-payment-history.csv",rows);
+ };
  function renderPurchasesExtra(){
   const sel=byId("csSupplierPaymentPurchase"),ret=byId("csPurchaseReturnSelect");if(!sel||!ret)return;
   const opts=(csPurchases||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.supplierName)+" — "+esc(p.productName)+" — "+esc(p.id)+'</option>').join("");
   sel.innerHTML='<option value="">Select purchase</option>'+opts;ret.innerHTML='<option value="">Select purchase</option>'+opts;
   const bal=byId("csSupplierBalanceTable");if(bal)bal.innerHTML=(csPurchases||[]).map(p=>{const paid=(p.payments||[]).reduce((s,x)=>s+(Number(x.amount)||0),0),returned=(Number(p.returnedQty)||0)*(Number(p.unitCost)||0),balance=Math.max(0,(Number(p.total)||0)-returned-paid);return '<tr><td>'+esc(p.supplierName)+'</td><td>'+esc(p.id)+'</td><td>'+money(p.total)+'</td><td>'+money(paid)+'</td><td>'+money(balance)+'</td><td>'+((p.payments||[]).length)+' payment(s)</td></tr>';}).join("")||'<tr><td colspan="6">No purchase records.</td></tr>';
+  renderSupplierPaymentHistory();
   const hist=byId("csPurchaseReturnTable");if(hist)hist.innerHTML=(csPurchases||[]).filter(p=>(Number(p.returnedQty)||0)>0).map(p=>'<tr><td>'+esc(p.returnDate||"")+'</td><td>'+esc(p.supplierName)+'</td><td>'+esc(p.productName)+'</td><td>'+Number(p.returnedQty)+'</td><td>'+esc(p.returnReason||"")+'</td></tr>').join("")||'<tr><td colspan="5">No returns recorded.</td></tr>';
  }
  window.recordSupplierPayment=async function(){
