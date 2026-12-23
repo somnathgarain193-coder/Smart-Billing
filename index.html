@@ -2201,6 +2201,8 @@ function clearProductForm(){
  });
 
  document.getElementById("pImage").value="";
+ const reorderInput=document.getElementById("pReorderLevel");
+ if(reorderInput) reorderInput.value="5";
 
  document.getElementById("productPreview").classList.add("hidden");
 
