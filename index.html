@@ -2879,7 +2879,7 @@ function renderHistory(){
    <td>${escapeHTML(inv.customer||"")}</td>
    <td>${escapeHTML(inv.mobile||"")}</td>
    <td>${money(inv.grandTotal)}</td>
-   <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button></div></td>
+   <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button><button class="btn btn-light" onclick="startSaleReturn('${escapeHTML(inv.id)}')">Return / Refund</button></div></td>
   </tr>
 
  `).join("");
@@ -2907,6 +2907,42 @@ function viewInvoice(id){
 
 }
 
+/* PARTIAL RETURN / REFUND */
+function startSaleReturn(invoiceId) {
+ const inv=salesHistory.find(x=>x.id===invoiceId); if(!inv){notify('Invoice not found.','error');return;}
+ let panel=document.getElementById('csSaleReturnPanel');
+ if(!panel){panel=document.createElement('section');panel.id='csSaleReturnPanel';panel.className='card';document.getElementById('history').appendChild(panel);}
+ const rows=(inv.items||[]).map((item,index)=>{
+  const sold=Math.max(0,Number(item.qty)||0);
+  const already=(inv.returns||[]).reduce((sum,r)=>sum+(Number(r.items?.find(x=>x.index===index)?.qty)||0),0);
+  const remaining=Math.max(0,sold-already);
+  return '<div style="display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px;padding:9px 0;border-bottom:1px solid #ddd"><span><strong>'+escapeHTML(item.name||'Product')+'</strong><small style="display:block">Sold: '+sold+' · Returned: '+already+' · Available: '+remaining+'</small></span><label>Qty<input type="number" min="0" max="'+remaining+'" value="0" data-return-index="'+index+'" style="width:100%" '+(remaining===0?'disabled':'')+'></label></div>';
+ }).join('');
+ panel.innerHTML='<h3>Return / Refund · '+escapeHTML(inv.id)+'</h3>'+rows+'<label>Reason<select id="csReturnReason"><option>Customer changed mind</option><option>Damaged product</option><option>Wrong product</option><option>Quality issue</option><option>Other</option></select></label><label>Refund method<select id="csRefundMethod"><option>Cash</option><option>UPI</option><option>Card</option><option>Store Credit</option><option>Not refunded yet</option></select></label><p id="csReturnEstimate">Estimated refund: ₹0.00</p><button type="button" class="btn btn-success" id="csConfirmReturn">Save Return</button> <button type="button" class="btn btn-light" onclick="closeSaleReturn()">Close</button>';
+ panel.hidden=false; panel.dataset.invoiceId=invoiceId;
+ panel.querySelectorAll('[data-return-index]').forEach(input=>input.addEventListener('input',()=>updateReturnEstimate(inv)));
+ document.getElementById('csConfirmReturn').addEventListener('click',()=>saveSaleReturn(invoiceId)); updateReturnEstimate(inv); panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeSaleReturn(){const panel=document.getElementById('csSaleReturnPanel');if(panel)panel.hidden=true;}
+function updateReturnEstimate(inv){
+ const panel=document.getElementById('csSaleReturnPanel');if(!panel)return;
+ const base=(inv.items||[]).reduce((sum,item)=>sum+Math.max(0,Number(item.total??((Number(item.price)||0)*(Number(item.qty)||0)-(Number(item.discountAmount)||0)))||0),0);
+ let selected=0; panel.querySelectorAll('[data-return-index]').forEach(input=>{const item=inv.items[Number(input.dataset.returnIndex)];const qty=Math.max(0,Math.min(Number(input.max)||0,Math.floor(Number(input.value)||0)));const line=Math.max(0,Number(item.total??((Number(item.price)||0)*(Number(item.qty)||0)-(Number(item.discountAmount)||0)))||0);selected+=line*qty/Math.max(1,Number(item.qty)||1);});
+ document.getElementById('csReturnEstimate').textContent='Estimated refund: '+money(base>0?(Number(inv.grandTotal)||0)*selected/base:0);
+}
+async function saveSaleReturn(invoiceId){
+ if(window.isSubscriptionLocked){notify('Subscription expired. Return records cannot be saved until renewal.','error');return;}
+ const inv=salesHistory.find(x=>x.id===invoiceId),panel=document.getElementById('csSaleReturnPanel');if(!inv||!panel)return;
+ const selected=Array.from(panel.querySelectorAll('[data-return-index]')).map(input=>({index:Number(input.dataset.returnIndex),qty:Math.floor(Number(input.value)||0)})).filter(x=>x.qty>0);
+ if(!selected.length){notify('Select at least one item quantity.','error');return;}
+ const oldProducts=products.map(p=>({...p})),oldHistory=JSON.parse(JSON.stringify(salesHistory));
+ try{
+  const base=(inv.items||[]).reduce((sum,item)=>sum+Math.max(0,Number(item.total??((Number(item.price)||0)*(Number(item.qty)||0)-(Number(item.discountAmount)||0)))||0),0);let refund=0;
+  const returned=selected.map(sel=>{const item=inv.items[sel.index];if(!item)throw new Error('Invoice item not found.');const already=(inv.returns||[]).reduce((sum,r)=>sum+(Number(r.items?.find(x=>x.index===sel.index)?.qty)||0),0);if(sel.qty>(Number(item.qty)||0)-already)throw new Error('Return quantity exceeds remaining quantity.');const line=Math.max(0,Number(item.total??((Number(item.price)||0)*(Number(item.qty)||0)-(Number(item.discountAmount)||0)))||0);const amount=base>0?(Number(inv.grandTotal)||0)*line/base*sel.qty/Math.max(1,Number(item.qty)||1):0;refund+=amount;const product=products.find(p=>p.id===item.productId);if(product)product.qty=(Number(product.qty)||0)+sel.qty;return {index:sel.index,productId:item.productId||'',name:item.name||'',qty:sel.qty,refund:amount};});
+  inv.returns=Array.isArray(inv.returns)?inv.returns:[];inv.returns.push({id:'RET-'+Date.now(),date:new Date().toISOString(),reason:document.getElementById('csReturnReason').value,refundMethod:document.getElementById('csRefundMethod').value,refundAmount:Number(refund.toFixed(2)),items:returned});
+  await saveData('products',products);await saveData('salesHistory',salesHistory);renderHistory();closeSaleReturn();if(typeof refreshAll==='function')refreshAll();notify('Return saved. Estimated refund: '+money(refund));
+ }catch(error){products=oldProducts;salesHistory=oldHistory;try{await saveData('products',products);await saveData('salesHistory',salesHistory);}catch(rollbackError){console.error(rollbackError);}notify('Return could not be saved: '+(error.message||'Save error'),'error');}
+}
 /* DASHBOARD AND REPORTS */
 
 function showDashboard(){
