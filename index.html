@@ -1031,7 +1031,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
-  <h3>⚠️ Low Stock Alert (5 or less)</h3>
+  <h3>⚠️ Low Stock Alert (Product-wise threshold)</h3>
   <div id="lowStockList"><p class="muted">Stock status will appear here.</p></div>
  </div>
 
@@ -1143,6 +1143,11 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <div class="form-group">
     <label>Opening Stock *</label>
     <input type="number" id="pQty" min="0" step="1">
+   </div>
+
+   <div class="form-group">
+    <label>Low Stock Alert Level</label>
+    <input id="pReorderLevel" type="number" min="0" step="1" value="5" placeholder="Alert when stock reaches this level">
    </div>
 
    <div class="form-group">
@@ -2201,6 +2206,8 @@ function clearProductForm(){
  });
 
  document.getElementById("pImage").value="";
+ const reorderInput=document.getElementById("pReorderLevel");
+ if(reorderInput) reorderInput.value="5";
 
  document.getElementById("productPreview").classList.add("hidden");
 
@@ -2219,6 +2226,7 @@ async function addProduct(){
  const selling=Number(document.getElementById("pSelling").value);
 
  const qty=Number(document.getElementById("pQty").value);
+ const reorderLevel=Number(document.getElementById("pReorderLevel").value);
 
  if(!name){
   notify("Enter product name.","error");
@@ -2227,7 +2235,7 @@ async function addProduct(){
 
  if(!Number.isFinite(purchase)||purchase<0||
     !Number.isFinite(selling)||selling<0||
-    !Number.isInteger(qty)||qty<0){
+    !Number.isInteger(qty)||qty<0||!Number.isInteger(reorderLevel)||reorderLevel<0){
 
   notify("Enter valid prices and stock.","error");
   return;
@@ -2274,6 +2282,7 @@ async function addProduct(){
    purchase:purchase,
    selling:selling,
    qty:qty,
+   reorderLevel:reorderLevel,
 
    warranty:document.getElementById("pWarranty").value.trim(),
    expiry:document.getElementById("pExpiry").value,
@@ -2303,7 +2312,7 @@ async function addProduct(){
 
 /* EXPORT PRODUCT CATALOG */
 function exportProductsCSV(){
- const columns=["id","name","category","brand","model","sku","barcode","purchase","selling","mrp","qty","unit","tags","expiry"];
+ const columns=["id","name","category","brand","model","sku","barcode","purchase","selling","mrp","qty","reorderLevel","unit","tags","expiry"];
  const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
  const lines=[columns.join(","),...products.map(product=>columns.map(key=>quote(Array.isArray(product[key])?product[key].join("|"):product[key])).join(","))];
  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"});
@@ -3072,7 +3081,7 @@ function showDashboard(){
 function renderLowStock(){
  const target=document.getElementById("lowStockList");
  if(!target) return;
- const low=products.filter(p=>Number(p.qty||0)<=5)
+ const low=products.filter(p=>Number(p.qty||0)<=Math.max(0,Number.isFinite(Number(p.reorderLevel))?Number(p.reorderLevel):5))
   .sort((a,b)=>(Number(a.qty)||0)-(Number(b.qty)||0));
  target.innerHTML=low.length?low.map(p=>`
   <div class="best-item">
