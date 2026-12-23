@@ -9,6 +9,11 @@ try { const saved=JSON.parse(localStorage.getItem(PREF_KEY)||"null"); if(saved&&
 
 function safeDate(value) {
   if(value===null||value===undefined||value==="") return null;
+  if(typeof value==="string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    const parts=value.split("-").map(Number);
+    const localDate=new Date(parts[0],parts[1]-1,parts[2],12,0,0,0);
+    return Number.isNaN(localDate.getTime())?null:localDate;
+  }
   const d=new Date(value); return Number.isNaN(d.getTime())?null:d;
 }
 function dateKey(d) { return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
