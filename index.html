@@ -1171,6 +1171,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <div class="card"><h3>Bulk Product Import (CSV)</h3><p class="muted">CSV columns: name,category,brand,model,barcode,purchase,selling,qty,expiry. Existing matching barcode or product name will be skipped.</p><input id="csProductCsv" type="file" accept=".csv,text/csv"><div class="button-row"><button class="btn btn-success" type="button" onclick="importCSProducts()">Import Products</button><button class="btn btn-light" type="button" onclick="downloadProductCsvTemplate()">Download CSV Template</button></div></div>
  <div class="card">
   <h3>Product List</h3>
+  <div class="button-row"><button class="btn btn-light" type="button" onclick="exportProductsCSV()">Export Product CSV</button></div>
 
   <input
    id="productSearch"
@@ -1185,6 +1186,9 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
       <th>ID</th>
       <th>Product</th>
       <th>Category</th>
+      <th>SKU</th>
+      <th>MRP</th>
+      <th>Tags</th>
       <th>Price</th>
       <th>Stock</th>
       <th>Action</th>
