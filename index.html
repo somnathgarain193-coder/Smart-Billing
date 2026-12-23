@@ -1881,6 +1881,9 @@ let csStockHistory=[];
 let csStaff=[];
 let csSuppliers=[];
 let csPurchases=[];
+
+// Read-only data bridge for dashboard enhancement modules.
+window.getCounterStockDashboardData = () => ({ products, salesHistory, csPurchases, csExpenses });
 let cart=[];
 let currentInvoice=null;
 let confirmCallback=null;
@@ -4125,6 +4128,7 @@ if (!validateConfig()) {
 }
 </script>
 
+<script src="./dashboard-enhancements.js"></script>
 <script src="./advanced-pos.js"></script>
 <script type="module" src="./support.js?v=26"></script>
 <script type="module" src="./subscription.js?v=26"></script>
