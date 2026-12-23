@@ -2879,7 +2879,7 @@ function renderHistory(){
    <td>${escapeHTML(inv.customer||"")}</td>
    <td>${escapeHTML(inv.mobile||"")}</td>
    <td>${money(inv.grandTotal)}</td>
-   <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button><button class="btn btn-light" onclick="startSaleReturn('${escapeHTML(inv.id)}')">Return / Refund</button></div></td>
+   <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button><button class="btn btn-light" onclick="startSaleReturn('${escapeHTML(inv.id)}')">Return / Refund</button><button class="btn btn-light" onclick="startSaleExchange('${escapeHTML(inv.id)}')">Exchange</button></div></td>
   </tr>
 
  `).join("");
@@ -2943,6 +2943,67 @@ async function saveSaleReturn(invoiceId){
   await saveData('products',products);await saveData('salesHistory',salesHistory);renderHistory();closeSaleReturn();if(typeof refreshAll==='function')refreshAll();notify('Return saved. Estimated refund: '+money(refund));
  }catch(error){products=oldProducts;salesHistory=oldHistory;try{await saveData('products',products);await saveData('salesHistory',salesHistory);}catch(rollbackError){console.error(rollbackError);}notify('Return could not be saved: '+(error.message||'Save error'),'error');}
 }
+
+/* PRODUCT EXCHANGE */
+function startSaleExchange(invoiceId){
+ const inv=salesHistory.find(x=>x.id===invoiceId);
+ if(!inv){notify('Invoice not found.','error');return;}
+ let panel=document.getElementById('csSaleExchangePanel');
+ if(!panel){panel=document.createElement('section');panel.id='csSaleExchangePanel';panel.className='card';document.getElementById('history').appendChild(panel);}
+ const returnedOptions=(inv.items||[]).map((item,index)=>'<option value="'+index+'">'+escapeHTML(item.name||'Product')+' (sold '+(Number(item.qty)||0)+')</option>').join('');
+ const replacementOptions=products.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(p.name||'Product')+' · Stock '+(Number(p.qty)||0)+' · '+money(p.selling||0)+'</option>').join('');
+ panel.innerHTML='<h3>Exchange · '+escapeHTML(inv.id)+'</h3><label>Returned item<select id="csExchangeOldItem">'+returnedOptions+'</select></label><label>Return quantity<input id="csExchangeReturnQty" type="number" min="1" step="1" value="1"></label><label>Replacement product<select id="csExchangeNewProduct">'+replacementOptions+'</select></label><label>Replacement quantity<input id="csExchangeNewQty" type="number" min="1" step="1" value="1"></label><p id="csExchangeDifference">Price difference: ₹0.00</p><label>Settlement method<select id="csExchangeSettlement"><option>Cash</option><option>UPI</option><option>Card</option><option>Store Credit</option><option>Adjust Later</option></select></label><button type="button" class="btn btn-success" id="csConfirmExchange">Save Exchange</button> <button type="button" class="btn btn-light" onclick="closeSaleExchange()">Close</button>';
+ panel.hidden=false;
+ panel.querySelectorAll('input,select').forEach(input=>input.addEventListener('input',()=>updateExchangeEstimate(inv)));
+ document.getElementById('csConfirmExchange').addEventListener('click',()=>saveSaleExchange(invoiceId));
+ updateExchangeEstimate(inv);
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeSaleExchange(){const panel=document.getElementById('csSaleExchangePanel');if(panel)panel.hidden=true;}
+function updateExchangeEstimate(inv){
+ const oldIndex=Number(document.getElementById('csExchangeOldItem').value),oldItem=inv.items[oldIndex];
+ const returned=(inv.returns||[]).reduce((sum,r)=>sum+(Number(r.items?.find(x=>x.index===oldIndex)?.qty)||0),0)+(inv.exchanges||[]).reduce((sum,e)=>sum+(Number(e.returnedItem?.index===oldIndex?e.returnedItem.qty:0)||0),0);
+ const available=Math.max(0,(Number(oldItem?.qty)||0)-returned);
+ const returnQty=Math.max(0,Math.min(available,Math.floor(Number(document.getElementById('csExchangeReturnQty').value)||0)));
+ const replacement=products.find(p=>p.id===document.getElementById('csExchangeNewProduct').value);
+ const newQty=Math.max(0,Math.floor(Number(document.getElementById('csExchangeNewQty').value)||0));
+ const oldUnit=Math.max(0,(Number(oldItem?.price)||0)-(Number(oldItem?.discountAmount)||0)/Math.max(1,Number(oldItem?.qty)||1));
+ const difference=(Number(replacement?.selling)||0)*newQty-oldUnit*returnQty;
+ document.getElementById('csExchangeReturnQty').max=String(available);
+ document.getElementById('csExchangeDifference').textContent='Price difference: '+money(difference)+' (positive: customer pays; negative: refund due)';
+}
+async function saveSaleExchange(invoiceId){
+ if(window.isSubscriptionLocked){notify('Subscription expired. Exchange cannot be saved until renewal.','error');return;}
+ const inv=salesHistory.find(x=>x.id===invoiceId),panel=document.getElementById('csSaleExchangePanel');if(!inv||!panel)return;
+ const oldIndex=Number(document.getElementById('csExchangeOldItem').value),oldItem=inv.items[oldIndex];
+ const returnQty=Math.floor(Number(document.getElementById('csExchangeReturnQty').value)||0);
+ const replacement=products.find(p=>p.id===document.getElementById('csExchangeNewProduct').value);
+ const newQty=Math.floor(Number(document.getElementById('csExchangeNewQty').value)||0);
+ if(!oldItem||!replacement||!Number.isInteger(returnQty)||returnQty<1||!Number.isInteger(newQty)||newQty<1){notify('Choose valid exchange quantities.','error');return;}
+ const already=(inv.returns||[]).reduce((sum,r)=>sum+(Number(r.items?.find(x=>x.index===oldIndex)?.qty)||0),0)+(inv.exchanges||[]).reduce((sum,e)=>sum+(Number(e.returnedItem?.index===oldIndex?e.returnedItem.qty:0)||0),0);
+ if(returnQty>(Number(oldItem.qty)||0)-already){notify('Return quantity exceeds remaining sold quantity.','error');return;}
+ if(replacement.id===oldItem.productId){notify('Choose a different replacement product.','error');return;}
+ if(newQty>Number(replacement.qty||0)){notify('Not enough replacement stock.','error');return;}
+ const oldProducts=products.map(p=>({...p})),oldHistory=JSON.parse(JSON.stringify(salesHistory));
+ try{
+  const oldUnit=Math.max(0,(Number(oldItem.price)||0)-(Number(oldItem.discountAmount)||0)/Math.max(1,Number(oldItem.qty)||1));
+  const returnedValue=oldUnit*returnQty,replacementValue=(Number(replacement.selling)||0)*newQty,difference=Number((replacementValue-returnedValue).toFixed(2));
+  const originalProduct=products.find(p=>p.id===oldItem.productId);
+  if(originalProduct)originalProduct.qty=(Number(originalProduct.qty)||0)+returnQty;
+  replacement.qty=(Number(replacement.qty)||0)-newQty;
+  inv.exchanges=Array.isArray(inv.exchanges)?inv.exchanges:[];
+  inv.exchanges.push({id:'EX-'+Date.now(),date:new Date().toISOString(),returnedItem:{index:oldIndex,productId:oldItem.productId||'',name:oldItem.name||'',qty:returnQty,value:Number(returnedValue.toFixed(2))},replacementItem:{productId:replacement.id,name:replacement.name,qty:newQty,unitPrice:Number(replacement.selling)||0,value:Number(replacementValue.toFixed(2))},priceDifference:difference,settlementMethod:document.getElementById('csExchangeSettlement').value});
+  await saveData('products',products);
+  await saveData('salesHistory',salesHistory);
+  renderHistory();closeSaleExchange();if(typeof refreshAll==='function')refreshAll();
+  notify('Exchange saved. Price difference: '+money(difference));
+ }catch(error){
+  products=oldProducts;salesHistory=oldHistory;
+  try{await saveData('products',products);await saveData('salesHistory',salesHistory);}catch(rollbackError){console.error(rollbackError);}
+  notify('Exchange could not be saved: '+(error.message||'Save error'),'error');
+ }
+}
+
 /* DASHBOARD AND REPORTS */
 
 function showDashboard(){
