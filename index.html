@@ -1631,7 +1631,10 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <div class="form-grid">
    <div class="form-group"><label for="csStockHistorySearch">Search product or movement</label><input id="csStockHistorySearch" type="search" placeholder="Search stock history..." oninput="renderCSStockHistory()"></div>
    <div class="form-group"><label for="csStockHistoryType">Movement type</label><select id="csStockHistoryType" onchange="renderCSStockHistory()"><option value="">All movements</option><option value="IN">Stock In</option><option value="OUT">Stock Out</option><option value="ADJUST">Adjustment</option></select></div>
+   <div class="form-group"><label for="csStockHistoryFrom">From date</label><input id="csStockHistoryFrom" type="date" onchange="renderCSStockHistory()"></div>
+   <div class="form-group"><label for="csStockHistoryTo">To date</label><input id="csStockHistoryTo" type="date" onchange="renderCSStockHistory()"></div>
   </div>
+  <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearCSStockHistoryDates()">Clear dates</button></div>
   <div class="table-wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Movement</th><th>Qty</th><th>Balance</th></tr></thead><tbody id="csStockHistoryTable"></tbody></table></div>
   <h3>Stock Report</h3>
 
@@ -4358,19 +4361,32 @@ function renderFinance(){
  const t=document.getElementById("csExpenseTable");if(t)renderCSExpenses();
  renderCSStockHistory();
 }
-window.renderCSStockHistory=function(){
- const body=document.getElementById("csStockHistoryTable");if(!body)return;
+window.getCSFilteredStockHistory=function(){
  const q=(document.getElementById("csStockHistorySearch")?.value||"").trim().toLowerCase();
  const type=(document.getElementById("csStockHistoryType")?.value||"").toLowerCase();
- const rows=(csStockHistory||[]).slice().reverse().filter(x=>(!q||String(x.product||"").toLowerCase().includes(q)||String(x.type||"").toLowerCase().includes(q))&&(!type||String(x.type||"").toLowerCase().includes(type.toLowerCase())));
+ const from=document.getElementById("csStockHistoryFrom")?.value||"";
+ const to=document.getElementById("csStockHistoryTo")?.value||"";
+ return (csStockHistory||[]).slice().reverse().filter(x=>{
+  const d=new Date(x.date);const key=Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return (!q||String(x.product||"").toLowerCase().includes(q)||String(x.type||"").toLowerCase().includes(q))&&(!type||String(x.type||"").toLowerCase().includes(type))&&(!from||key>=from)&&(!to||key<=to);
+ });
+};
+window.clearCSStockHistoryDates=function(){const from=document.getElementById("csStockHistoryFrom"),to=document.getElementById("csStockHistoryTo");if(from)from.value="";if(to)to.value="";window.renderCSStockHistory();};
+window.renderCSStockHistory=function(){
+ const body=document.getElementById("csStockHistoryTable");if(!body)return;
+ const rows=window.getCSFilteredStockHistory();
+ const from=document.getElementById("csStockHistoryFrom")?.value||"",to=document.getElementById("csStockHistoryTo")?.value||"";
+ if(from&&to&&from>to){body.innerHTML='<tr><td colspan="5">From date cannot be after To date.</td></tr>';return;}
  body.innerHTML=rows.slice(0,200).map(x=>'<tr><td>'+esc(new Date(x.date).toLocaleString())+'</td><td>'+esc(x.product)+'</td><td>'+esc(x.type)+'</td><td>'+Number(x.qty||0)+'</td><td>'+Number(x.balance||0)+'</td></tr>').join("")||'<tr><td colspan="5">No matching stock movements.</td></tr>';
 };
 window.exportCSStockHistoryCSV=function(){
- const rows=(csStockHistory||[]).slice();
- if(!rows.length){notify("No stock movement history to export.");return;}
+ const rows=window.getCSFilteredStockHistory();
+ const from=document.getElementById("csStockHistoryFrom")?.value||"",to=document.getElementById("csStockHistoryTo")?.value||"";
+ if(from&&to&&from>to){notify("From date cannot be after To date.");return;}
+ if(!rows.length){notify("No matching stock movement history to export.");return;}
  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
  const lines=[["Date","Product","Movement","Quantity","Balance"].map(cell).join(",")];
- rows.forEach(x=>lines.push([new Date(x.date).toLocaleString(),x.product,x.type,Number(x.qty||0),Number(x.balance||0)].map(cell).join(",")));
+ rows.slice().reverse().forEach(x=>lines.push([new Date(x.date).toLocaleString(),x.product,x.type,Number(x.qty||0),Number(x.balance||0)].map(cell).join(",")));
  const blob=new Blob(["\uFEFF"+lines.join("\\n")],{type:"text/csv;charset=utf-8;"});
  const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="counterstock-stock-movement-history.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  notify("Stock movement history exported.");
