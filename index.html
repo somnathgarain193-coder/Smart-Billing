@@ -3356,7 +3356,7 @@ window.exportCSStockReportCSV=function(){
  if(!rows.length){notify("No stock records to export.","error");return;}
  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
  const data=[["Product","Category","Brand","Barcode","Stock","Reorder Level","Purchase Price","Selling Price"],...rows.map(p=>[p.name||"",p.category||"",p.brand||"",p.barcode||"",Number(p.qty)||0,Number(p.reorderLevel??5),Number(p.purchase)||0,Number(p.selling)||0])];
- const csv="\\uFEFF"+data.map(r=>r.map(cell).join(",")).join("\\r\\n");
+ const csv="\uFEFF"+data.map(r=>r.map(cell).join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="counterstock-stock-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  notify("Filtered stock report exported.");
