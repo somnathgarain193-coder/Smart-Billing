@@ -1289,7 +1289,13 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  </div>
  <div class="card">
   <h3>Purchase History</h3>
-  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Cost</th><th>Total</th><th>Reference</th></tr></thead><tbody id="csPurchaseTable"></tbody></table></div>
+  <div class="form-grid">
+   <div class="form-group"><label>Search supplier / product / reference</label><input id="csPurchaseSearch" type="search" placeholder="Search purchase records" oninput="renderCSPurchases()"></div>
+   <div class="form-group"><label>From Date</label><input id="csPurchaseFrom" type="date" onchange="renderCSPurchases()"></div>
+   <div class="form-group"><label>To Date</label><input id="csPurchaseTo" type="date" onchange="renderCSPurchases()"></div>
+  </div>
+  <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearPurchaseHistoryFilters()">Clear filters</button><button class="btn btn-secondary" type="button" onclick="exportFilteredPurchasesCSV()">Export filtered CSV</button></div>
+  <div class="table-wrap mt-15"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty</th><th>Unit Cost</th><th>Total</th><th>Reference</th></tr></thead><tbody id="csPurchaseTable"></tbody></table></div>
  </div>
  <div class="card"><h3>Supplier Payment Tracking</h3><div class="form-grid"><div class="form-group"><label>Purchase Record</label><select id="csSupplierPaymentPurchase"></select></div><div class="form-group"><label>Payment Amount (₹)</label><input id="csSupplierPaymentAmount" type="number" min="0.01" step="0.01"></div><div class="form-group"><label>Payment Method</label><select id="csSupplierPaymentMethod"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option></select></div></div><button class="btn btn-success" type="button" onclick="recordSupplierPayment()">Record Supplier Payment</button><div class="table-wrap mt-15"><table><thead><tr><th>Supplier</th><th>Purchase</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment History</th></tr></thead><tbody id="csSupplierBalanceTable"></tbody></table></div></div>
  <div class="card"><h3>Purchase Return</h3><div class="form-grid"><div class="form-group"><label>Purchase Record</label><select id="csPurchaseReturnSelect"></select></div><div class="form-group"><label>Return Quantity</label><input id="csPurchaseReturnQty" type="number" min="1" step="1"></div><div class="form-group full"><label>Return Reason</label><input id="csPurchaseReturnReason" maxlength="160"></div></div><button class="btn btn-warning" type="button" onclick="recordPurchaseReturn()">Record Purchase Return</button><div class="table-wrap mt-15"><table><thead><tr><th>Date</th><th>Supplier</th><th>Product</th><th>Qty Returned</th><th>Reason</th></tr></thead><tbody id="csPurchaseReturnTable"></tbody></table></div></div>
@@ -2514,9 +2520,30 @@ function updateCSPurchaseOptions(){
  if(products.some(x=>x.id===oldProduct))product.value=oldProduct;
  const date=document.getElementById("csPurchaseDate");if(date&&!date.value)date.value=today();
 }
+function getFilteredPurchases(){
+ const search=(document.getElementById("csPurchaseSearch")?.value||"").trim().toLowerCase();
+ const from=document.getElementById("csPurchaseFrom")?.value||"";
+ const to=document.getElementById("csPurchaseTo")?.value||"";
+ if(from&&to&&from>to){notify("From date cannot be later than To date.","error");return [];}
+ return (csPurchases||[]).filter(x=>{
+  const date=String(x.date||"").slice(0,10);
+  const matchesSearch=!search||[x.supplierName,x.productName,x.reference,x.id].some(v=>String(v||"").toLowerCase().includes(search));
+  return matchesSearch&&(!from||date>=from)&&(!to||date<=to);
+ });
+}
+function clearPurchaseHistoryFilters(){
+ ["csPurchaseSearch","csPurchaseFrom","csPurchaseTo"].forEach(id=>{const el=document.getElementById(id);if(el)el.value="";});
+ renderCSPurchases();
+}
+function exportFilteredPurchasesCSV(){
+ const list=getFilteredPurchases();
+ const rows=[["Purchase ID","Date","Supplier","Product","Quantity","Unit Cost","Total","Reference"]];
+ list.slice().reverse().forEach(x=>rows.push([x.id,x.date,x.supplierName,x.productName,Number(x.qty)||0,Number(x.unitCost)||0,Number(x.total)||0,x.reference]));
+ downloadCSV("counterstock-filtered-purchase-history.csv",rows);
+}
 function renderCSPurchases(){
  const body=document.getElementById("csPurchaseTable");if(!body)return;
- body.innerHTML=csPurchases.slice().reverse().map(x=>`<tr><td>${escapeHTML(x.date||"")}</td><td>${escapeHTML(x.supplierName||"")}</td><td>${escapeHTML(x.productName||"")}</td><td>${Number(x.qty)||0}</td><td>${money(x.unitCost)}</td><td>${money(x.total)}</td><td>${escapeHTML(x.reference||"—")}</td></tr>`).join("")||'<tr><td colspan="7">No purchase records yet.</td></tr>';
+ body.innerHTML=getFilteredPurchases().slice().reverse().map(x=>`<tr><td>${escapeHTML(x.date||"")}</td><td>${escapeHTML(x.supplierName||"")}</td><td>${escapeHTML(x.productName||"")}</td><td>${Number(x.qty)||0}</td><td>${money(x.unitCost)}</td><td>${money(x.total)}</td><td>${escapeHTML(x.reference||"—")}</td></tr>`).join("")||'<tr><td colspan="7">No matching purchase records.</td></tr>';
 }
 async function saveCSPurchase(){
  const supplier=csSuppliers.find(x=>x.id===document.getElementById("csPurchaseSupplier").value);
