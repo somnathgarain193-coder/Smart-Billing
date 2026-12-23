@@ -1248,6 +1248,18 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  </div>
 
+ <div class="card">
+  <h3>Reduce / Adjust Stock</h3>
+  <div class="form-grid">
+   <div class="form-group full"><label>Select Product</label><select id="stockReduceProduct"><option value="">Select Product</option></select></div>
+   <div class="form-group"><label>Quantity to Reduce</label><input id="stockReduceQty" type="number" min="1" step="1"></div>
+   <div class="form-group"><label>Reason</label><select id="stockReduceReason"><option value="">Select reason</option><option>Damaged</option><option>Expired</option><option>Lost / Missing</option><option>Correction</option><option>Personal Use</option><option>Other</option></select></div>
+   <div class="form-group full"><label>Notes (optional)</label><input id="stockReduceNotes" maxlength="160" placeholder="Add adjustment details"></div>
+  </div>
+  <div class="button-row"><button class="btn btn-danger" type="button" onclick="reduceStock()">Save Stock Reduction</button></div>
+  <p class="muted">Stock reduction will be recorded in Stock Movement History.</p>
+ </div>
+
 </section>
 
 <section id="purchases" class="page">
@@ -2400,6 +2412,8 @@ function updateProductOptions(){
 
  document.getElementById("stockProduct").innerHTML=
   '<option value="">Select Product</option>'+options;
+ const reduceSelect=document.getElementById("stockReduceProduct");
+ if(reduceSelect){const previous=reduceSelect.value;reduceSelect.innerHTML='<option value="">Select Product</option>'+options;if(products.some(p=>p.id===previous))reduceSelect.value=previous;}
 
  document.getElementById("billProduct").innerHTML=
   '<option value="">Select Product</option>'+options;
@@ -2435,6 +2449,31 @@ async function addStock(){
 
  notify("Stock added successfully.");
 
+}
+
+async function reduceStock(){
+ const id=document.getElementById("stockReduceProduct").value;
+ const qty=Number(document.getElementById("stockReduceQty").value);
+ const reason=document.getElementById("stockReduceReason").value;
+ const notes=document.getElementById("stockReduceNotes").value.trim();
+ const product=products.find(p=>p.id===id);
+ if(!product){notify("Select a product.","error");return;}
+ if(!Number.isInteger(qty)||qty<=0){notify("Enter a valid quantity.","error");return;}
+ if(!reason){notify("Select a stock reduction reason.","error");return;}
+ const before=Number(product.qty)||0;
+ if(qty>before){notify("Reduction quantity cannot exceed available stock.","error");return;}
+ product.qty=before-qty;
+ const movement={id:"STK-"+Date.now(),date:new Date().toISOString(),product:product.name||id,type:"Stock Reduced — "+reason+(notes?" ("+notes+")":""),qty,balance:product.qty};
+ try{
+  await saveData("products",products);
+  csStockHistory.push(movement);
+  try{await saveData("csStockHistory",csStockHistory);}catch(historyError){csStockHistory=csStockHistory.filter(x=>x.id!==movement.id);notify("Stock updated, but movement history could not be synced. Please check connection.","error");}
+  document.getElementById("stockReduceQty").value="";
+  document.getElementById("stockReduceReason").value="";
+  document.getElementById("stockReduceNotes").value="";
+  refreshAll();
+  notify("Stock reduced successfully.");
+ }catch(error){product.qty=before;notify(error.message||"Could not update stock.","error");}
 }
 
 /* SUPPLIER AND PURCHASE MANAGEMENT */
