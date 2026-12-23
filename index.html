@@ -1655,6 +1655,10 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <div class="form-grid"><div class="form-group"><label for="csExpenseTrendFrom">From date</label><input id="csExpenseTrendFrom" type="date" onchange="renderCSExpenseTrend()"></div><div class="form-group"><label for="csExpenseTrendTo">To date</label><input id="csExpenseTrendTo" type="date" onchange="renderCSExpenseTrend()"></div></div>
   <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearCSExpenseTrendDates()">Clear dates</button><button class="btn btn-secondary" type="button" onclick="exportCSExpenseTrendCSV()">Export Trend CSV</button></div>
   <div class="chart-container"><canvas id="csExpenseTrendChart"></canvas></div>
+  <h4>Category-wise Expense Breakdown</h4>
+  <p class="muted">Based on the selected expense date range.</p>
+  <div class="table-wrap"><table><thead><tr><th>Category</th><th>Entries</th><th>Total</th><th>Share</th></tr></thead><tbody id="csExpenseCategoryBreakdown"><tr><td colspan="4">No expense data.</td></tr></tbody></table></div>
+  <button class="btn btn-secondary" type="button" onclick="exportCSExpenseCategoryCSV()">Export Category CSV</button>
   <div class="form-grid"><div class="form-group"><label for="csExpenseFrom">From date</label><input id="csExpenseFrom" type="date" onchange="renderCSExpenses()"></div><div class="form-group"><label for="csExpenseTo">To date</label><input id="csExpenseTo" type="date" onchange="renderCSExpenses()"></div></div><div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearCSExpenseDates()">Clear dates</button><button class="btn btn-secondary" type="button" onclick="exportCSExpensesCSV()">Export Expenses CSV</button></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Expense</th><th>Category</th><th>Amount</th><th>Action</th></tr></thead><tbody id="csExpenseTable"></tbody></table></div>
   <h3>Profit & Loss Summary</h3><p class="muted">Estimated from available product purchase prices; past profit may differ if purchase prices changed.</p>
   <div class="form-grid"><div class="form-group"><label for="csPLFrom">From date</label><input id="csPLFrom" type="date" onchange="renderCSPLReport()"></div><div class="form-group"><label for="csPLTo">To date</label><input id="csPLTo" type="date" onchange="renderCSPLReport()"></div></div>
@@ -4892,5 +4896,35 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 .cs-phone-row input{flex:1;min-width:0}
 @media(max-width:380px){.cs-phone-row{gap:5px}.cs-phone-row .cs-country-code{flex-basis:42%;min-width:90px;font-size:12px}}
 </style>
+<script id="counterstock-expense-category-breakdown-phase-26">
+(function(){
+ function getData(){
+  if(typeof window.getCSFilteredExpenses!=="function")return null;
+  const rows=window.getCSFilteredExpenses();if(!rows)return null;
+  const map=new Map();
+  rows.forEach(x=>{const category=String(x.category||"Other").trim()||"Other";const item=map.get(category)||{category,count:0,total:0};item.count++;item.total+=Number(x.amount)||0;map.set(category,item);});
+  const result=Array.from(map.values()),total=result.reduce((sum,x)=>sum+x.total,0);
+  return result.sort((a,b)=>b.total-a.total).map(x=>({...x,share:total?x.total/total*100:0}));
+ }
+ window.renderCSExpenseCategoryBreakdown=function(){
+  const el=document.getElementById("csExpenseCategoryBreakdown");if(!el)return;
+  const data=getData();
+  if(!data){el.innerHTML="<tr><td colspan='4'>Please correct the expense date range.</td></tr>";return;}
+  el.innerHTML=data.map(x=>"<tr><td>"+(typeof esc==="function"?esc(x.category):x.category)+"</td><td>"+x.count+"</td><td>"+(typeof money==="function"?money(x.total):"₹"+x.total.toFixed(2))+"</td><td>"+x.share.toFixed(1)+"%</td></tr>").join("")||"<tr><td colspan='4'>No expenses in this date range.</td></tr>";
+ };
+ window.exportCSExpenseCategoryCSV=function(){
+  const data=getData();
+  if(!data||!data.length){if(typeof note==="function")note("No category data to export.","error");return;}
+  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const csv="\uFEFF"+[["Category","Entries","Total Amount","Share Percent"],...data.map(x=>[x.category,x.count,x.total.toFixed(2),x.share.toFixed(1)])].map(row=>row.map(cell).join(",")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="counterstock-expense-category-breakdown.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  if(typeof note==="function")note("Category breakdown exported.");
+ };
+ const original=window.renderCSExpenses;
+ if(typeof original==="function")window.renderCSExpenses=function(){const result=original.apply(this,arguments);window.renderCSExpenseCategoryBreakdown();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSExpenseCategoryBreakdown());
+})();
+</script>
 </body>
 </html>
