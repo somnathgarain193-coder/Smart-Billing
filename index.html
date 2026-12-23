@@ -3321,7 +3321,7 @@ window.clearBestSellingDates=function(){
 window.exportBestSellingCSV=function(){
  const data=getBestSellingReportData();if(!data)return;
  const rows=[["Product","Quantity Sold"],...data.list.map(x=>[x.name,x.qty])];
- const csv="\\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+ const csv="\uFEFF"+rows.map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
  const url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="counterstock-best-selling-products.csv";link.click();URL.revokeObjectURL(url);
