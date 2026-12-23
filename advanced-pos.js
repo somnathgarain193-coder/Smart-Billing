@@ -183,6 +183,7 @@
     const status = byId("posHeldStatus");
     if (status) status.textContent =
       (shopDetails.posHeldBills || []).length + " bills are on hold.";
+    renderHeldBillsManager();
   }
 
   window.initAdvancedPOS = function () {
@@ -296,4 +297,103 @@
       notify("Held Bill Resume করা যায়নি: " + error.message, "error");
     }
   };
+
+  function renderHeldBillsManager() {
+    const status = byId("posHeldStatus");
+    if (!status) return;
+    let panel = byId("csHeldBillsManager");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "csHeldBillsManager";
+      panel.className = "cs-held-manager";
+      panel.style.cssText = "margin-top:10px;padding:10px;border:1px solid #dbe3ee;border-radius:9px;";
+      status.insertAdjacentElement("afterend", panel);
+    }
+    const held = Array.isArray(shopDetails.posHeldBills) ? shopDetails.posHeldBills : [];
+    panel.replaceChildren();
+    if (held.length < 2) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    const heading = document.createElement("strong");
+    heading.textContent = "Merge held bills";
+    panel.appendChild(heading);
+    const help = document.createElement("p");
+    help.className = "muted";
+    help.textContent = "Select at least two held bills to combine their cart items into one held bill.";
+    panel.appendChild(help);
+    held.forEach((bill, index) => {
+      const label = document.createElement("label");
+      label.style.cssText = "display:flex;align-items:center;gap:8px;padding:6px 0;font-weight:normal;";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = String(bill.id || index);
+      input.dataset.heldIndex = String(index);
+      input.style.width = "auto";
+      const detail = document.createElement("span");
+      const itemCount = (bill.cart || []).reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      detail.textContent = (bill.customerName || "Walk-in") + " · " + itemCount + " item(s) · " + new Date(bill.heldAt || Date.now()).toLocaleString();
+      label.append(input, detail);
+      panel.appendChild(label);
+    });
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-light";
+    button.textContent = "Merge Selected Bills";
+    button.addEventListener("click", window.mergePosHeldBills);
+    panel.appendChild(button);
+  }
+
+  window.mergePosHeldBills = async function () {
+    const panel = byId("csHeldBillsManager");
+    const selected = panel
+      ? Array.from(panel.querySelectorAll('input[type="checkbox"]:checked'))
+          .map(input => Number(input.dataset.heldIndex))
+          .filter(Number.isInteger)
+      : [];
+    if (selected.length < 2) {
+      notify("Merge করার জন্য কমপক্ষে ২টি Held Bill নির্বাচন করুন।", "error");
+      return;
+    }
+    const held = Array.isArray(shopDetails.posHeldBills) ? shopDetails.posHeldBills : [];
+    if (selected.some(index => !held[index])) {
+      notify("Held Bill list বদলে গেছে। আবার নির্বাচন করুন।", "error");
+      return;
+    }
+    const chosen = selected.map(index => held[index]);
+    const base = { ...chosen[0], cart: [] };
+    const mergedItems = new Map();
+    chosen.forEach(bill => {
+      (bill.cart || []).forEach(item => {
+        const key = String(item.productId || item.name || "");
+        const existing = mergedItems.get(key);
+        if (existing) {
+          existing.qty = (Number(existing.qty) || 0) + (Number(item.qty) || 0);
+          existing.discountAmount = (Number(existing.discountAmount) || 0) + (Number(item.discountAmount) || 0);
+          existing.total = (Number(existing.price) || 0) * existing.qty - existing.discountAmount;
+        } else {
+          mergedItems.set(key, { ...item });
+        }
+      });
+    });
+    base.id = "HOLD-MERGED-" + Date.now();
+    base.cart = Array.from(mergedItems.values());
+    base.heldAt = new Date().toISOString();
+    base.mergedFrom = chosen.map(bill => bill.id).filter(Boolean);
+    const selectedSet = new Set(selected);
+    const nextHeld = held.filter((_, index) => !selectedSet.has(index));
+    nextHeld.push(base);
+    try {
+      shopDetails.posHeldBills = nextHeld;
+      await saveData("shopDetails", shopDetails);
+      updateHeldStatus();
+      notify("Selected held bills merged successfully.");
+    } catch (error) {
+      shopDetails.posHeldBills = held;
+      updateHeldStatus();
+      notify("Held bills merge failed: " + (error.message || "Save error"), "error");
+    }
+  };
+
 })();
