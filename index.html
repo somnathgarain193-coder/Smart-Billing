@@ -1272,6 +1272,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <div class="form-group full"><label>Address</label><textarea id="csSupplierAddress" maxlength="300" placeholder="Supplier address"></textarea></div>
   </div>
   <div class="button-row"><button class="btn btn-success" type="button" onclick="addCSSupplier()">Save Supplier</button></div>
+  <div class="form-grid mt-15"><div class="form-group"><label>Search supplier</label><input id="csSupplierSearch" type="search" placeholder="Name, mobile or address" oninput="renderCSSuppliers()"></div></div>
+  <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearSupplierSearch()">Clear search</button><button class="btn btn-secondary" type="button" onclick="exportSuppliersCSV()">Export suppliers CSV</button></div>
   <div class="table-wrap mt-15"><table><thead><tr><th>Supplier</th><th>Mobile</th><th>Address</th></tr></thead><tbody id="csSupplierTable"></tbody></table></div>
  </div>
  <div class="card">
@@ -2507,9 +2509,22 @@ async function addCSSupplier(){
  try{await saveData("csSuppliers",csSuppliers);["csSupplierName","csSupplierPhone","csSupplierAddress"].forEach(id=>document.getElementById(id).value="");renderCSSuppliers();updateCSPurchaseOptions();notify("Supplier saved.");}
  catch(error){csSuppliers=csSuppliers.filter(x=>x.id!==supplier.id);notify(error.message||"Could not save supplier.","error");}
 }
+function getFilteredSuppliers(){
+ const search=(document.getElementById("csSupplierSearch")?.value||"").trim().toLowerCase();
+ return (csSuppliers||[]).filter(x=>!search||[x.name,x.phone,x.address].some(v=>String(v||"").toLowerCase().includes(search)));
+}
+function clearSupplierSearch(){
+ const input=document.getElementById("csSupplierSearch");if(input)input.value="";
+ renderCSSuppliers();
+}
+function exportSuppliersCSV(){
+ const rows=[["Supplier ID","Supplier Name","Mobile","Address","Created At"]];
+ getFilteredSuppliers().forEach(x=>rows.push([x.id,x.name,x.phone,x.address,x.createdAt]));
+ downloadCSV("counterstock-suppliers.csv",rows);
+}
 function renderCSSuppliers(){
  const body=document.getElementById("csSupplierTable");if(!body)return;
- body.innerHTML=csSuppliers.map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${escapeHTML(x.phone||"—")}</td><td>${escapeHTML(x.address||"—")}</td></tr>`).join("")||'<tr><td colspan="3">No suppliers added.</td></tr>';
+ body.innerHTML=getFilteredSuppliers().map(x=>`<tr><td>${escapeHTML(x.name)}</td><td>${escapeHTML(x.phone||"—")}</td><td>${escapeHTML(x.address||"—")}</td></tr>`).join("")||'<tr><td colspan="3">No matching suppliers.</td></tr>';
 }
 function updateCSPurchaseOptions(){
  const supplier=document.getElementById("csPurchaseSupplier"),product=document.getElementById("csPurchaseProduct");if(!supplier||!product)return;
