@@ -1550,6 +1550,11 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    placeholder="Search invoice or customer..."
    oninput="renderHistory()"
   >
+  <div class="form-grid mt-15">
+   <div class="form-group"><label for="historyFrom">From date</label><input id="historyFrom" type="date" onchange="renderHistory()"></div>
+   <div class="form-group"><label for="historyTo">To date</label><input id="historyTo" type="date" onchange="renderHistory()"></div>
+  </div>
+  <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearHistoryDates()">Clear dates</button><button class="btn btn-secondary" type="button" onclick="exportFilteredSalesHistoryCSV()">Export filtered CSV</button></div>
 
   <div class="table-wrap mt-15">
 
@@ -2953,18 +2958,26 @@ function renderInvoice(inv){
 
 /* RENDER SALES HISTORY */
 
+function getFilteredSalesHistory(){
+ const search=(document.getElementById("historySearch")?.value||"").toLowerCase();
+ const from=document.getElementById("historyFrom")?.value||"";
+ const to=document.getElementById("historyTo")?.value||"";
+ return [...(salesHistory||[])].reverse().filter(inv=>{
+  const d=new Date(inv.date);
+  const key=Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  return ((inv.id||"").toLowerCase().includes(search)||(inv.customer||"").toLowerCase().includes(search)||(inv.mobile||"").toLowerCase().includes(search))&&(!from||key>=from)&&(!to||key<=to);
+ });
+}
+function clearHistoryDates(){
+ const from=document.getElementById("historyFrom"),to=document.getElementById("historyTo");
+ if(from)from.value="";if(to)to.value="";renderHistory();
+}
 function renderHistory(){
-
- const search=document.getElementById("historySearch").value.toLowerCase();
-
- const list=[...salesHistory].reverse().filter(inv=>
-  (inv.id||"").toLowerCase().includes(search)||
-  (inv.customer||"").toLowerCase().includes(search)||
-  (inv.mobile||"").toLowerCase().includes(search)
- );
-
- document.getElementById("historyTable").innerHTML=list.map(inv=>`
-
+ const body=document.getElementById("historyTable");if(!body)return;
+ const from=document.getElementById("historyFrom")?.value||"",to=document.getElementById("historyTo")?.value||"";
+ if(from&&to&&from>to){body.innerHTML='<tr><td colspan="6">From date cannot be after To date.</td></tr>';return;}
+ const list=getFilteredSalesHistory();
+ body.innerHTML=list.map(inv=>`
   <tr>
    <td>${escapeHTML(inv.id)}</td>
    <td>${escapeHTML(new Date(inv.date).toLocaleDateString())}</td>
@@ -2973,9 +2986,16 @@ function renderHistory(){
    <td>${money(inv.grandTotal)}</td>
    <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button><button class="btn btn-light" onclick="startSaleReturn('${escapeHTML(inv.id)}')">Return / Refund</button><button class="btn btn-light" onclick="startSaleExchange('${escapeHTML(inv.id)}')">Exchange</button></div></td>
   </tr>
-
- `).join("");
-
+ `).join("")||'<tr><td colspan="6">No matching sales found.</td></tr>';
+}
+function exportFilteredSalesHistoryCSV(){
+ const from=document.getElementById("historyFrom")?.value||"",to=document.getElementById("historyTo")?.value||"";
+ if(from&&to&&from>to){notify("From date cannot be after To date.","error");return;}
+ const list=getFilteredSalesHistory();
+ if(!list.length){notify("No matching sales to export.");return;}
+ const rows=[["Invoice ID","Date","Customer","Mobile","Subtotal","GST","Grand Total","Payment Method","Paid","Due"]];
+ list.slice().reverse().forEach(inv=>rows.push([inv.id,inv.date,inv.customer,inv.mobile,inv.subtotal,inv.gst,inv.grandTotal,inv.paymentMethod,inv.amountPaid,inv.balanceDue]));
+ downloadCSV("counterstock-filtered-sales-history.csv",rows);
 }
 
 /* VIEW OLD INVOICE */
