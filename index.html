@@ -1630,6 +1630,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
       <th>Total</th>
       <th>Paid</th>
       <th>Due</th>
+      <th>Payment Status</th>
       <th>Action</th>
      </tr>
     </thead>
@@ -3084,6 +3085,7 @@ function renderHistory(){
    <td>${money(inv.grandTotal)}</td>
    <td>${money(inv.amountPaid||0)}</td>
    <td>${money(inv.balanceDue||0)}</td>
+   <td>${(()=>{const paid=Math.max(0,Number(inv.amountPaid)||0),due=Math.max(0,Number(inv.balanceDue)||0);return due>0.005?(paid>0.005?"Partially Paid":"Due"):"Paid";})()}</td>
    <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button><button class="btn btn-light" onclick="startSaleReturn('${escapeHTML(inv.id)}')">Return / Refund</button><button class="btn btn-light" onclick="startSaleExchange('${escapeHTML(inv.id)}')">Exchange</button></div></td>
   </tr>
  `).join("")||'<tr><td colspan="8">No matching sales found.</td></tr>';
