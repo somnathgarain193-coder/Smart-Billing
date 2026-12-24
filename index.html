@@ -1062,6 +1062,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="card"><h3>Sales Growth Report</h3><p class="muted">Compare sales with the previous calendar period using the selected date range. Shows current and previous period sales, difference and growth rate.</p><div class="table-wrap"><table><thead><tr><th>Period</th><th>Current Sales</th><th>Previous Sales</th><th>Difference</th><th>Growth</th></tr></thead><tbody id="csSalesGrowthRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSSalesGrowthCSV()">Export Sales Growth CSV</button></div>
 
+ <div class="card"><h3>Sales Return Summary Report</h3><p class="muted">Review returned quantities and refund totals by reason and refund method for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Return Reason</th><th>Refund Method</th><th>Returns</th><th>Items Returned</th><th>Refund Total</th></tr></thead><tbody id="csSalesReturnSummaryRows"><tr><td colspan="5">No return data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSSalesReturnSummaryCSV()">Export Sales Return Summary CSV</button></div>
+
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -5323,6 +5325,45 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSSalesGrowth();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSSalesGrowth());
+})();
+</script>
+
+<script id="counterstock-sales-return-summary-phase-36">
+(function(){
+ function getReturnSummary(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  const groups=new Map();
+  (salesHistory||[]).forEach(inv=>(Array.isArray(inv.returns)?inv.returns:[]).forEach(ret=>{
+   const date=String(ret.date||"").slice(0,10);
+   if(from&&date<from)return;if(to&&date>to)return;
+   const reason=String(ret.reason||"Other"),method=String(ret.refundMethod||"Not specified");
+   const key=reason+"\u0000"+method;
+   const row=groups.get(key)||{reason,method,count:0,qty:0,refund:0};
+   row.count++;row.qty+=(ret.items||[]).reduce((sum,item)=>sum+(Number(item.qty)||0),0);
+   row.refund+=Number(ret.refundAmount)||0;groups.set(key,row);
+  }));
+  return Array.from(groups.values()).sort((a,b)=>b.refund-a.refund);
+ }
+ window.renderCSSalesReturnSummary=function(){
+  const el=document.getElementById("csSalesReturnSummaryRows");if(!el)return;
+  const rows=getReturnSummary();
+  if(!rows){el.innerHTML="<tr><td colspan='5'>Select both valid From and To dates.</td></tr>";return;}
+  el.innerHTML=rows.map(r=>"<tr><td>"+escapeHTML(r.reason)+"</td><td>"+escapeHTML(r.method)+"</td><td>"+r.count+"</td><td>"+r.qty+"</td><td>"+money(r.refund)+"</td></tr>").join("")||"<tr><td colspan='5'>No returns found for this date range.</td></tr>";
+ };
+ window.exportCSSalesReturnSummaryCSV=function(){
+  const rows=getReturnSummary();
+  if(!rows){notify("Select both valid From and To dates.","error");return;}
+  if(!rows.length){notify("No return records to export.");return;}
+  const data=[["Return Reason","Refund Method","Return Records","Items Returned","Refund Total"]];
+  rows.forEach(r=>data.push([r.reason,r.method,r.count,r.qty,r.refund.toFixed(2)]));
+  downloadCSV("counterstock-sales-return-summary.csv",data);
+  notify("Sales Return Summary CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSSalesReturnSummary();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSSalesReturnSummary());
 })();
 </script>
 </body>
