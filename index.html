@@ -1049,6 +1049,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <button class="btn btn-secondary" type="button" onclick="exportCSCategorySalesCSV()">Export Category Sales CSV</button>
  </div>
 
+ <div class="card"><h3>Average Bill Value</h3><p class="muted">Average invoice amount for the selected Best Selling Products date range.</p><div id="csAverageBillSummary">Loading sales summary...</div><button class="btn btn-secondary" type="button" onclick="exportCSAverageBillCSV()">Export Average Bill CSV</button></div>
+
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -4976,6 +4978,39 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSCategorySales();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSCategorySales());
+})();
+</script>
+<script id="counterstock-average-bill-phase-28">
+(function(){
+ function getAverageBillData(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if(from&&to&&from>to)return null;
+  const invoices=(salesHistory||[]).filter(inv=>{
+   const date=String(inv.date||"").slice(0,10);
+   return (!from||(date&&date>=from))&&(!to||(date&&date<=to));
+  });
+  const total=invoices.reduce((sum,inv)=>sum+(Number(inv.grandTotal)||0),0);
+  return {from,to,bills:invoices.length,total,average:invoices.length?total/invoices.length:0};
+ }
+ window.renderCSAverageBill=function(){
+  const el=document.getElementById("csAverageBillSummary");if(!el)return;
+  const data=getAverageBillData();
+  if(!data){el.textContent="Please correct the Best Selling Products date range.";return;}
+  el.innerHTML="<strong>Invoices:</strong> "+data.bills+" &nbsp; <strong>Sales:</strong> "+money(data.total)+" &nbsp; <strong>Average bill:</strong> "+money(data.average);
+ };
+ window.exportCSAverageBillCSV=function(){
+  const data=getAverageBillData();if(!data){notify("Please correct the date range.","error");return;}
+  if(!data.bills){notify("No sales data to export.");return;}
+  const rows=[["From Date","To Date","Invoices","Total Sales","Average Bill"],[data.from||"All",data.to||"All",data.bills,data.total.toFixed(2),data.average.toFixed(2)]];
+  const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="counterstock-average-bill-value.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  notify("Average Bill Value CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSAverageBill();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSAverageBill());
 })();
 </script>
 </body>
