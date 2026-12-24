@@ -1067,7 +1067,9 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <div class="card"><h3>Discount Summary Report</h3><p class="muted">Review item-level and bill-level discounts for invoices in the selected date range.</p><div class="report-grid"><div class="report-box"><p>Gross Sales Before Discounts</p><strong id="csDiscountGross">₹0.00</strong></div><div class="report-box"><p>Item Discounts</p><strong id="csDiscountItems">₹0.00</strong></div><div class="report-box"><p>Bill Discounts</p><strong id="csDiscountBills">₹0.00</strong></div><div class="report-box"><p>Total Discounts</p><strong id="csDiscountTotal">₹0.00</strong></div></div><div class="table-wrap"><table><thead><tr><th>Discount Type</th><th>Invoice Count</th><th>Total Amount</th></tr></thead><tbody id="csDiscountSummaryRows"><tr><td colspan="3">No discount data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDiscountSummaryCSV()">Export Discount Summary CSV</button></div>
 
  <div class="card"><h3>Customer Payment Collection Summary</h3><p class="muted">Summarize customer due payments by payment method for the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Total Collected</p><strong id="csPaymentCollectionTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csPaymentCollectionRecords">0</strong></div><div class="report-box"><p>Invoices Paid Against</p><strong id="csPaymentCollectionInvoices">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Payment Method</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csPaymentCollectionRows"><tr><td colspan="4">No customer payment records available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSPaymentCollectionSummaryCSV()">Export Payment Collection CSV</button></div>
+<div class="card"><h3>Customer Due Aging Report</h3><p class="muted">View unpaid invoice balances grouped by how long they have remained outstanding. Uses the selected Dashboard invoice date range.</p><div class="report-grid"><div class="report-box"><p>Total Outstanding</p><strong id="csDueAgingTotal">₹0.00</strong></div><div class="report-box"><p>Invoices With Due</p><strong id="csDueAgingInvoices">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Age</th><th>Invoices</th><th>Outstanding Amount</th></tr></thead><tbody id="csDueAgingRows"><tr><td colspan="3">No outstanding dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDueAgingCSV()">Export Due Aging CSV</button></div>
 
+ 
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -5172,7 +5174,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   const groups=new Map();
   (salesHistory||[]).forEach(inv=>{
    const date=String(inv.date||"").slice(0,10);
-   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
    const month=date.slice(0,7);
    const row=groups.get(month)||{month,bills:0,total:0,paid:0,due:0};
    row.bills++;
@@ -5293,7 +5295,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  function getSalesGrowth(){
   const from=document.getElementById("bestSellingFromDate")?.value||"";
   const to=document.getElementById("bestSellingToDate")?.value||"";
-  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  if(from&&to&&from>to)return null;
   if(!from&&!to)return {from,to,rows:[]};
   const start=new Date(from+"T00:00:00Z"),finish=new Date(to+"T00:00:00Z");
   if(!Number.isFinite(start.getTime())||!Number.isFinite(finish.getTime()))return null;
@@ -5443,7 +5445,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   el.innerHTML=data.rows.map(r=>"<tr><td>"+escapeHTML(r.method)+"</td><td>"+r.records+"</td><td>"+r.invoices+"</td><td>"+money(r.amount)+"</td></tr>").join("")||"<tr><td colspan='4'>No customer payment records for this date range.</td></tr>";
  };
  window.exportCSPaymentCollectionSummaryCSV=function(){
-  const data=getPaymentCollectionSummary();if(!data){notify("Select a valid Dashboard date range.","error");return;}
+  const data=getPaymentCollectionSummary();if(!data){notify("Check the Dashboard date range; From date cannot be after To date.","error");return;}
   const rows=[["From Date","To Date","Payment Method","Payment Records","Invoices","Collected Amount"]];
   data.rows.forEach(r=>rows.push([data.from||"All",data.to||"All",r.method,r.records,r.invoices,r.amount.toFixed(2)]));
   if(!data.rows.length)rows.push([data.from||"All",data.to||"All","No records",0,0,"0.00"]);
@@ -5453,6 +5455,48 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSPaymentCollectionSummary();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSPaymentCollectionSummary());
+})();
+</script>
+
+<script id="counterstock-customer-due-aging-phase-39">
+(function(){
+ const buckets=[{label:"0–30 days",min:0,max:30},{label:"31–60 days",min:31,max:60},{label:"61–90 days",min:61,max:90},{label:"Over 90 days",min:91,max:Infinity}];
+ function getDueAging(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  const today=new Date();const todayUTC=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate());
+  const rows=buckets.map(b=>({...b,count:0,amount:0}));let total=0,invoices=0;const details=[];
+  (salesHistory||[]).forEach(inv=>{
+   const amount=Math.max(0,Number(inv.balanceDue??(Number(inv.grandTotal||0)-Number(inv.amountPaid||0)))||0);if(amount<=0)return;
+   const date=String(inv.date||inv.createdAt||inv.timestamp||"").slice(0,10);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+   const parts=date.split("-").map(Number);const invoiceUTC=Date.UTC(parts[0],parts[1]-1,parts[2]);
+   if(!Number.isFinite(invoiceUTC))return;
+   const age=Math.max(0,Math.floor((todayUTC-invoiceUTC)/86400000));
+   const bucket=rows.find(b=>age>=b.min&&age<=b.max);if(!bucket)return;
+   bucket.count++;bucket.amount+=amount;total+=amount;invoices++;
+   details.push({date,age,customer:String(inv.customer||""),mobile:String(inv.mobile||""),invoice:String(inv.id||inv.invoiceNo||""),amount});
+  });
+  return {from,to,total,invoices,rows,details};
+ }
+ window.renderCSDueAging=function(){
+  const data=getDueAging();if(!data)return;
+  const total=document.getElementById("csDueAgingTotal");if(total)total.textContent=money(data.total);
+  const count=document.getElementById("csDueAgingInvoices");if(count)count.textContent=String(data.invoices);
+  const body=document.getElementById("csDueAgingRows");if(!body)return;
+  body.innerHTML=data.rows.map(r=>"<tr><td>"+r.label+"</td><td>"+r.count+"</td><td>"+money(r.amount)+"</td></tr>").join("")||"<tr><td colspan='3'>No outstanding dues.</td></tr>";
+ };
+ window.exportCSDueAgingCSV=function(){
+  const data=getDueAging();if(!data){notify("Select a valid Dashboard date range.","error");return;}
+  const rows=[["From Invoice Date","To Invoice Date","Invoice Date","Age Days","Customer","Mobile","Invoice ID","Outstanding Amount"]];
+  data.details.forEach(r=>rows.push([data.from||"All",data.to||"All",r.date,r.age,r.customer,r.mobile,r.invoice,r.amount.toFixed(2)]));
+  if(!data.details.length)rows.push([data.from||"All",data.to||"All","","","","","No outstanding dues","0.00"]);
+  downloadCSV("counterstock-customer-due-aging.csv",rows);notify("Customer Due Aging CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSDueAging();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSDueAging());
 })();
 </script>
 </body>
