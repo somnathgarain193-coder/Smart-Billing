@@ -1056,6 +1056,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="card"><h3>Daily Sales Report</h3><p class="muted">Daily invoice count, sales, paid amount and outstanding due for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csDailySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDailySalesCSV()">Export Daily Sales CSV</button></div>\n\n <div class="card"><h3>Weekly Sales Report</h3><p class="muted">Weekly invoice count, sales, paid amount and outstanding due for the selected date range. Weeks run Monday to Sunday.</p><div class="table-wrap"><table><thead><tr><th>Week (Mon–Sun)</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csWeeklySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSWeeklySalesCSV()">Export Weekly Sales CSV</button></div>\n\n <div class="card"><h3>Monthly Sales Report</h3><p class="muted">Monthly invoice count, sales, paid amount and outstanding due for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Month</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csMonthlySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSMonthlySalesCSV()">Export Monthly Sales CSV</button></div>
 
+ <div class="card"><h3>Quarterly Sales Report</h3><p class="muted">Quarterly invoice count, sales, paid amount and outstanding due for the selected date range. Calendar quarters: Jan–Mar, Apr–Jun, Jul–Sep and Oct–Dec.</p><div class="table-wrap"><table><thead><tr><th>Quarter</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csQuarterlySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSQuarterlySalesCSV()">Export Quarterly Sales CSV</button></div>
+
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -5190,6 +5192,49 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSMonthlySales();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSMonthlySales());
+})();
+</script>
+<script id="counterstock-quarterly-sales-phase-33">
+(function(){
+ function getQuarterlySales(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if(from&&to&&from>to)return null;
+  const groups=new Map();
+  (salesHistory||[]).forEach(inv=>{
+   const date=String(inv.date||"").slice(0,10);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+   const year=Number(date.slice(0,4)),month=Number(date.slice(5,7));
+   const quarter=Math.floor((month-1)/3)+1;
+   const key=year+"-Q"+quarter;
+   const row=groups.get(key)||{key,year,quarter,bills:0,total:0,paid:0,due:0};
+   row.bills++;
+   row.total+=Number(inv.grandTotal)||0;
+   row.paid+=Number(inv.amountPaid??inv.grandTotal)||0;
+   row.due+=Number(inv.balanceDue)||0;
+   groups.set(key,row);
+  });
+  return {from,to,rows:Array.from(groups.values()).sort((a,b)=>b.year-a.year||b.quarter-a.quarter)};
+ }
+ window.renderCSQuarterlySales=function(){
+  const el=document.getElementById("csQuarterlySalesRows");if(!el)return;
+  const data=getQuarterlySales();
+  if(!data){el.innerHTML="<tr><td colspan='5'>Please correct the Best Selling Products date range.</td></tr>";return;}
+  el.innerHTML=data.rows.map(row=>"<tr><td>"+row.key+"</td><td>"+row.bills+"</td><td>"+money(row.total)+"</td><td>"+money(row.paid)+"</td><td>"+money(row.due)+"</td></tr>").join("")||"<tr><td colspan='5'>No quarterly sales data available for this period.</td></tr>";
+ };
+ window.exportCSQuarterlySalesCSV=function(){
+  const data=getQuarterlySales();
+  if(!data){notify("Please correct the date range.","error");return;}
+  if(!data.rows.length){notify("No quarterly sales data to export.");return;}
+  const rows=[["From Date","To Date","Quarter","Invoices","Total Sales","Paid","Due"],...data.rows.map(row=>[data.from||"All",data.to||"All",row.key,row.bills,row.total.toFixed(2),row.paid.toFixed(2),row.due.toFixed(2)])];
+  const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="counterstock-quarterly-sales-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  notify("Quarterly Sales CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSQuarterlySales();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSQuarterlySales());
 })();
 </script>
 </body>
