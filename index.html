@@ -3097,7 +3097,7 @@ function clearSalesHistoryFilters(){
 function renderHistory(){
  const body=document.getElementById("historyTable");if(!body)return;
  const from=document.getElementById("historyFrom")?.value||"",to=document.getElementById("historyTo")?.value||"";
- if(from&&to&&from>to){const summary=document.getElementById("csSalesHistorySummary");if(summary)summary.textContent="Invalid date range";body.innerHTML='<tr><td colspan="9">From date cannot be after To date.</td></tr>';return;}
+ if(from&&to&&from>to){const summary=document.getElementById("csSalesHistorySummary");if(summary)summary.textContent="Invalid date range";body.innerHTML='<tr><td colspan="10">From date cannot be after To date.</td></tr>';return;}
  const list=getFilteredSalesHistory();
  const summary=document.getElementById("csSalesHistorySummary");if(summary){const totals=list.reduce((sum,inv)=>{const paid=Math.max(0,Number(inv.amountPaid)||0),due=Math.max(0,Number(inv.balanceDue)||0);sum.grandTotal+=Number(inv.grandTotal)||0;sum.paid+=paid;sum.due+=due;if(due>0.005){if(paid>0.005)sum.partial++;else sum.dueBills++;}else sum.paidBills++;return sum;},{grandTotal:0,paid:0,due:0,paidBills:0,partial:0,dueBills:0});summary.textContent=`Showing ${list.length} bill${list.length===1?"":"s"} · Total ${money(totals.grandTotal)} · Paid ${money(totals.paid)} · Due ${money(totals.due)} · Paid bills ${totals.paidBills} · Partially paid ${totals.partial} · Due bills ${totals.dueBills}`;}
  body.innerHTML=list.map(inv=>`
@@ -3113,7 +3113,7 @@ function renderHistory(){
    <td>${(()=>{const paid=Math.max(0,Number(inv.amountPaid)||0),due=Math.max(0,Number(inv.balanceDue)||0);const status=due>0.005?(paid>0.005?"Partially Paid":"Due"):"Paid";const cls=status==="Paid"?"paid":status==="Due"?"due":"partial";return `<span class="cs-payment-status cs-payment-status-${cls}">${status}</span>`;})()}</td>
    <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button><button class="btn btn-light" onclick="startSaleReturn('${escapeHTML(inv.id)}')">Return / Refund</button><button class="btn btn-light" onclick="startSaleExchange('${escapeHTML(inv.id)}')">Exchange</button></div></td>
   </tr>
- `).join("")||'<tr><td colspan="9">No matching sales found.</td></tr>';
+ `).join("")||'<tr><td colspan="10">No matching sales found.</td></tr>';
 }
 function exportFilteredSalesHistoryCSV(){
  const from=document.getElementById("historyFrom")?.value||"",to=document.getElementById("historyTo")?.value||"";
