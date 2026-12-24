@@ -1066,6 +1066,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="card"><h3>Discount Summary Report</h3><p class="muted">Review item-level and bill-level discounts for invoices in the selected date range.</p><div class="report-grid"><div class="report-box"><p>Gross Sales Before Discounts</p><strong id="csDiscountGross">₹0.00</strong></div><div class="report-box"><p>Item Discounts</p><strong id="csDiscountItems">₹0.00</strong></div><div class="report-box"><p>Bill Discounts</p><strong id="csDiscountBills">₹0.00</strong></div><div class="report-box"><p>Total Discounts</p><strong id="csDiscountTotal">₹0.00</strong></div></div><div class="table-wrap"><table><thead><tr><th>Discount Type</th><th>Invoice Count</th><th>Total Amount</th></tr></thead><tbody id="csDiscountSummaryRows"><tr><td colspan="3">No discount data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDiscountSummaryCSV()">Export Discount Summary CSV</button></div>
 
+ <div class="card"><h3>Customer Payment Collection Summary</h3><p class="muted">Summarize customer due payments by payment method for the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Total Collected</p><strong id="csPaymentCollectionTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csPaymentCollectionRecords">0</strong></div><div class="report-box"><p>Invoices Paid Against</p><strong id="csPaymentCollectionInvoices">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Payment Method</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csPaymentCollectionRows"><tr><td colspan="4">No customer payment records available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSPaymentCollectionSummaryCSV()">Export Payment Collection CSV</button></div>
+
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -5410,6 +5412,47 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSDiscountSummary();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSDiscountSummary());
+})();
+</script>
+
+<script id="counterstock-customer-payment-collection-phase-38">
+(function(){
+ function getPaymentCollectionSummary(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  const groups=new Map();let total=0,records=0;const invoiceIds=new Set();
+  (salesHistory||[]).forEach(inv=>{
+   (Array.isArray(inv.duePayments)?inv.duePayments:[]).forEach(payment=>{
+    const date=String(payment.date||"").slice(0,10);
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+    const amount=Number(payment.amount)||0;if(amount<=0)return;
+    const method=String(payment.method||"Not specified");
+    const row=groups.get(method)||{method,records:0,amount:0,invoices:new Set()};
+    row.records++;row.amount+=amount;row.invoices.add(String(inv.id||inv.invoiceNo||inv.date||"unknown"));
+    groups.set(method,row);total+=amount;records++;invoiceIds.add(String(inv.id||inv.invoiceNo||inv.date||"unknown"));
+   });
+  });
+  return {from,to,total,records,invoices:invoiceIds.size,rows:Array.from(groups.values()).map(r=>({...r,invoices:r.invoices.size})).sort((a,b)=>b.amount-a.amount)};
+ }
+ window.renderCSPaymentCollectionSummary=function(){
+  const data=getPaymentCollectionSummary();if(!data)return;
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  set("csPaymentCollectionTotal",money(data.total));set("csPaymentCollectionRecords",String(data.records));set("csPaymentCollectionInvoices",String(data.invoices));
+  const el=document.getElementById("csPaymentCollectionRows");if(!el)return;
+  el.innerHTML=data.rows.map(r=>"<tr><td>"+escapeHTML(r.method)+"</td><td>"+r.records+"</td><td>"+r.invoices+"</td><td>"+money(r.amount)+"</td></tr>").join("")||"<tr><td colspan='4'>No customer payment records for this date range.</td></tr>";
+ };
+ window.exportCSPaymentCollectionSummaryCSV=function(){
+  const data=getPaymentCollectionSummary();if(!data){notify("Select a valid Dashboard date range.","error");return;}
+  const rows=[["From Date","To Date","Payment Method","Payment Records","Invoices","Collected Amount"]];
+  data.rows.forEach(r=>rows.push([data.from||"All",data.to||"All",r.method,r.records,r.invoices,r.amount.toFixed(2)]));
+  if(!data.rows.length)rows.push([data.from||"All",data.to||"All","No records",0,0,"0.00"]);
+  downloadCSV("counterstock-customer-payment-collection-summary.csv",rows);
+  notify("Payment Collection Summary CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSPaymentCollectionSummary();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSPaymentCollectionSummary());
 })();
 </script>
 </body>
