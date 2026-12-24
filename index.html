@@ -4671,52 +4671,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   if(!products.length){notify("No products to print.","error");return;}
   const html=products.map((p,i)=>'<div class="label"><b>'+esc(p.name)+'</b><svg id="bar'+i+'"></svg><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
   const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
-  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script>
-<script id="counterstock-quarterly-sales-phase-33">
-(function(){
- function getQuarterlySales(){
-  const from=document.getElementById("bestSellingFromDate")?.value||"";
-  const to=document.getElementById("bestSellingToDate")?.value||"";
-  if(from&&to&&from>to)return null;
-  const groups=new Map();
-  (salesHistory||[]).forEach(inv=>{
-   const date=String(inv.date||"").slice(0,10);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
-   const year=Number(date.slice(0,4)),month=Number(date.slice(5,7));
-   const quarter=Math.floor((month-1)/3)+1;
-   const key=year+"-Q"+quarter;
-   const row=groups.get(key)||{key,year,quarter,bills:0,total:0,paid:0,due:0};
-   row.bills++;
-   row.total+=Number(inv.grandTotal)||0;
-   row.paid+=Number(inv.amountPaid??inv.grandTotal)||0;
-   row.due+=Number(inv.balanceDue)||0;
-   groups.set(key,row);
-  });
-  return {from,to,rows:Array.from(groups.values()).sort((a,b)=>b.year-a.year||b.quarter-a.quarter)};
- }
- window.renderCSQuarterlySales=function(){
-  const el=document.getElementById("csQuarterlySalesRows");if(!el)return;
-  const data=getQuarterlySales();
-  if(!data){el.innerHTML="<tr><td colspan='5'>Please correct the Best Selling Products date range.</td></tr>";return;}
-  el.innerHTML=data.rows.map(row=>"<tr><td>"+row.key+"</td><td>"+row.bills+"</td><td>"+money(row.total)+"</td><td>"+money(row.paid)+"</td><td>"+money(row.due)+"</td></tr>").join("")||"<tr><td colspan='5'>No quarterly sales data available for this period.</td></tr>";
- };
- window.exportCSQuarterlySalesCSV=function(){
-  const data=getQuarterlySales();
-  if(!data){notify("Please correct the date range.","error");return;}
-  if(!data.rows.length){notify("No quarterly sales data to export.");return;}
-  const rows=[["From Date","To Date","Quarter","Invoices","Total Sales","Paid","Due"],...data.rows.map(row=>[data.from||"All",data.to||"All",row.key,row.bills,row.total.toFixed(2),row.paid.toFixed(2),row.due.toFixed(2)])];
-  const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
-  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="counterstock-quarterly-sales-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  notify("Quarterly Sales CSV exported.");
- };
- const original=window.renderBestSelling;
- if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSQuarterlySales();return result;};
- document.addEventListener("DOMContentLoaded",()=>window.renderCSQuarterlySales());
-})();
-</script>
-
-</body></html>');w.document.close();
+  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script></body></html>');w.document.close();
  };
 
  const oldAddStock=window.addStock;window.addStock=async function(){
@@ -5237,6 +5192,49 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSMonthlySales();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSMonthlySales());
+})();
+</script>
+<script id="counterstock-quarterly-sales-phase-33">
+(function(){
+ function getQuarterlySales(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if(from&&to&&from>to)return null;
+  const groups=new Map();
+  (salesHistory||[]).forEach(inv=>{
+   const date=String(inv.date||"").slice(0,10);
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+   const year=Number(date.slice(0,4)),month=Number(date.slice(5,7));
+   const quarter=Math.floor((month-1)/3)+1;
+   const key=year+"-Q"+quarter;
+   const row=groups.get(key)||{key,year,quarter,bills:0,total:0,paid:0,due:0};
+   row.bills++;
+   row.total+=Number(inv.grandTotal)||0;
+   row.paid+=Number(inv.amountPaid??inv.grandTotal)||0;
+   row.due+=Number(inv.balanceDue)||0;
+   groups.set(key,row);
+  });
+  return {from,to,rows:Array.from(groups.values()).sort((a,b)=>b.year-a.year||b.quarter-a.quarter)};
+ }
+ window.renderCSQuarterlySales=function(){
+  const el=document.getElementById("csQuarterlySalesRows");if(!el)return;
+  const data=getQuarterlySales();
+  if(!data){el.innerHTML="<tr><td colspan='5'>Please correct the Best Selling Products date range.</td></tr>";return;}
+  el.innerHTML=data.rows.map(row=>"<tr><td>"+row.key+"</td><td>"+row.bills+"</td><td>"+money(row.total)+"</td><td>"+money(row.paid)+"</td><td>"+money(row.due)+"</td></tr>").join("")||"<tr><td colspan='5'>No quarterly sales data available for this period.</td></tr>";
+ };
+ window.exportCSQuarterlySalesCSV=function(){
+  const data=getQuarterlySales();
+  if(!data){notify("Please correct the date range.","error");return;}
+  if(!data.rows.length){notify("No quarterly sales data to export.");return;}
+  const rows=[["From Date","To Date","Quarter","Invoices","Total Sales","Paid","Due"],...data.rows.map(row=>[data.from||"All",data.to||"All",row.key,row.bills,row.total.toFixed(2),row.paid.toFixed(2),row.due.toFixed(2)])];
+  const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="counterstock-quarterly-sales-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  notify("Quarterly Sales CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSQuarterlySales();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSQuarterlySales());
 })();
 </script>
 </body>
