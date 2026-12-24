@@ -139,17 +139,17 @@ function renderTickets(){
    (attachments.length?'<div><strong>Attached Screenshots</strong><div class="actions" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px">'+attachments.map((f,i)=>{const data=typeof f.data==="string"&&/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f.data)&&f.data.length<=280000?f.data:"";return data?'<a href="'+esc(data)+'" target="_blank" rel="noopener" style="display:inline-flex;flex-direction:column;gap:5px;max-width:180px"><img src="'+esc(data)+'" alt="Support screenshot '+(i+1)+'" loading="lazy" style="width:160px;max-width:100%;height:auto;object-fit:contain;border:1px solid #cbd5e1;border-radius:8px"><span>Screenshot '+(i+1)+' — '+esc(f.name||"View image")+'</span></a>':'<span class="muted">Screenshot '+(i+1)+' unavailable or invalid.</span>';}).join("")+'</div></div>':'')+
    '<p>Status: <strong>'+esc(t.status||"Pending")+'</strong> · Ticket: '+esc(t.ticketId||"")+'</p>'+
    '<div class="ticket"><strong>Conversation</strong>'+(messages.length?messages.map(msg=>'<p style="white-space:pre-wrap"><strong>'+esc(msg.senderRole==="admin"?"Support Team":"User")+'</strong> · '+esc(date(msg.createdAt))+'<br>'+esc(msg.text||"")+'</p>').join(""):'<p class="muted">No replies yet.</p>')+'</div>'+
-   '<textarea data-reply-text="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" rows="3" maxlength="2000" placeholder="Write a reply to the user…"></textarea>'+
+   '<textarea data-reply-text="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" rows="3" maxlength="2000" placeholder="Write a reply to the user…" aria-label="Reply to '+esc(t.subject||"support ticket")+'"></textarea><p class="muted" data-reply-feedback="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" role="status" aria-live="polite"></p>'+
    '<div class="actions"><button data-send-reply="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'">Send Reply</button><button data-ticket-status="In Progress" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">In Progress</button><button class="success" data-ticket-status="Resolved" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Resolve</button><button class="secondary" data-ticket-status="Pending" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Reopen</button></div></article>';
  }).join(""):'<p class="empty">No support tickets found.</p>';
  $("ticketsList").querySelectorAll("[data-ticket-status]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await update(ref(db,"supportTickets/"+b.dataset.uid+"/"+b.dataset.id),{status:b.dataset.ticketStatus,updatedAt:Date.now(),updatedBy:admin.uid});logActivity("Support ticket status changed",b.dataset.id+" · "+b.dataset.ticketStatus);await refreshAll();}catch(e){console.error(e);setNotice("Ticket update failed. Check database permissions.",true);}finally{b.disabled=false;}}));
  $("ticketsList").querySelectorAll("[data-send-reply]").forEach(b=>b.addEventListener("click",async()=>{
-  const uid=b.dataset.uid,id=b.dataset.sendReply,field=$("ticketsList").querySelector('[data-reply-text="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),message=field?.value.trim();
-  if(!message)return;
-  b.disabled=true;
+  const uid=b.dataset.uid,id=b.dataset.sendReply,field=$("ticketsList").querySelector('[data-reply-text="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),feedback=$("ticketsList").querySelector('[data-reply-feedback="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),message=field?.value.trim();
+  if(!message){if(feedback)feedback.textContent="Please write a reply before sending.";field?.focus();return;}
+  b.disabled=true;if(field)field.disabled=true;if(feedback)feedback.textContent="Sending reply…";
   try{const msgRef=push(ref(db,"supportTickets/"+uid+"/"+id+"/messages"));await set(msgRef,{text:message.slice(0,2000),senderUid:admin.uid,senderRole:"admin",createdAt:Date.now()});await update(ref(db,"supportTickets/"+uid+"/"+id),{updatedAt:Date.now(),updatedBy:admin.uid});logActivity("Support reply sent",id);await refreshAll();}
-  catch(e){console.error(e);setNotice("Reply could not be sent. Check database permissions.",true);}
-  finally{b.disabled=false;}
+  catch(e){console.error(e);if(feedback)feedback.textContent="Reply could not be sent. Your text is still available; please try again.";setNotice("Reply could not be sent. Check database permissions.",true);}
+  finally{b.disabled=false;if(field)field.disabled=false;}
  }));
 }
 
