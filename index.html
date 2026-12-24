@@ -1073,6 +1073,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 <div class="card"><h3>Yearly Customer Due Payment Trend</h3><p class="muted">Review customer due payments collected year by year within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Collection Years</p><strong id="csYearlyDueTrendYears">0</strong></div><div class="report-box"><p>Total Collected</p><strong id="csYearlyDueTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csYearlyDueTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csYearlyDueTrendRows"><tr><td colspan="4">No due payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSYearlyDuePaymentTrendCSV()">Export Yearly Due Payment CSV</button></div>
 <div class="card"><h3>Quarterly Customer Due Payment Trend</h3><p class="muted">Review customer due payments collected quarter by quarter within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Collection Quarters</p><strong id="csQuarterlyDueTrendQuarters">0</strong></div><div class="report-box"><p>Total Collected</p><strong id="csQuarterlyDueTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csQuarterlyDueTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Quarter</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csQuarterlyDueTrendRows"><tr><td colspan="4">No due payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSQuarterlyDuePaymentTrendCSV()">Export Quarterly Due Payment CSV</button></div>
 <div class="card"><h3>Daily Customer Due Payment Trend</h3><p class="muted">Track customer due payments collected each day within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Collection Days</p><strong id="csDuePaymentTrendDays">0</strong></div><div class="report-box"><p>Total Collected</p><strong id="csDuePaymentTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csDuePaymentTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Payment Date</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csDuePaymentTrendRows"><tr><td colspan="4">No due payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDuePaymentTrendCSV()">Export Daily Due Payment CSV</button></div>
+<div class="card"><h3>Yearly Supplier Payment Collection Trend</h3><p class="muted">Review payments made to suppliers year by year within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Payment Years</p><strong id="csSupplierPaymentTrendYears">0</strong></div><div class="report-box"><p>Total Paid</p><strong id="csSupplierPaymentTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csSupplierPaymentTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Year</th><th>Payment Records</th><th>Suppliers</th><th>Paid Amount</th></tr></thead><tbody id="csSupplierPaymentTrendRows"><tr><td colspan="4">No supplier payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSSupplierPaymentTrendCSV()">Export Supplier Payment Trend CSV</button></div>
 <div class="card"><h3>Supplier Payables Aging Report</h3><p class="muted">Group unpaid purchase balances by purchase age using existing purchase dates, returns, and supplier payments.</p><div class="report-grid"><div class="report-box"><p>Total Payables</p><strong id="csSupplierAgingTotal">₹0.00</strong></div><div class="report-box"><p>Open Purchase Records</p><strong id="csSupplierAgingCount">0</strong></div><div class="report-box"><p>Suppliers With Due</p><strong id="csSupplierAgingSuppliers">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Purchase Age</th><th>Purchase Records</th><th>Suppliers</th><th>Outstanding</th></tr></thead><tbody id="csSupplierAgingRows"><tr><td colspan="4">No supplier dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSSupplierPayablesAgingCSV()">Export Payables Aging CSV</button></div>
 <div class="card"><h3>Supplier Outstanding Summary</h3><p class="muted">Review outstanding supplier balances across all purchase records, after recorded returns and payments.</p><div class="report-grid"><div class="report-box"><p>Suppliers With Due</p><strong id="csSupplierOutstandingCount">0</strong></div><div class="report-box"><p>Total Outstanding</p><strong id="csSupplierOutstandingTotal">₹0.00</strong></div><div class="report-box"><p>Purchase Records</p><strong id="csSupplierOutstandingPurchases">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Supplier</th><th>Purchases</th><th>Purchase Total</th><th>Paid</th><th>Returns</th><th>Outstanding</th></tr></thead><tbody id="csSupplierOutstandingRows"><tr><td colspan="6">No supplier dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSSupplierOutstandingCSV()">Export Supplier Outstanding CSV</button></div>
 <div class="card"><h3>Customer Outstanding Summary</h3><p class="muted">View each customer's total unpaid invoice balance for the selected Dashboard invoice date range.</p><div class="report-grid"><div class="report-box"><p>Customers With Due</p><strong id="csCustomerOutstandingCount">0</strong></div><div class="report-box"><p>Total Outstanding</p><strong id="csCustomerOutstandingTotal">₹0.00</strong></div></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Due Invoices</th><th>Outstanding Amount</th><th>Latest Invoice</th></tr></thead><tbody id="csCustomerOutstandingRows"><tr><td colspan="5">No outstanding dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSCustomerOutstandingCSV()">Export Customer Outstanding CSV</button></div>
@@ -5817,5 +5818,53 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 
+
+<script id="counterstock-supplier-payment-trend-phase-47">
+(function(){
+ function getSupplierPaymentTrend(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  const data=typeof window.getCounterStockDashboardData==="function"?window.getCounterStockDashboardData():{};
+  const purchases=Array.isArray(data.csPurchases)?data.csPurchases:[];
+  const groups=new Map();let total=0,records=0;
+  purchases.forEach(p=>{
+   const supplier=String(p.supplierName||"Unknown supplier").trim()||"Unknown supplier";
+   const supplierKey=String(p.supplierId||supplier.toLowerCase());
+   (Array.isArray(p.payments)?p.payments:[]).forEach(payment=>{
+    const date=String(payment.date||"").slice(0,10);
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+    const amount=Number(payment.amount)||0;if(amount<=0)return;
+    const year=date.slice(0,4);
+    const row=groups.get(year)||{year,records:0,amount:0,suppliers:new Set()};
+    row.records++;row.amount+=amount;row.suppliers.add(supplierKey);
+    groups.set(year,row);total+=amount;records++;
+   });
+  });
+  const rows=Array.from(groups.values()).sort((a,b)=>a.year.localeCompare(b.year)).map(r=>({...r,suppliers:r.suppliers.size}));
+  return {from,to,total,records,rows};
+ }
+ window.renderCSSupplierPaymentTrend=function(){
+  const data=getSupplierPaymentTrend();if(!data)return;
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  set("csSupplierPaymentTrendYears",String(data.rows.length));
+  set("csSupplierPaymentTrendTotal",money(data.total));
+  set("csSupplierPaymentTrendRecords",String(data.records));
+  const body=document.getElementById("csSupplierPaymentTrendRows");if(!body)return;
+  body.innerHTML=data.rows.map(r=>"<tr><td>"+r.year+"</td><td>"+r.records+"</td><td>"+r.suppliers+"</td><td>"+money(r.amount)+"</td></tr>").join("")||"<tr><td colspan='4'>No supplier payments in this date range.</td></tr>";
+ };
+ window.exportCSSupplierPaymentTrendCSV=function(){
+  const data=getSupplierPaymentTrend();if(!data){notify("Select a valid Dashboard date range.","error");return;}
+  const rows=[["From Date","To Date","Year","Payment Records","Suppliers","Paid Amount"]];
+  data.rows.forEach(r=>rows.push([data.from||"All",data.to||"All",r.year,r.records,r.suppliers,r.amount.toFixed(2)]));
+  if(!data.rows.length)rows.push([data.from||"All",data.to||"All","No records",0,0,"0.00"]);
+  downloadCSV("counterstock-yearly-supplier-payment-trend.csv",rows);
+  notify("Supplier Payment Trend CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSSupplierPaymentTrend();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSSupplierPaymentTrend());
+})();
+</script>
 </body>
 </html>
