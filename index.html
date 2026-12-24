@@ -1070,6 +1070,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 <div class="card"><h3>Customer Due Aging Report</h3><p class="muted">View unpaid invoice balances grouped by how long they have remained outstanding. Uses the selected Dashboard invoice date range.</p><div class="report-grid"><div class="report-box"><p>Total Outstanding</p><strong id="csDueAgingTotal">₹0.00</strong></div><div class="report-box"><p>Invoices With Due</p><strong id="csDueAgingInvoices">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Age</th><th>Invoices</th><th>Outstanding Amount</th></tr></thead><tbody id="csDueAgingRows"><tr><td colspan="3">No outstanding dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDueAgingCSV()">Export Due Aging CSV</button></div>
 
 <div class="card"><h3>Monthly Customer Due Payment Trend</h3><p class="muted">Review customer due payments collected month by month within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Collection Months</p><strong id="csMonthlyDueTrendMonths">0</strong></div><div class="report-box"><p>Total Collected</p><strong id="csMonthlyDueTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csMonthlyDueTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Month</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csMonthlyDueTrendRows"><tr><td colspan="4">No due payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSMonthlyDuePaymentTrendCSV()">Export Monthly Due Payment CSV</button></div>
+<div class="card"><h3>Quarterly Customer Due Payment Trend</h3><p class="muted">Review customer due payments collected quarter by quarter within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Collection Quarters</p><strong id="csQuarterlyDueTrendQuarters">0</strong></div><div class="report-box"><p>Total Collected</p><strong id="csQuarterlyDueTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csQuarterlyDueTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Quarter</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csQuarterlyDueTrendRows"><tr><td colspan="4">No due payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSQuarterlyDuePaymentTrendCSV()">Export Quarterly Due Payment CSV</button></div>
 <div class="card"><h3>Daily Customer Due Payment Trend</h3><p class="muted">Track customer due payments collected each day within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Collection Days</p><strong id="csDuePaymentTrendDays">0</strong></div><div class="report-box"><p>Total Collected</p><strong id="csDuePaymentTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csDuePaymentTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Payment Date</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csDuePaymentTrendRows"><tr><td colspan="4">No due payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDuePaymentTrendCSV()">Export Daily Due Payment CSV</button></div>
 <div class="card"><h3>Customer Outstanding Summary</h3><p class="muted">View each customer's total unpaid invoice balance for the selected Dashboard invoice date range.</p><div class="report-grid"><div class="report-box"><p>Customers With Due</p><strong id="csCustomerOutstandingCount">0</strong></div><div class="report-box"><p>Total Outstanding</p><strong id="csCustomerOutstandingTotal">₹0.00</strong></div></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Due Invoices</th><th>Outstanding Amount</th><th>Latest Invoice</th></tr></thead><tbody id="csCustomerOutstandingRows"><tr><td colspan="5">No outstanding dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSCustomerOutstandingCSV()">Export Customer Outstanding CSV</button></div>
 
@@ -5631,6 +5632,50 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSMonthlyDuePaymentTrend();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSMonthlyDuePaymentTrend());
+})();
+</script>
+
+
+<script id="counterstock-quarterly-due-payment-trend-phase-43">
+(function(){
+ function getQuarterlyTrend(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  const groups=new Map();let total=0,records=0;
+  (salesHistory||[]).forEach(inv=>{
+   (Array.isArray(inv.duePayments)?inv.duePayments:[]).forEach(payment=>{
+    const date=String(payment.date||"").slice(0,10);
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+    const amount=Number(payment.amount)||0;if(amount<=0)return;
+    const quarter=Math.floor((Number(date.slice(5,7))-1)/3)+1;
+    if(quarter<1||quarter>4)return;
+    const key=date.slice(0,4)+"-Q"+quarter;
+    const row=groups.get(key)||{key,quarterLabel:date.slice(0,4)+" Q"+quarter,records:0,amount:0,invoices:new Set()};
+    row.records++;row.amount+=amount;row.invoices.add(String(inv.id||inv.invoiceNo||inv.date||"unknown"));
+    groups.set(key,row);total+=amount;records++;
+   });
+  });
+  const rows=Array.from(groups.values()).sort((a,b)=>a.key.localeCompare(b.key)).map(r=>({...r,invoices:r.invoices.size}));
+  return {from,to,total,records,rows};
+ }
+ window.renderCSQuarterlyDuePaymentTrend=function(){
+  const data=getQuarterlyTrend();if(!data)return;
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  set("csQuarterlyDueTrendQuarters",String(data.rows.length));set("csQuarterlyDueTrendTotal",money(data.total));set("csQuarterlyDueTrendRecords",String(data.records));
+  const body=document.getElementById("csQuarterlyDueTrendRows");if(!body)return;
+  body.innerHTML=data.rows.map(r=>"<tr><td>"+r.quarterLabel+"</td><td>"+r.records+"</td><td>"+r.invoices+"</td><td>"+money(r.amount)+"</td></tr>").join("")||"<tr><td colspan='4'>No due payments in this date range.</td></tr>";
+ };
+ window.exportCSQuarterlyDuePaymentTrendCSV=function(){
+  const data=getQuarterlyTrend();if(!data){notify("Select a valid Dashboard date range.", "error");return;}
+  const rows=[["From Date","To Date","Quarter","Payment Records","Invoices","Collected Amount"]];
+  data.rows.forEach(r=>rows.push([data.from||"All",data.to||"All",r.quarterLabel,r.records,r.invoices,r.amount.toFixed(2)]));
+  if(!data.rows.length)rows.push([data.from||"All",data.to||"All","No records",0,0,"0.00"]);
+  downloadCSV("counterstock-quarterly-due-payment-trend.csv",rows);notify("Quarterly Due Payment Trend CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSQuarterlyDuePaymentTrend();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSQuarterlyDuePaymentTrend());
 })();
 </script>
 
