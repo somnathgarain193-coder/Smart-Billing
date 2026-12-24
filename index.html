@@ -4716,7 +4716,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   if(!products.length){notify("No products to print.","error");return;}
   const html=products.map((p,i)=>'<div class="label"><b>'+esc(p.name)+'</b><svg id="bar'+i+'"></svg><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
   const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
-  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script><script id="cs-sales-history-print-phase-66">window.printCSSalesHistory=function(){const body=document.getElementById("historyTable");if(!body||!body.querySelector("tr")){if(typeof notify==="function")notify("No sales records to print.","error");return;}document.body.classList.add("cs-print-sales-history");window.print();setTimeout(()=>document.body.classList.remove("cs-print-sales-history"),500);};<\/script>
+  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script>
 </body></html>');w.document.close();
  };
 
@@ -5891,6 +5891,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();
 </script>
 <script id="cs-purchase-history-print-phase-65">window.printCSPurchaseHistory=function(){const body=document.getElementById("csPurchaseTable");if(!body||!body.querySelector("tr")){if(typeof notify==="function")notify("No purchase records to print.","error");return;}document.body.classList.add("cs-print-purchase-history");window.print();setTimeout(()=>document.body.classList.remove("cs-print-purchase-history"),500);};</script>
+<script id="cs-sales-history-print-phase-66">window.printCSSalesHistory=function(){const body=document.getElementById("historyTable");if(!body||!body.querySelector("tr")){if(typeof notify==="function")notify("No sales records to print.","error");return;}document.body.classList.add("cs-print-sales-history");window.print();setTimeout(()=>document.body.classList.remove("cs-print-sales-history"),500);};</script>
 </body>
 </html>
 
