@@ -3106,7 +3106,7 @@ function renderHistory(){
    <td>${escapeHTML(new Date(inv.date).toLocaleDateString())}</td>
    <td>${escapeHTML(inv.customer||"")}</td>
    <td>${escapeHTML(inv.mobile||"")}</td>
-   <td>${escapeHTML(inv.paymentMethod||"Not specified")}</td>
+   <td>${escapeHTML(String(inv.paymentMethod||"").trim()||"Not specified")}</td>
    <td>${money(inv.grandTotal)}</td>
    <td>${money(inv.amountPaid||0)}</td>
    <td>${money(inv.balanceDue||0)}</td>
