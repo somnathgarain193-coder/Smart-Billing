@@ -1054,7 +1054,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <div class="card"><h3>Payment Method-wise Sales Report</h3><p class="muted">Invoice count, sales amount, paid amount and outstanding due by payment method for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Payment Method</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th><th>Share</th></tr></thead><tbody id="csPaymentMethodSalesRows"><tr><td colspan="6">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSPaymentMethodSalesCSV()">Export Payment Method Sales CSV</button></div>
 
 
- <div class="card"><h3>Daily Sales Report</h3><p class="muted">Daily invoice count, sales, paid amount and outstanding due for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csDailySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDailySalesCSV()">Export Daily Sales CSV</button></div>
+ <div class="card"><h3>Daily Sales Report</h3><p class="muted">Daily invoice count, sales, paid amount and outstanding due for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Date</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csDailySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDailySalesCSV()">Export Daily Sales CSV</button></div>\n\n <div class="card"><h3>Weekly Sales Report</h3><p class="muted">Weekly invoice count, sales, paid amount and outstanding due for the selected date range. Weeks run Monday to Sunday.</p><div class="table-wrap"><table><thead><tr><th>Week (Mon–Sun)</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csWeeklySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSWeeklySalesCSV()">Export Weekly Sales CSV</button></div>
 
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
@@ -5101,6 +5101,53 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSDailySales();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSDailySales());
+})();
+</script>
+
+<script id="counterstock-weekly-sales-phase-31">
+(function(){
+ function getWeeklySales(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if(from&&to&&from>to)return null;
+  const groups=new Map();
+  (salesHistory||[]).forEach(inv=>{
+   const date=String(inv.date||"").slice(0,10);
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+   const d=new Date(date+"T00:00:00Z");
+   const day=(d.getUTCDay()+6)%7;
+   d.setUTCDate(d.getUTCDate()-day);
+   const start=d.toISOString().slice(0,10);
+   const endDate=new Date(d);endDate.setUTCDate(endDate.getUTCDate()+6);
+   const end=endDate.toISOString().slice(0,10);
+   const row=groups.get(start)||{start,end,bills:0,total:0,paid:0,due:0};
+   row.bills++;
+   row.total+=Number(inv.grandTotal)||0;
+   row.paid+=Number(inv.amountPaid??inv.grandTotal)||0;
+   row.due+=Number(inv.balanceDue)||0;
+   groups.set(start,row);
+  });
+  return {from,to,rows:Array.from(groups.values()).sort((a,b)=>b.start.localeCompare(a.start))};
+ }
+ window.renderCSWeeklySales=function(){
+  const el=document.getElementById("csWeeklySalesRows");if(!el)return;
+  const data=getWeeklySales();
+  if(!data){el.innerHTML="<tr><td colspan='5'>Please correct the Best Selling Products date range.</td></tr>";return;}
+  el.innerHTML=data.rows.map(row=>"<tr><td>"+escapeHTML(row.start+" to "+row.end)+"</td><td>"+row.bills+"</td><td>"+money(row.total)+"</td><td>"+money(row.paid)+"</td><td>"+money(row.due)+"</td></tr>").join("")||"<tr><td colspan='5'>No weekly sales data available for this period.</td></tr>";
+ };
+ window.exportCSWeeklySalesCSV=function(){
+  const data=getWeeklySales();
+  if(!data){notify("Please correct the date range.","error");return;}
+  if(!data.rows.length){notify("No weekly sales data to export.");return;}
+  const rows=[["From Date","To Date","Week Start","Week End","Invoices","Total Sales","Paid","Due"],...data.rows.map(row=>[data.from||"All",data.to||"All",row.start,row.end,row.bills,row.total.toFixed(2),row.paid.toFixed(2),row.due.toFixed(2)])];
+  const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="counterstock-weekly-sales-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  notify("Weekly Sales CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSWeeklySales();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSWeeklySales());
 })();
 </script>
 </body>
