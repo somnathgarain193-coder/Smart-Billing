@@ -4586,8 +4586,8 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
    const staff=document.getElementById("csStaffTable");if(!staff)return;
    const query=(document.getElementById("csStaffSearch")?.value||"").trim().toLowerCase();
    const role=(document.getElementById("csStaffRoleFilter")?.value||"").toLowerCase();const rows=(csStaff||[]).filter(x=>(!role||String(x.role||"Other").toLowerCase()===role)&&[x.name,x.phone,x.role].some(v=>String(v||"").toLowerCase().includes(query)));
-   staff.innerHTML=rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.phone||"—")}</td><td>${esc(x.role||"Other")}</td><td><button class="btn btn-secondary" onclick="editCSStaff('${esc(x.id)}')">Edit</button> <button class="btn btn-danger" onclick="deleteCSStaff('${esc(x.id)}')">Delete</button></td></tr>`).join("")||(query?'<tr><td colspan="4">No matching staff members.</td></tr>':'<tr><td colspan="4">No staff added.</td></tr>');
-   const count=document.getElementById("csStaffCount");if(count)count.textContent=query?rows.length+" of "+(csStaff||[]).length+" staff members":(csStaff||[]).length+" staff members";
+   staff.innerHTML=rows.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.phone||"—")}</td><td>${esc(x.role||"Other")}</td><td><button class="btn btn-secondary" onclick="editCSStaff('${esc(x.id)}')">Edit</button> <button class="btn btn-danger" onclick="deleteCSStaff('${esc(x.id)}')">Delete</button></td></tr>`).join("")||(query||role?'<tr><td colspan="4">No staff match the selected filters.</td></tr>':'<tr><td colspan="4">No staff added.</td></tr>');
+   const count=document.getElementById("csStaffCount");if(count)count.textContent=(query||role)?rows.length+" of "+(csStaff||[]).length+" staff members match filters":(csStaff||[]).length+" staff members";
   };
   window.renderCSStaffList();
   renderCSTopCustomers();
