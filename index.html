@@ -1058,6 +1058,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="card"><h3>Quarterly Sales Report</h3><p class="muted">Quarterly invoice count, sales, paid amount and outstanding due for the selected date range. Calendar quarters: Jan–Mar, Apr–Jun, Jul–Sep and Oct–Dec.</p><div class="table-wrap"><table><thead><tr><th>Quarter</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csQuarterlySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSQuarterlySalesCSV()">Export Quarterly Sales CSV</button></div>
 
+ <div class="card"><h3>Yearly Sales Report</h3><p class="muted">Yearly invoice count, sales, paid amount and outstanding due for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Year</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csYearlySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSYearlySalesCSV()">Export Yearly Sales CSV</button></div>
+
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -5235,6 +5237,47 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSQuarterlySales();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSQuarterlySales());
+})();
+</script>
+<script id="counterstock-yearly-sales-phase-34">
+(function(){
+ function getYearlySales(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if(from&&to&&from>to)return null;
+  const groups=new Map();
+  (salesHistory||[]).forEach(inv=>{
+   const date=String(inv.date||"").slice(0,10);
+   if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+   const year=Number(date.slice(0,4));
+   const row=groups.get(year)||{year,bills:0,total:0,paid:0,due:0};
+   row.bills++;
+   row.total+=Number(inv.grandTotal)||0;
+   row.paid+=Number(inv.amountPaid??inv.grandTotal)||0;
+   row.due+=Number(inv.balanceDue)||0;
+   groups.set(year,row);
+  });
+  return {from,to,rows:Array.from(groups.values()).sort((a,b)=>b.year-a.year)};
+ }
+ window.renderCSYearlySales=function(){
+  const el=document.getElementById("csYearlySalesRows");if(!el)return;
+  const data=getYearlySales();
+  if(!data){el.innerHTML="<tr><td colspan='5'>Please correct the Best Selling Products date range.</td></tr>";return;}
+  el.innerHTML=data.rows.map(row=>"<tr><td>"+row.year+"</td><td>"+row.bills+"</td><td>"+money(row.total)+"</td><td>"+money(row.paid)+"</td><td>"+money(row.due)+"</td></tr>").join("")||"<tr><td colspan='5'>No yearly sales data available for this period.</td></tr>";
+ };
+ window.exportCSYearlySalesCSV=function(){
+  const data=getYearlySales();
+  if(!data){notify("Please correct the date range.","error");return;}
+  if(!data.rows.length){notify("No yearly sales data to export.");return;}
+  const rows=[["From Date","To Date","Year","Invoices","Total Sales","Paid","Due"],...data.rows.map(row=>[data.from||"All",data.to||"All",row.year,row.bills,row.total.toFixed(2),row.paid.toFixed(2),row.due.toFixed(2)])];
+  const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="counterstock-yearly-sales-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  notify("Yearly Sales CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSYearlySales();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSYearlySales());
 })();
 </script>
 </body>
