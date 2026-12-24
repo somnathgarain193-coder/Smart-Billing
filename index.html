@@ -1616,6 +1616,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   </div>
   <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearHistoryDates()">Clear dates</button><button class="btn btn-secondary" type="button" onclick="exportFilteredSalesHistoryCSV()">Export filtered CSV</button><button class="btn btn-secondary" type="button" onclick="printCSSalesHistory()">Print sales history</button></div>
 
+  <p id="csSalesHistorySummary" class="mt-15" aria-live="polite">Showing 0 bills</p>
   <div class="table-wrap mt-15">
 
    <table>
@@ -3065,8 +3066,9 @@ function clearHistoryDates(){
 function renderHistory(){
  const body=document.getElementById("historyTable");if(!body)return;
  const from=document.getElementById("historyFrom")?.value||"",to=document.getElementById("historyTo")?.value||"";
- if(from&&to&&from>to){body.innerHTML='<tr><td colspan="6">From date cannot be after To date.</td></tr>';return;}
+ if(from&&to&&from>to){const summary=document.getElementById("csSalesHistorySummary");if(summary)summary.textContent="Invalid date range";body.innerHTML='<tr><td colspan="6">From date cannot be after To date.</td></tr>';return;}
  const list=getFilteredSalesHistory();
+ const summary=document.getElementById("csSalesHistorySummary");if(summary){const total=list.reduce((sum,inv)=>sum+(Number(inv.grandTotal)||0),0);summary.textContent=`Showing ${list.length} bill${list.length===1?"":"s"} · Total ${money(total)}`;}
  body.innerHTML=list.map(inv=>`
   <tr>
    <td>${escapeHTML(inv.id)}</td>
