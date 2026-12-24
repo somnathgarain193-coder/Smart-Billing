@@ -1064,6 +1064,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="card"><h3>Sales Return Summary Report</h3><p class="muted">Review returned quantities and refund totals by reason and refund method for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Return Reason</th><th>Refund Method</th><th>Returns</th><th>Items Returned</th><th>Refund Total</th></tr></thead><tbody id="csSalesReturnSummaryRows"><tr><td colspan="5">No return data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSSalesReturnSummaryCSV()">Export Sales Return Summary CSV</button></div>
 
+ <div class="card"><h3>Discount Summary Report</h3><p class="muted">Review item-level and bill-level discounts for invoices in the selected date range.</p><div class="report-grid"><div class="report-box"><p>Gross Sales Before Discounts</p><strong id="csDiscountGross">₹0.00</strong></div><div class="report-box"><p>Item Discounts</p><strong id="csDiscountItems">₹0.00</strong></div><div class="report-box"><p>Bill Discounts</p><strong id="csDiscountBills">₹0.00</strong></div><div class="report-box"><p>Total Discounts</p><strong id="csDiscountTotal">₹0.00</strong></div></div><div class="table-wrap"><table><thead><tr><th>Discount Type</th><th>Invoice Count</th><th>Total Amount</th></tr></thead><tbody id="csDiscountSummaryRows"><tr><td colspan="3">No discount data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDiscountSummaryCSV()">Export Discount Summary CSV</button></div>
+
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -5364,6 +5366,50 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSSalesReturnSummary();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSSalesReturnSummary());
+})();
+</script>
+
+<script id="counterstock-discount-summary-phase-37">
+(function(){
+ function getDiscountSummary(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  const invoices=(salesHistory||[]).filter(inv=>{
+   const date=String(inv.date||"").slice(0,10);
+   return (!from||date>=from)&&(!to||date<=to);
+  });
+  const totals={gross:0,item:0,bill:0};
+  invoices.forEach(inv=>{
+   totals.gross+=Number(inv.grossSubtotal)||0;
+   totals.item+=Number(inv.itemDiscountTotal)||0;
+   totals.bill+=Number(inv.billDiscountTotal)||0;
+  });
+  totals.total=totals.item+totals.bill;
+  const count=invoices.length;
+  const rows=[
+   {type:"Item Discount",count,amount:totals.item},
+   {type:"Bill Discount",count,amount:totals.bill}
+  ];
+  return {from,to,count,totals,rows};
+ }
+ window.renderCSDiscountSummary=function(){
+  const data=getDiscountSummary();if(!data)return;
+  const ids=[["csDiscountGross",data.totals.gross],["csDiscountItems",data.totals.item],["csDiscountBills",data.totals.bill],["csDiscountTotal",data.totals.total]];
+  ids.forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.textContent=money(value);});
+  const el=document.getElementById("csDiscountSummaryRows");if(!el)return;
+  el.innerHTML=data.rows.map(r=>"<tr><td>"+escapeHTML(r.type)+"</td><td>"+r.count+"</td><td>"+money(r.amount)+"</td></tr>").join("");
+ };
+ window.exportCSDiscountSummaryCSV=function(){
+  const data=getDiscountSummary();
+  if(!data){notify("Select a valid date range.","error");return;}
+  const rows=[["From","To","Invoice Count","Gross Sales Before Discounts","Item Discounts","Bill Discounts","Total Discounts"],[data.from||"All",data.to||"All",data.count,data.totals.gross.toFixed(2),data.totals.item.toFixed(2),data.totals.bill.toFixed(2),data.totals.total.toFixed(2)]];
+  downloadCSV("counterstock-discount-summary.csv",rows);
+  notify("Discount Summary CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSDiscountSummary();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSDiscountSummary());
 })();
 </script>
 </body>
