@@ -1614,7 +1614,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <div class="form-group"><label for="historyFrom">From date</label><input id="historyFrom" type="date" onchange="renderHistory()"></div>
    <div class="form-group"><label for="historyTo">To date</label><input id="historyTo" type="date" onchange="renderHistory()"></div>
   </div>
-  <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearHistoryDates()">Clear dates</button><button class="btn btn-secondary" type="button" onclick="exportFilteredSalesHistoryCSV()">Export filtered CSV</button><button class="btn btn-secondary" type="button" onclick="printCSSalesHistory()">Print sales history</button></div>
+  <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearSalesHistoryFilters()">Clear filters</button><button class="btn btn-secondary" type="button" onclick="exportFilteredSalesHistoryCSV()">Export filtered CSV</button><button class="btn btn-secondary" type="button" onclick="printCSSalesHistory()">Print sales history</button></div>
 
   <p id="csSalesHistorySummary" class="mt-15" aria-live="polite">Showing 0 bills</p>
   <div class="table-wrap mt-15">
@@ -3059,9 +3059,9 @@ function getFilteredSalesHistory(){
   return ((inv.id||"").toLowerCase().includes(search)||(inv.customer||"").toLowerCase().includes(search)||(inv.mobile||"").toLowerCase().includes(search))&&(!from||key>=from)&&(!to||key<=to);
  });
 }
-function clearHistoryDates(){
- const from=document.getElementById("historyFrom"),to=document.getElementById("historyTo");
- if(from)from.value="";if(to)to.value="";renderHistory();
+function clearSalesHistoryFilters(){
+ ["historySearch","historyFrom","historyTo"].forEach(id=>{const field=document.getElementById(id);if(field)field.value="";});
+ renderHistory();
 }
 function renderHistory(){
  const body=document.getElementById("historyTable");if(!body)return;
