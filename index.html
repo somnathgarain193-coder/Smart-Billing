@@ -1069,6 +1069,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
  <div class="card"><h3>Customer Payment Collection Summary</h3><p class="muted">Summarize customer due payments by payment method for the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Total Collected</p><strong id="csPaymentCollectionTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csPaymentCollectionRecords">0</strong></div><div class="report-box"><p>Invoices Paid Against</p><strong id="csPaymentCollectionInvoices">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Payment Method</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csPaymentCollectionRows"><tr><td colspan="4">No customer payment records available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSPaymentCollectionSummaryCSV()">Export Payment Collection CSV</button></div>
 <div class="card"><h3>Customer Due Aging Report</h3><p class="muted">View unpaid invoice balances grouped by how long they have remained outstanding. Uses the selected Dashboard invoice date range.</p><div class="report-grid"><div class="report-box"><p>Total Outstanding</p><strong id="csDueAgingTotal">₹0.00</strong></div><div class="report-box"><p>Invoices With Due</p><strong id="csDueAgingInvoices">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Age</th><th>Invoices</th><th>Outstanding Amount</th></tr></thead><tbody id="csDueAgingRows"><tr><td colspan="3">No outstanding dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDueAgingCSV()">Export Due Aging CSV</button></div>
 
+<div class="card"><h3>Daily Customer Due Payment Trend</h3><p class="muted">Track customer due payments collected each day within the selected Dashboard date range.</p><div class="report-grid"><div class="report-box"><p>Collection Days</p><strong id="csDuePaymentTrendDays">0</strong></div><div class="report-box"><p>Total Collected</p><strong id="csDuePaymentTrendTotal">₹0.00</strong></div><div class="report-box"><p>Payment Records</p><strong id="csDuePaymentTrendRecords">0</strong></div></div><div class="table-wrap"><table><thead><tr><th>Payment Date</th><th>Payment Records</th><th>Invoices</th><th>Collected Amount</th></tr></thead><tbody id="csDuePaymentTrendRows"><tr><td colspan="4">No due payments in this date range.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSDuePaymentTrendCSV()">Export Daily Due Payment CSV</button></div>
 <div class="card"><h3>Customer Outstanding Summary</h3><p class="muted">View each customer's total unpaid invoice balance for the selected Dashboard invoice date range.</p><div class="report-grid"><div class="report-box"><p>Customers With Due</p><strong id="csCustomerOutstandingCount">0</strong></div><div class="report-box"><p>Total Outstanding</p><strong id="csCustomerOutstandingTotal">₹0.00</strong></div></div><div class="table-wrap"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Due Invoices</th><th>Outstanding Amount</th><th>Latest Invoice</th></tr></thead><tbody id="csCustomerOutstandingRows"><tr><td colspan="5">No outstanding dues.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSCustomerOutstandingCSV()">Export Customer Outstanding CSV</button></div>
 
 
@@ -5546,6 +5547,47 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSCustomerOutstanding();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSCustomerOutstanding());
+})();
+</script>
+
+
+<script id="counterstock-daily-due-payment-trend-phase-41">
+(function(){
+ function getTrend(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  const groups=new Map();let total=0,records=0;
+  (salesHistory||[]).forEach(inv=>{
+   (Array.isArray(inv.duePayments)?inv.duePayments:[]).forEach(payment=>{
+    const date=String(payment.date||"").slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(from&&date<from)||(to&&date>to))return;
+    const amount=Number(payment.amount)||0;if(amount<=0)return;
+    const row=groups.get(date)||{date,records:0,amount:0,invoices:new Set()};
+    row.records++;row.amount+=amount;row.invoices.add(String(inv.id||inv.invoiceNo||inv.date||"unknown"));
+    groups.set(date,row);total+=amount;records++;
+   });
+  });
+  const rows=Array.from(groups.values()).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>({...r,invoices:r.invoices.size}));
+  return {from,to,total,records,rows};
+ }
+ window.renderCSDuePaymentTrend=function(){
+  const data=getTrend();if(!data)return;
+  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
+  set("csDuePaymentTrendDays",String(data.rows.length));set("csDuePaymentTrendTotal",money(data.total));set("csDuePaymentTrendRecords",String(data.records));
+  const body=document.getElementById("csDuePaymentTrendRows");if(!body)return;
+  body.innerHTML=data.rows.map(r=>"<tr><td>"+r.date+"</td><td>"+r.records+"</td><td>"+r.invoices+"</td><td>"+money(r.amount)+"</td></tr>").join("")||"<tr><td colspan='4'>No due payments in this date range.</td></tr>";
+ };
+ window.exportCSDuePaymentTrendCSV=function(){
+  const data=getTrend();if(!data){notify("Select a valid Dashboard date range.", "error");return;}
+  const rows=[["From Date","To Date","Payment Date","Payment Records","Invoices","Collected Amount"]];
+  data.rows.forEach(r=>rows.push([data.from||"All",data.to||"All",r.date,r.records,r.invoices,r.amount.toFixed(2)]));
+  if(!data.rows.length)rows.push([data.from||"All",data.to||"All","No records",0,0,"0.00"]);
+  downloadCSV("counterstock-daily-due-payment-trend.csv",rows);notify("Daily Due Payment Trend CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSDuePaymentTrend();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSDuePaymentTrend());
 })();
 </script>
 
