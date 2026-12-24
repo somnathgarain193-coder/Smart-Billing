@@ -3570,9 +3570,12 @@ async function restoreBackup(){
   backup=JSON.parse(await file.text());
   if(!backup||!Array.isArray(backup.products)||!Array.isArray(backup.salesHistory)||!backup.shopDetails||typeof backup.shopDetails!=="object"||Array.isArray(backup.shopDetails))throw new Error("Invalid backup file: required data is missing.");
   for(const k of ["csExpenses","csStockHistory","csStaff","csSuppliers","csPurchases"])if(backup[k]!==undefined&&!Array.isArray(backup[k]))throw new Error("Invalid backup list: "+k);
+  if(backup.userProfile!==undefined&&(!backup.userProfile||typeof backup.userProfile!=="object"||Array.isArray(backup.userProfile)))throw new Error("Invalid backup profile data.");
   if(backup.products.length>50000||backup.salesHistory.length>100000)throw new Error("Backup record count is too large.");
+  for(const k of ["csExpenses","csStockHistory","csStaff","csSuppliers","csPurchases"])if((backup[k]||[]).length>100000)throw new Error("Backup record count is too large: "+k);
  }catch(e){notify(e.message||"Invalid backup file","error");return;}
- const ok=await askConfirm("Backup date: "+(backup.backupDate||"unknown")+". Current shop data will be replaced. A fresh backup will be downloaded automatically first. Continue?","Safe Restore");
+ const summary=["Products: "+backup.products.length,"Sales invoices: "+backup.salesHistory.length,"Expenses: "+(backup.csExpenses||[]).length,"Stock history: "+(backup.csStockHistory||[]).length,"Staff: "+(backup.csStaff||[]).length,"Suppliers: "+(backup.csSuppliers||[]).length,"Purchases: "+(backup.csPurchases||[]).length].join("\\n");
+ const ok=await askConfirm("Backup date: "+(backup.backupDate||"unknown")+"\\n\\n"+summary+"\\n\\nCurrent shop data will be replaced. A fresh backup will be downloaded automatically first. Continue?","Review Backup Before Restore");
  if(!ok)return;
  downloadBackup();
  const old={products,salesHistory,shopDetails,userProfile,csExpenses,csStockHistory,csStaff,csSuppliers,csPurchases};
