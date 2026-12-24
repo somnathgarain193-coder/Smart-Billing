@@ -1060,6 +1060,8 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
 
  <div class="card"><h3>Yearly Sales Report</h3><p class="muted">Yearly invoice count, sales, paid amount and outstanding due for the selected date range.</p><div class="table-wrap"><table><thead><tr><th>Year</th><th>Invoices</th><th>Total Sales</th><th>Paid</th><th>Due</th></tr></thead><tbody id="csYearlySalesRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSYearlySalesCSV()">Export Yearly Sales CSV</button></div>
 
+ <div class="card"><h3>Sales Growth Report</h3><p class="muted">Compare sales with the previous calendar period using the selected date range. Shows current and previous period sales, difference and growth rate.</p><div class="table-wrap"><table><thead><tr><th>Period</th><th>Current Sales</th><th>Previous Sales</th><th>Difference</th><th>Growth</th></tr></thead><tbody id="csSalesGrowthRows"><tr><td colspan="5">No sales data available.</td></tr></tbody></table></div><button class="btn btn-secondary" type="button" onclick="exportCSSalesGrowthCSV()">Export Sales Growth CSV</button></div>
+
  <div class="card" id="csSmartAlerts"><h3>🔔 Smart Notifications</h3><div id="csSmartAlertList"><p class="muted">Alerts will appear here.</p></div></div>
 
  <div class="card" id="lowStockCard">
@@ -5278,6 +5280,49 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const original=window.renderBestSelling;
  if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSYearlySales();return result;};
  document.addEventListener("DOMContentLoaded",()=>window.renderCSYearlySales());
+})();
+</script>
+<script id="counterstock-sales-growth-report-phase-35">
+(function(){
+ function getSalesGrowth(){
+  const from=document.getElementById("bestSellingFromDate")?.value||"";
+  const to=document.getElementById("bestSellingToDate")?.value||"";
+  if((from&&!to)||(!from&&to)||(from&&to&&from>to))return null;
+  if(!from&&!to)return {from,to,rows:[]};
+  const start=new Date(from+"T00:00:00Z"),finish=new Date(to+"T00:00:00Z");
+  if(!Number.isFinite(start.getTime())||!Number.isFinite(finish.getTime()))return null;
+  const span=finish.getTime()-start.getTime()+86400000;
+  const previousEnd=new Date(start.getTime()-86400000);
+  const previousStart=new Date(start.getTime()-span);
+  const prevFrom=previousStart.toISOString().slice(0,10),prevTo=previousEnd.toISOString().slice(0,10);
+  const sum=(a,b)=>(salesHistory||[]).reduce((total,inv)=>{
+   const date=String(inv.date||"").slice(0,10);
+   return date>=a&&date<=b?total+(Number(inv.grandTotal)||0):total;
+  },0);
+  const current=sum(from,to),previous=sum(prevFrom,prevTo),difference=current-previous;
+  return {from,to,prevFrom,prevTo,rows:[{current,previous,difference,growth:previous?difference/previous*100:null}]};
+ }
+ window.renderCSSalesGrowth=function(){
+  const el=document.getElementById("csSalesGrowthRows");if(!el)return;
+  const data=getSalesGrowth();
+  if(!data){el.innerHTML="<tr><td colspan='5'>Select both valid From and To dates.</td></tr>";return;}
+  if(!data.rows.length){el.innerHTML="<tr><td colspan='5'>Select a date range to compare sales growth.</td></tr>";return;}
+  const r=data.rows[0],pct=r.growth===null?"N/A":r.growth.toFixed(1)+"%";
+  el.innerHTML="<tr><td>"+escapeHTML(data.from+" to "+data.to)+"</td><td>"+money(r.current)+"</td><td>"+money(r.previous)+"</td><td>"+money(r.difference)+"</td><td>"+pct+"</td></tr>";
+ };
+ window.exportCSSalesGrowthCSV=function(){
+  const data=getSalesGrowth();
+  if(!data){notify("Select both valid From and To dates.","error");return;}
+  if(!data.rows.length){notify("Select a date range before exporting.");return;}
+  const r=data.rows[0],rows=[["Current From","Current To","Previous From","Previous To","Current Sales","Previous Sales","Difference","Growth Percent"],[data.from,data.to,data.prevFrom,data.prevTo,r.current.toFixed(2),r.previous.toFixed(2),r.difference.toFixed(2),r.growth===null?"N/A":r.growth.toFixed(1)]];
+  const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="counterstock-sales-growth-report.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  notify("Sales Growth CSV exported.");
+ };
+ const original=window.renderBestSelling;
+ if(typeof original==="function")window.renderBestSelling=function(){const result=original.apply(this,arguments);window.renderCSSalesGrowth();return result;};
+ document.addEventListener("DOMContentLoaded",()=>window.renderCSSalesGrowth());
 })();
 </script>
 </body>
