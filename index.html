@@ -182,6 +182,18 @@ textarea{
  color:#173b67;
 }
 
+.cs-payment-status{
+ display:inline-block;
+ padding:4px 9px;
+ border-radius:999px;
+ font-size:12px;
+ font-weight:700;
+ white-space:nowrap;
+}
+.cs-payment-status-paid{background:#dcfce7;color:#166534;}
+.cs-payment-status-partial{background:#fef3c7;color:#92400e;}
+.cs-payment-status-due{background:#fee2e2;color:#991b1b;}
+
 .button-row{
  display:flex;
  flex-wrap:wrap;
@@ -3085,7 +3097,7 @@ function renderHistory(){
    <td>${money(inv.grandTotal)}</td>
    <td>${money(inv.amountPaid||0)}</td>
    <td>${money(inv.balanceDue||0)}</td>
-   <td>${(()=>{const paid=Math.max(0,Number(inv.amountPaid)||0),due=Math.max(0,Number(inv.balanceDue)||0);return due>0.005?(paid>0.005?"Partially Paid":"Due"):"Paid";})()}</td>
+   <td>${(()=>{const paid=Math.max(0,Number(inv.amountPaid)||0),due=Math.max(0,Number(inv.balanceDue)||0);const status=due>0.005?(paid>0.005?"Partially Paid":"Due"):"Paid";const cls=status==="Paid"?"paid":status==="Due"?"due":"partial";return `<span class="cs-payment-status cs-payment-status-${cls}">${status}</span>`;})()}</td>
    <td><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="viewInvoice('${escapeHTML(inv.id)}')">View</button><button class="btn btn-success" onclick="reprintInvoice('${escapeHTML(inv.id)}')">Reprint</button><button class="btn btn-light" onclick="startSaleReturn('${escapeHTML(inv.id)}')">Return / Refund</button><button class="btn btn-light" onclick="startSaleExchange('${escapeHTML(inv.id)}')">Exchange</button></div></td>
   </tr>
  `).join("")||'<tr><td colspan="8">No matching sales found.</td></tr>';
