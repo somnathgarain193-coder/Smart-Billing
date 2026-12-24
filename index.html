@@ -1613,6 +1613,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   <div class="form-grid mt-15">
    <div class="form-group"><label for="historyFrom">From date</label><input id="historyFrom" type="date" onchange="renderHistory()"></div>
    <div class="form-group"><label for="historyTo">To date</label><input id="historyTo" type="date" onchange="renderHistory()"></div>
+   <div class="form-group"><label for="historyPaymentStatus">Payment status</label><select id="historyPaymentStatus" onchange="renderHistory()"><option value="all">All payments</option><option value="paid">Paid</option><option value="partial">Partially paid</option><option value="due">Due</option></select></div>
   </div>
   <div class="button-row"><button class="btn btn-secondary" type="button" onclick="clearSalesHistoryFilters()">Clear filters</button><button class="btn btn-secondary" type="button" onclick="exportFilteredSalesHistoryCSV()">Export filtered CSV</button><button class="btn btn-secondary" type="button" onclick="printCSSalesHistory()">Print sales history</button></div>
 
@@ -3055,14 +3056,17 @@ function getFilteredSalesHistory(){
  const search=(document.getElementById("historySearch")?.value||"").toLowerCase();
  const from=document.getElementById("historyFrom")?.value||"";
  const to=document.getElementById("historyTo")?.value||"";
+ const paymentStatus=document.getElementById("historyPaymentStatus")?.value||"all";
  return [...(salesHistory||[])].reverse().filter(inv=>{
   const d=new Date(inv.date);
   const key=Number.isNaN(d.getTime())?"":d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  return ((inv.id||"").toLowerCase().includes(search)||(inv.customer||"").toLowerCase().includes(search)||(inv.mobile||"").toLowerCase().includes(search))&&(!from||key>=from)&&(!to||key<=to);
+  const paid=Math.max(0,Number(inv.amountPaid)||0),due=Math.max(0,Number(inv.balanceDue)||0);
+  const status=due>0.005?(paid>0.005?"partial":"due"):"paid";
+  return ((inv.id||"").toLowerCase().includes(search)||(inv.customer||"").toLowerCase().includes(search)||(inv.mobile||"").toLowerCase().includes(search))&&(!from||key>=from)&&(!to||key<=to)&&(paymentStatus==="all"||status===paymentStatus);
  });
 }
 function clearSalesHistoryFilters(){
- ["historySearch","historyFrom","historyTo"].forEach(id=>{const field=document.getElementById(id);if(field)field.value="";});
+ ["historySearch","historyFrom","historyTo","historyPaymentStatus"].forEach(id=>{const field=document.getElementById(id);if(field)field.value=id==="historyPaymentStatus"?"all":"";});
  renderHistory();
 }
 function renderHistory(){
