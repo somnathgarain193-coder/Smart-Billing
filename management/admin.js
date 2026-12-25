@@ -112,11 +112,14 @@ function openUserDetails(uid){
  body.querySelector("[data-modal-plan]").addEventListener("click",async e=>{const b=e.currentTarget;await activatePlan(uid,(plan.status||plan.startsAt||plan.expiresAt)?"renew":"first",b);openUserDetails(uid);});
  body.querySelector("[data-modal-refresh]").addEventListener("click",async()=>{await refreshAll();openUserDetails(uid);});
 }
+let userDisplayLimit=25;
 function renderUsers(){
  const q=$("userSearch").value.trim().toLowerCase(),filter=$("userStatusFilter").value;
  const list=users.filter(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{},sub=subscriptions[uid]||{},blocked=accountControls[uid]?.blocked===true;const match=[uid,shop.name,owner.name,owner.email,owner.phone,owner.mobile,owner.mobileNumber,data.email].join(" ").toLowerCase().includes(q);const ok=filter==="blocked"?blocked:filter==="active"?isPaidActive(sub):filter==="expired"?(sub.status==="EXPIRED"||(sub.status==="PAID"&&expiry(sub)<=Date.now())):filter==="no-plan"?!sub.status:true;return match&&ok;});
- $("usersTable").innerHTML=list.length?list.map(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return '<article class="users-table-card"><div class="users-card-main"><span class="users-card-icon">🏪</span><div class="users-card-copy"><strong>'+esc(shop.name||"Shop name not set")+'</strong><div class="owner-line"><span>👤</span><span>Owner: '+esc(owner.name||"Not provided")+'</span></div></div></div><button type="button" data-open-user="'+esc(uid)+'">👁️ User Details</button></article>';}).join(""):'<p class="empty">No matching users.</p>';
+ const shown=list.slice(0,userDisplayLimit);
+ $("usersTable").innerHTML=list.length?'<p class="muted" aria-live="polite">Showing '+shown.length+' of '+list.length+' matching users</p>'+shown.map(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return '<article class="users-table-card"><div class="users-card-main"><span class="users-card-icon">🏪</span><div class="users-card-copy"><strong>'+esc(shop.name||"Shop name not set")+'</strong><div class="owner-line"><span>👤</span><span>Owner: '+esc(owner.name||"Not provided")+'</span></div></div></div><button type="button" data-open-user="'+esc(uid)+'">👁️ User Details</button></article>';}).join("")+(list.length>shown.length?'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="usersLoadMore" class="secondary">Load 25 more ('+(list.length-shown.length)+' remaining)</button></div>':''):'<p class="empty">No matching users.</p>';
  $("usersTable").querySelectorAll("[data-open-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.openUser)));
+ const more=$("usersLoadMore");if(more)more.addEventListener("click",()=>{userDisplayLimit+=25;renderUsers();});
 }
 async function activatePlan(uid,kind,button){
  const amount=kind==="first"?(Number(appSettings.firstYearPrice)||449):(Number(appSettings.renewalPrice)||599), label=kind==="first"?"First annual subscription":"Annual renewal";
@@ -203,8 +206,8 @@ $("clearAnnouncement").addEventListener("click",async()=>{try{const changes={};f
 $("backToDashboard").addEventListener("click",()=>{$("adminWorkspace").classList.add("hidden");$("dashboardHome").classList.remove("hidden");$("userDetailsModal").classList.add("hidden");});
 $("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classList.add("hidden"));
 $("userDetailsModal").addEventListener("click",e=>{if(e.target.id==="userDetailsModal")e.currentTarget.classList.add("hidden");});
-$("userSearch").addEventListener("input",renderUsers);
-$("userStatusFilter").addEventListener("change",renderUsers);
+$("userSearch").addEventListener("input",()=>{userDisplayLimit=25;renderUsers();});
+$("userStatusFilter").addEventListener("change",()=>{userDisplayLimit=25;renderUsers();});
 $("subscriptionSearch").addEventListener("input",renderSubscriptions);
 $("subscriptionFilter").addEventListener("change",renderSubscriptions);
 $("ticketsSearch").addEventListener("input",renderTickets);
