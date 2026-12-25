@@ -131,8 +131,15 @@ async function activatePlan(uid,kind,button){
 }
 function renderSubscriptions(){const q=$("subscriptionSearch").value.trim().toLowerCase(),filter=$("subscriptionFilter").value;const rows=users.map(({uid,data})=>{const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{};return {uid,shop:shop.name||"Shop name not set",owner:owner.name||"Not provided",status:s.status||"NO PLAN",expiry:expiry(s),active:isPaidActive(s)};}).filter(r=>[r.uid,r.shop,r.owner].join(" ").toLowerCase().includes(q)).filter(r=>filter==="active"?r.active:filter==="expired"?(r.status==="EXPIRED"||(r.status==="PAID"&&r.expiry<=Date.now())):filter==="pending"?!r.active:true);$("subscriptionsList").innerHTML=rows.length?'<div class="tablewrap"><table><thead><tr><th>Shop / Owner</th><th>Status</th><th>Expiry</th><th>Action</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><strong>'+esc(r.shop)+'</strong><br>'+esc(r.owner)+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.expiry?date(r.expiry):"Not set")+'</td><td><button type="button" data-sub-user="'+esc(r.uid)+'">User Details</button></td></tr>').join("")+'</tbody></table></div>':'<p class="empty">No users found.</p>';$("subscriptionsList").querySelectorAll("[data-sub-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.subUser)));}
 function renderTickets(){
- tickets.sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
- $("ticketsList").innerHTML=tickets.length?tickets.map(t=>{
+ const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all";
+ const visible=tickets.filter(t=>{
+  const status=String(t.status||"Pending").trim().toLowerCase();
+  const searchable=[t.ticketId,t.subject,t.shopName,t.ownerName,t.ownerEmail,t.category,t.description,...Object.values(t.messages||{}).map(m=>m?.text)].join(" ").toLowerCase();
+  const matchesText=!q||searchable.includes(q);
+  const matchesStatus=filter==="all"||(filter==="open"&&!["resolved","closed"].includes(status))||(filter==="pending"&&status==="pending")||(filter==="in-progress"&&status==="in progress")||(filter==="resolved"&&["resolved","closed"].includes(status));
+  return matchesText&&matchesStatus;
+ }).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
+ $("ticketsList").innerHTML=visible.length?visible.map(t=>{
   const messages=Object.values(t.messages||{}).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
   const attachments=Array.isArray(t.attachments)?t.attachments:[];
   return '<article class="ticket"><strong>'+esc(t.subject||"Support request")+'</strong><p class="muted">'+esc(t.shopName||"Shop")+' · '+esc(t.ownerName||"Owner")+' · '+esc(t.ownerEmail||"")+' · '+esc(date(t.createdAt))+'</p><p><strong>Category:</strong> '+esc(t.category||"Other")+'</p><p style="white-space:pre-wrap">'+esc(t.description||"")+'</p>'+
@@ -141,7 +148,7 @@ function renderTickets(){
    '<div class="ticket"><strong>Conversation</strong>'+(messages.length?messages.map(msg=>'<p style="white-space:pre-wrap"><strong>'+esc(msg.senderRole==="admin"?"Support Team":"User")+'</strong> · '+esc(date(msg.createdAt))+'<br>'+esc(msg.text||"")+'</p>').join(""):'<p class="muted">No replies yet.</p>')+'</div>'+
    '<textarea data-reply-text="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" rows="3" maxlength="2000" placeholder="Write a reply to the user…" aria-label="Reply to '+esc(t.subject||"support ticket")+'"></textarea><p class="muted" data-reply-feedback="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" role="status" aria-live="polite"></p>'+
    '<div class="actions"><button data-send-reply="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'">Send Reply</button><button data-ticket-status="In Progress" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">In Progress</button><button class="success" data-ticket-status="Resolved" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Resolve</button><button class="secondary" data-ticket-status="Pending" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Reopen</button></div></article>';
- }).join(""):'<p class="empty">No support tickets found.</p>';
+ }).join(""):'<p class="empty">No support tickets match the current search or status filter.</p>';
  $("ticketsList").querySelectorAll("[data-ticket-status]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await update(ref(db,"supportTickets/"+b.dataset.uid+"/"+b.dataset.id),{status:b.dataset.ticketStatus,updatedAt:Date.now(),updatedBy:admin.uid});logActivity("Support ticket status changed",b.dataset.id+" · "+b.dataset.ticketStatus);await refreshAll();}catch(e){console.error(e);setNotice("Ticket update failed. Check database permissions.",true);}finally{b.disabled=false;}}));
  $("ticketsList").querySelectorAll("[data-send-reply]").forEach(b=>b.addEventListener("click",async()=>{
   const uid=b.dataset.uid,id=b.dataset.sendReply,field=$("ticketsList").querySelector('[data-reply-text="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),feedback=$("ticketsList").querySelector('[data-reply-feedback="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),message=field?.value.trim();
@@ -192,5 +199,7 @@ $("userSearch").addEventListener("input",renderUsers);
 $("userStatusFilter").addEventListener("change",renderUsers);
 $("subscriptionSearch").addEventListener("input",renderSubscriptions);
 $("subscriptionFilter").addEventListener("change",renderSubscriptions);
+$("ticketsSearch").addEventListener("input",renderTickets);
+$("ticketsStatusFilter").addEventListener("change",renderTickets);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
 $("clearActivity").addEventListener("click",()=>{if(!confirm("Clear the activity log stored on this device?"))return;activityLog=[];try{localStorage.removeItem(ACTIVITY_KEY);}catch{}renderActivity();});
