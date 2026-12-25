@@ -209,5 +209,5 @@ $("subscriptionFilter").addEventListener("change",renderSubscriptions);
 $("ticketsSearch").addEventListener("input",renderTickets);
 $("ticketsStatusFilter").addEventListener("change",renderTickets);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
-$("activitySearch").addEventListener("input",renderActivity);$("activityTypeFilter").addEventListener("change",renderActivity);$("activityDateFilter").addEventListener("change",renderActivity);$("exportActivity").addEventListener("click",exportActivityCSV);
+$("activitySearch").addEventListener("input",renderActivity);$("activityTypeFilter").addEventListener("change",renderActivity);$("activityDateFilter").addEventListener("change",renderActivity);$("exportActivity").addEventListener("click",exportActivityCSV);$("resetActivityFilters").addEventListener("click",()=>{$("activitySearch").value="";$("activityTypeFilter").value="all";$("activityDateFilter").value="all";renderActivity();setNotice("Activity filters reset.");});
 $("clearActivity").addEventListener("click",()=>{if(!confirm("Clear the activity log stored on this device?"))return;activityLog=[];try{localStorage.removeItem(ACTIVITY_KEY);}catch{}renderActivity();});
