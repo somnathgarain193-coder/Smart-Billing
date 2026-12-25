@@ -113,10 +113,20 @@ function openUserDetails(uid){
  body.querySelector("[data-modal-refresh]").addEventListener("click",async()=>{await refreshAll();openUserDetails(uid);});
 }
 let userDisplayLimit=25;
-function renderUsers(){
+function getFilteredUsers(){
  const q=$("userSearch").value.trim().toLowerCase(),filter=$("userStatusFilter").value;
- const list=users.filter(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{},sub=subscriptions[uid]||{},blocked=accountControls[uid]?.blocked===true;const match=[uid,shop.name,owner.name,owner.email,owner.phone,owner.mobile,owner.mobileNumber,data.email].join(" ").toLowerCase().includes(q);const ok=filter==="blocked"?blocked:filter==="active"?isPaidActive(sub):filter==="expired"?(sub.status==="EXPIRED"||(sub.status==="PAID"&&expiry(sub)<=Date.now())):filter==="no-plan"?!sub.status:true;return match&&ok;});
- const shown=list.slice(0,userDisplayLimit);
+ return users.filter(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{},sub=subscriptions[uid]||{},blocked=accountControls[uid]?.blocked===true;const match=[uid,shop.name,owner.name,owner.email,owner.phone,owner.mobile,owner.mobileNumber,data.email].join(" ").toLowerCase().includes(q);const ok=filter==="blocked"?blocked:filter==="active"?isPaidActive(sub):filter==="expired"?(sub.status==="EXPIRED"||(sub.status==="PAID"&&expiry(sub)<=Date.now())):filter==="no-plan"?!sub.status:true;return match&&ok;});
+}
+function exportUsersCSV(){
+ const rows=getFilteredUsers();
+ if(!rows.length){setNotice("No users match the current search and filters.",true);return;}
+ const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=["User ID,Shop name,Owner name,Email,Phone,Country,Country code,Country ISO,Registration date,Subscription status,Subscription expiry,Account status,Subscription required",...rows.map(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{},sub=subscriptions[uid]||{},control=accountControls[uid]||{};return [uid,shop.name,owner.name,owner.email||data.email,owner.phone||owner.mobile||owner.mobileNumber,owner.country||data.country,owner.countryCode||data.countryCode,owner.countryISO||owner.countryIso||data.countryISO||data.countryIso,date(owner.createdAt||owner.registeredAt||data.createdAt||data.registeredAt||data.registrationDate),sub.status||"No plan",sub.expiresAt?date(sub.expiresAt):"",control.blocked===true?"Blocked":"Active",control.subscriptionRequired===false?"No":"Yes"].map(cell).join(",");})].join("\\r\\n");
+ const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-users-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered user record(s) as CSV.");
+}
+
+function renderUsers(){
+ const list=getFilteredUsers(),shown=list.slice(0,userDisplayLimit);
  $("usersTable").innerHTML=list.length?'<p class="muted" aria-live="polite">Showing '+shown.length+' of '+list.length+' matching users</p>'+shown.map(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{};return '<article class="users-table-card"><div class="users-card-main"><span class="users-card-icon">🏪</span><div class="users-card-copy"><strong>'+esc(shop.name||"Shop name not set")+'</strong><div class="owner-line"><span>👤</span><span>Owner: '+esc(owner.name||"Not provided")+'</span></div></div></div><button type="button" data-open-user="'+esc(uid)+'">👁️ User Details</button></article>';}).join("")+(list.length>shown.length?'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="usersLoadMore" class="secondary">Load 25 more ('+(list.length-shown.length)+' remaining)</button></div>':''):'<p class="empty">No matching users.</p>';
  $("usersTable").querySelectorAll("[data-open-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.openUser)));
  const more=$("usersLoadMore");if(more)more.addEventListener("click",()=>{userDisplayLimit+=25;renderUsers();});
@@ -209,6 +219,7 @@ $("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classLi
 $("userDetailsModal").addEventListener("click",e=>{if(e.target.id==="userDetailsModal")e.currentTarget.classList.add("hidden");});
 $("userSearch").addEventListener("input",()=>{userDisplayLimit=25;renderUsers();});
 $("userStatusFilter").addEventListener("change",()=>{userDisplayLimit=25;renderUsers();});
+$("exportUsers").addEventListener("click",exportUsersCSV);
 $("subscriptionSearch").addEventListener("input",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});
 $("subscriptionFilter").addEventListener("change",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});
 $("ticketsSearch").addEventListener("input",renderTickets);
