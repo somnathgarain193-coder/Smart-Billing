@@ -122,7 +122,7 @@ function exportUsersCSV(){
  if(!rows.length){setNotice("No users match the current search and filters.",true);return;}
  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
  const csv=["User ID,Shop name,Owner name,Email,Phone,Country,Country code,Country ISO,Registration date,Subscription status,Subscription expiry,Account status,Subscription required",...rows.map(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{},sub=subscriptions[uid]||{},control=accountControls[uid]||{};return [uid,shop.name,owner.name,owner.email||data.email,owner.phone||owner.mobile||owner.mobileNumber,owner.country||data.country,owner.countryCode||data.countryCode,owner.countryISO||owner.countryIso||data.countryISO||data.countryIso,date(owner.createdAt||owner.registeredAt||data.createdAt||data.registeredAt||data.registrationDate),sub.status||"No plan",sub.expiresAt?date(sub.expiresAt):"",control.blocked===true?"Blocked":"Active",control.subscriptionRequired===false?"No":"Yes"].map(cell).join(",");})].join("\r\n");
- const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-users-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered user record(s) as CSV.");
+ const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-users-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered user record(s) as CSV.");
 }
 
 function renderUsers(){
@@ -184,7 +184,7 @@ function exportTicketsCSV(){
   const lastActivityAt=Math.max(Number(t.updatedAt)||0,lastMessageAt,Number(t.createdAt)||0);
   const conversation=messages.map(m=>(m.senderRole==="admin"?"Support Team":"User")+" ["+date(m.createdAt)+"]: "+String(m.text||"")).join("\n");
   return [t.ticketId,t.uid,t.shopName,t.ownerName,t.ownerEmail,t.subject,t.category,t.status||"Pending",t.description,date(t.createdAt),date(lastActivityAt),messages.length,conversation].map(cell).join(",");
- })].join("\\r\\n");
+ })].join("\r\n");
  const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="counterstock-support-tickets-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  setNotice("Exported "+rows.length+" filtered support ticket(s) with conversation history as CSV.");
