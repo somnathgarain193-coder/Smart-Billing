@@ -168,14 +168,14 @@ function renderSubscriptions(){
  $("subscriptionsList").querySelectorAll("[data-sub-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.subUser)));const more=$("subscriptionsLoadMore");if(more)more.addEventListener("click",()=>{subscriptionDisplayLimit+=25;renderSubscriptions();});
 }
 function exportTicketsCSV(){
- const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all";
+ const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all",range=$("ticketsDateFilter")?.value||"all",cutoff=ticketDateCutoff(range);
  const rows=tickets.filter(t=>{
   const status=String(t.status||"Pending").trim().toLowerCase();
   const searchable=[t.ticketId,t.subject,t.shopName,t.ownerName,t.ownerEmail,t.category,t.description,...Object.values(t.messages||{}).map(m=>m?.text)].join(" ").toLowerCase();
   const matchesText=!q||searchable.includes(q);
   const matchesStatus=filter==="all"||(filter==="open"&&!["resolved","closed"].includes(status))||(filter==="pending"&&status==="pending")||(filter==="in-progress"&&status==="in progress")||(filter==="resolved"&&["resolved","closed"].includes(status));
-  return matchesText&&matchesStatus;
- }).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
+  return matchesText&&matchesStatus&&(!cutoff||ticketTimestamp(t)>=cutoff);
+ }).sort((a,b)=>(Number(b.updatedAt)||ticketTimestamp(b))-(Number(a.updatedAt)||ticketTimestamp(a)));
  if(!rows.length){setNotice("No support tickets match the current search and status filter.",true);return;}
  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
  const csv=["Ticket ID,User ID,Shop name,Owner name,Owner email,Subject,Category,Status,Description,Created,Last activity,Message count,Conversation",...rows.map(t=>{
@@ -190,18 +190,20 @@ function exportTicketsCSV(){
  setNotice("Exported "+rows.length+" filtered support ticket(s) with conversation history as CSV.");
 }
 
+function ticketTimestamp(t){let n=Number(t?.createdAt)||Date.parse(t?.createdAt)||0;if(n>0&&n<1e12)n*=1000;return n;}
+function ticketDateCutoff(range){if(range==="today"){const d=new Date();d.setHours(0,0,0,0);return d.getTime();}return range==="7"?Date.now()-7*86400000:range==="30"?Date.now()-30*86400000:0;}
 let ticketDisplayLimit=25;
 function renderTickets(){
  const summary=$("ticketStatusSummary");
  if(summary){const counts={all:tickets.length,open:0,pending:0,inProgress:0,resolved:0};tickets.forEach(t=>{const s=String(t.status||"Pending").trim().toLowerCase();if(["resolved","closed"].includes(s))counts.resolved++;else counts.open++;if(s==="pending")counts.pending++;if(s==="in progress")counts.inProgress++;});summary.innerHTML=[["All tickets",counts.all],["Open",counts.open],["Pending",counts.pending],["In progress",counts.inProgress],["Resolved / Closed",counts.resolved]].map(([label,count])=>"<div class=\"stat\"><small>"+label+"</small><strong>"+count+"</strong></div>").join("");}
- const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all";
+ const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all",range=$("ticketsDateFilter")?.value||"all",cutoff=ticketDateCutoff(range);
  const filtered=tickets.filter(t=>{
   const status=String(t.status||"Pending").trim().toLowerCase();
   const searchable=[t.ticketId,t.subject,t.shopName,t.ownerName,t.ownerEmail,t.category,t.description,...Object.values(t.messages||{}).map(m=>m?.text)].join(" ").toLowerCase();
   const matchesText=!q||searchable.includes(q);
   const matchesStatus=filter==="all"||(filter==="open"&&!["resolved","closed"].includes(status))||(filter==="pending"&&status==="pending")||(filter==="in-progress"&&status==="in progress")||(filter==="resolved"&&["resolved","closed"].includes(status));
-  return matchesText&&matchesStatus;
- }).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
+  return matchesText&&matchesStatus&&(!cutoff||ticketTimestamp(t)>=cutoff);
+ }).sort((a,b)=>(Number(b.updatedAt)||ticketTimestamp(b))-(Number(a.updatedAt)||ticketTimestamp(a)));
  const visible=filtered.slice(0,ticketDisplayLimit);
  $("ticketsList").innerHTML=visible.length?visible.map(t=>{
   const messages=Object.values(t.messages||{}).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
@@ -214,7 +216,7 @@ function renderTickets(){
    '<div class="ticket"><strong>Conversation</strong>'+(messages.length?messages.map(msg=>'<p style="white-space:pre-wrap"><strong>'+esc(msg.senderRole==="admin"?"Support Team":"User")+'</strong> · '+esc(date(msg.createdAt))+'<br>'+esc(msg.text||"")+'</p>').join(""):'<p class="muted">No replies yet.</p>')+'</div>'+
    '<textarea data-reply-text="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" rows="3" maxlength="2000" placeholder="Write a reply to the user…" aria-label="Reply to '+esc(t.subject||"support ticket")+'"></textarea><p class="muted" data-reply-feedback="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" role="status" aria-live="polite"></p>'+
    '<div class="actions"><button data-send-reply="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'">Send Reply</button><button data-ticket-status="In Progress" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">In Progress</button><button class="success" data-ticket-status="Resolved" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Resolve</button><button class="secondary" data-ticket-status="Pending" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Reopen</button></div></article>';
- }).join(""):'<p class="empty">No support tickets match the current search or status filter.</p>';
+ }).join(""):'<p class="empty">No support tickets match the current search and filters.</p>';
  if(filtered.length>visible.length)$("ticketsList").insertAdjacentHTML("beforeend",'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="ticketsLoadMore" class="secondary">Load 25 more ('+(filtered.length-visible.length)+' remaining)</button></div>');
  const more=$("ticketsLoadMore");if(more)more.addEventListener("click",()=>{ticketDisplayLimit+=25;renderTickets();});
  $("ticketsList").querySelectorAll("[data-ticket-status]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await update(ref(db,"supportTickets/"+b.dataset.uid+"/"+b.dataset.id),{status:b.dataset.ticketStatus,updatedAt:Date.now(),updatedBy:admin.uid});logActivity("Support ticket status changed",b.dataset.id+" · "+b.dataset.ticketStatus);await refreshAll();}catch(e){console.error(e);setNotice("Ticket update failed. Check database permissions.",true);}finally{b.disabled=false;}}));
@@ -312,6 +314,8 @@ $("subscriptionFilter").addEventListener("change",()=>{subscriptionDisplayLimit=
 $("exportSubscriptions").addEventListener("click",exportSubscriptionsCSV);
 $("ticketsSearch").addEventListener("input",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsStatusFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
+$("ticketsDateFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
+$("resetTicketFilters").addEventListener("click",()=>{$("ticketsSearch").value="";$("ticketsStatusFilter").value="all";$("ticketsDateFilter").value="all";ticketDisplayLimit=25;renderTickets();setNotice("Support ticket filters reset.");});
 $("exportTickets").addEventListener("click",exportTicketsCSV);
 $("feedbackSearch").addEventListener("input",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackDateFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackCategoryFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("resetFeedbackFilters").addEventListener("click",()=>{$("feedbackSearch").value="";$("feedbackDateFilter").value="all";$("feedbackCategoryFilter").value="all";feedbackDisplayLimit=25;renderFeedback();setNotice("Feedback filters reset.");});$("exportFeedback").addEventListener("click",exportFeedbackCSV);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
