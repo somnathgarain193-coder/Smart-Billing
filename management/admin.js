@@ -251,12 +251,13 @@ function renderPaymentRequests(){
 function renderPaymentHistory(){const rows=[];for(const [uid,s] of Object.entries(subscriptions)){const u=users.find(x=>x.uid===uid),shop=u?.data?.shopDetails?.name||uid,history=Array.isArray(s.history)?s.history:[];if(s.paymentStatus==="VERIFIED_BY_ADMIN"||history.length)rows.push({uid,shop,s,history});} $("paymentHistoryList").innerHTML=rows.length?rows.map(x=>"<article class=\"ticket\"><strong>"+esc(x.shop)+"</strong><p class=\"muted\">UID: "+esc(x.uid)+" · "+esc(date(x.s.updatedAt||x.s.startsAt))+"</p><p>₹"+esc(x.s.amount||"—")+" · "+esc(x.s.paymentStatus||x.s.status||"—")+"</p>"+x.history.map(y=>"<p class=\"muted\">Previous: "+esc(y.status||"—")+" · ₹"+esc(y.amount||"—")+" · "+esc(date(y.expiresAt))+"</p>").join("")+"</article>").join(""):"<p class=\"empty\">No stored payment history.</p>";}
 function renderAnnouncements(){const rows=Object.entries(announcements).map(([id,a])=>({id,...a}));$("announcementList").innerHTML=rows.length?rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(a=>"<article class=\"ticket\"><strong>"+esc(a.title)+"</strong><p>"+esc(a.message)+"</p><p class=\"muted\">"+esc(date(a.createdAt))+" · "+(a.active?"Active":"Inactive")+"</p><button data-ann-id=\""+esc(a.id)+"\" class=\"secondary\">"+(a.active?"Deactivate":"Activate")+"</button></article>").join(""):"<p class=\"empty\">No announcements.</p>";$("announcementList").querySelectorAll("[data-ann-id]").forEach(b=>b.addEventListener("click",async()=>{const a=announcements[b.dataset.annId];await update(ref(db,"announcements/"+b.dataset.annId),{active:!a.active,updatedAt:Date.now()});await refreshAll();}));}
 function getFilteredFeedback(){
- const q=($("feedbackSearch")?.value||"").trim().toLowerCase(),range=$("feedbackDateFilter")?.value||"all",now=Date.now();
+ const q=($("feedbackSearch")?.value||"").trim().toLowerCase(),range=$("feedbackDateFilter")?.value||"all",category=$("feedbackCategoryFilter")?.value||"all",now=Date.now();
  const cutoff=range==="today"?new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()).getTime():range==="7"?now-7*86400000:range==="30"?now-30*86400000:0;
  return feedback.filter(f=>{
   const searchable=[f.category,f.shopName,f.ownerName,f.email,f.message,f.uid].join(" ").toLowerCase();
   let at=Number(f.createdAt)||Date.parse(f.createdAt)||0;if(at>0&&at<1e12)at*=1000;
-  return (!q||searchable.includes(q))&&(!cutoff||(at>=cutoff&&at<=now));
+  const itemCategory=String(f.category||"Other").trim()||"Other";
+  return (!q||searchable.includes(q))&&(category==="all"||itemCategory===category)&&(!cutoff||(at>=cutoff&&at<=now));
  }).sort((a,b)=>(Number(b.createdAt)||Date.parse(b.createdAt)||0)-(Number(a.createdAt)||Date.parse(a.createdAt)||0));
 }
 function exportFeedbackCSV(){
@@ -280,7 +281,13 @@ function renderFeedbackSummary(){
  $("feedbackCategorySummary").innerHTML=categories.length?categories.map(([label,count])=>{const percent=feedback.length?Math.round(count/feedback.length*100):0;return '<div class="stat"><small>'+esc(label)+' · '+percent+'%</small><strong>'+count+'</strong></div>';}).join(""):'<p class="empty">No feedback categories available.</p>';
 }
 let feedbackDisplayLimit=25;
+function renderFeedbackCategoryOptions(){
+ const select=$("feedbackCategoryFilter"),selected=select.value,labels=[...new Set(feedback.map(f=>String(f.category||"Other").trim()||"Other"))].sort((a,b)=>a.localeCompare(b));
+ select.innerHTML='<option value="all">All categories</option>'+labels.map(label=>'<option value="'+esc(label)+'">'+esc(label)+'</option>').join("");
+ select.value=labels.includes(selected)?selected:"all";
+}
 function renderFeedback(){
+ renderFeedbackCategoryOptions();
  renderFeedbackSummary();
  const rows=getFilteredFeedback(),visible=rows.slice(0,feedbackDisplayLimit);
  $("feedbackList").innerHTML=visible.length?visible.map(f=>'<article class="feedback"><strong>'+esc(f.category||"Feedback")+'</strong><p class="muted">Shop: '+esc(f.shopName||"—")+' · Owner: '+esc(f.ownerName||"—")+' · '+esc(f.email||"")+' · '+esc(date(f.createdAt))+'</p><p>'+esc(f.message||"")+'</p><small class="muted">UID: '+esc(f.uid)+'</small></article>').join(""):'<p class="empty">No feedback matches the current search or date filter.</p>';
@@ -306,7 +313,7 @@ $("exportSubscriptions").addEventListener("click",exportSubscriptionsCSV);
 $("ticketsSearch").addEventListener("input",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsStatusFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
 $("exportTickets").addEventListener("click",exportTicketsCSV);
-$("feedbackSearch").addEventListener("input",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackDateFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("exportFeedback").addEventListener("click",exportFeedbackCSV);
+$("feedbackSearch").addEventListener("input",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackDateFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackCategoryFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("resetFeedbackFilters").addEventListener("click",()=>{$("feedbackSearch").value="";$("feedbackDateFilter").value="all";$("feedbackCategoryFilter").value="all";feedbackDisplayLimit=25;renderFeedback();setNotice("Feedback filters reset.");});$("exportFeedback").addEventListener("click",exportFeedbackCSV);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
 $("activitySearch").addEventListener("input",()=>{activityDisplayLimit=25;renderActivity();});$("activityTypeFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("activityDateFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("exportActivity").addEventListener("click",exportActivityCSV);$("resetActivityFilters").addEventListener("click",()=>{activityDisplayLimit=25;$("activitySearch").value="";$("activityTypeFilter").value="all";$("activityDateFilter").value="all";renderActivity();setNotice("Activity filters reset.");});
 $("clearActivity").addEventListener("click",()=>{if(!confirm("Clear the activity log stored on this device?"))return;activityLog=[];try{localStorage.removeItem(ACTIVITY_KEY);}catch{}renderActivity();});
