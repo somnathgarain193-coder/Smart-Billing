@@ -190,17 +190,19 @@ function exportTicketsCSV(){
  setNotice("Exported "+rows.length+" filtered support ticket(s) with conversation history as CSV.");
 }
 
+let ticketDisplayLimit=25;
 function renderTickets(){
  const summary=$("ticketStatusSummary");
  if(summary){const counts={all:tickets.length,open:0,pending:0,inProgress:0,resolved:0};tickets.forEach(t=>{const s=String(t.status||"Pending").trim().toLowerCase();if(["resolved","closed"].includes(s))counts.resolved++;else counts.open++;if(s==="pending")counts.pending++;if(s==="in progress")counts.inProgress++;});summary.innerHTML=[["All tickets",counts.all],["Open",counts.open],["Pending",counts.pending],["In progress",counts.inProgress],["Resolved / Closed",counts.resolved]].map(([label,count])=>"<div class=\"stat\"><small>"+label+"</small><strong>"+count+"</strong></div>").join("");}
  const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all";
- const visible=tickets.filter(t=>{
+ const filtered=tickets.filter(t=>{
   const status=String(t.status||"Pending").trim().toLowerCase();
   const searchable=[t.ticketId,t.subject,t.shopName,t.ownerName,t.ownerEmail,t.category,t.description,...Object.values(t.messages||{}).map(m=>m?.text)].join(" ").toLowerCase();
   const matchesText=!q||searchable.includes(q);
   const matchesStatus=filter==="all"||(filter==="open"&&!["resolved","closed"].includes(status))||(filter==="pending"&&status==="pending")||(filter==="in-progress"&&status==="in progress")||(filter==="resolved"&&["resolved","closed"].includes(status));
   return matchesText&&matchesStatus;
  }).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
+ const visible=filtered.slice(0,ticketDisplayLimit);
  $("ticketsList").innerHTML=visible.length?visible.map(t=>{
   const messages=Object.values(t.messages||{}).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
   const attachments=Array.isArray(t.attachments)?t.attachments:[];
@@ -213,6 +215,8 @@ function renderTickets(){
    '<textarea data-reply-text="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" rows="3" maxlength="2000" placeholder="Write a reply to the user…" aria-label="Reply to '+esc(t.subject||"support ticket")+'"></textarea><p class="muted" data-reply-feedback="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'" role="status" aria-live="polite"></p>'+
    '<div class="actions"><button data-send-reply="'+esc(t.ticketId)+'" data-uid="'+esc(t.uid)+'">Send Reply</button><button data-ticket-status="In Progress" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">In Progress</button><button class="success" data-ticket-status="Resolved" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Resolve</button><button class="secondary" data-ticket-status="Pending" data-uid="'+esc(t.uid)+'" data-id="'+esc(t.ticketId)+'">Reopen</button></div></article>';
  }).join(""):'<p class="empty">No support tickets match the current search or status filter.</p>';
+ if(filtered.length>visible.length)$("ticketsList").insertAdjacentHTML("beforeend",'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="ticketsLoadMore" class="secondary">Load 25 more ('+(filtered.length-visible.length)+' remaining)</button></div>');
+ const more=$("ticketsLoadMore");if(more)more.addEventListener("click",()=>{ticketDisplayLimit+=25;renderTickets();});
  $("ticketsList").querySelectorAll("[data-ticket-status]").forEach(b=>b.addEventListener("click",async()=>{b.disabled=true;try{await update(ref(db,"supportTickets/"+b.dataset.uid+"/"+b.dataset.id),{status:b.dataset.ticketStatus,updatedAt:Date.now(),updatedBy:admin.uid});logActivity("Support ticket status changed",b.dataset.id+" · "+b.dataset.ticketStatus);await refreshAll();}catch(e){console.error(e);setNotice("Ticket update failed. Check database permissions.",true);}finally{b.disabled=false;}}));
  $("ticketsList").querySelectorAll("[data-send-reply]").forEach(b=>b.addEventListener("click",async()=>{
   const uid=b.dataset.uid,id=b.dataset.sendReply,field=$("ticketsList").querySelector('[data-reply-text="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),feedback=$("ticketsList").querySelector('[data-reply-feedback="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),message=field?.value.trim();
@@ -265,8 +269,8 @@ $("exportUsers").addEventListener("click",exportUsersCSV);
 $("subscriptionSearch").addEventListener("input",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});
 $("subscriptionFilter").addEventListener("change",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});
 $("exportSubscriptions").addEventListener("click",exportSubscriptionsCSV);
-$("ticketsSearch").addEventListener("input",renderTickets);
-$("ticketsStatusFilter").addEventListener("change",renderTickets);
+$("ticketsSearch").addEventListener("input",()=>{ticketDisplayLimit=25;renderTickets();});
+$("ticketsStatusFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
 $("exportTickets").addEventListener("click",exportTicketsCSV);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
 $("activitySearch").addEventListener("input",()=>{activityDisplayLimit=25;renderActivity();});$("activityTypeFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("activityDateFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("exportActivity").addEventListener("click",exportActivityCSV);$("resetActivityFilters").addEventListener("click",()=>{activityDisplayLimit=25;$("activitySearch").value="";$("activityTypeFilter").value="all";$("activityDateFilter").value="all";renderActivity();setNotice("Activity filters reset.");});
