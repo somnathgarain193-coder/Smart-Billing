@@ -274,6 +274,10 @@ function renderFeedbackSummary(){
  const uniqueUsers=new Set(feedback.map(f=>String(f.uid||"").trim()).filter(Boolean)).size;
  const metrics=[["Total feedback",feedback.length],["Received today",valid.filter(at=>at>=today.getTime()).length],["Last 7 days",valid.filter(at=>at>=now-7*86400000).length],["Unique users",uniqueUsers]];
  $("feedbackSummary").innerHTML=metrics.map(([label,value])=>'<div class="stat"><small>'+label+'</small><strong>'+value+'</strong></div>').join("");
+ const categoryCounts=new Map();
+ feedback.forEach(f=>{const label=String(f.category||"Other").trim()||"Other";categoryCounts.set(label,(categoryCounts.get(label)||0)+1);});
+ const categories=[...categoryCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ $("feedbackCategorySummary").innerHTML=categories.length?categories.map(([label,count])=>{const percent=feedback.length?Math.round(count/feedback.length*100):0;return '<div class="stat"><small>'+esc(label)+' · '+percent+'%</small><strong>'+count+'</strong></div>';}).join(""):'<p class="empty">No feedback categories available.</p>';
 }
 let feedbackDisplayLimit=25;
 function renderFeedback(){
