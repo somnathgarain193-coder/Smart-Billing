@@ -268,8 +268,16 @@ function exportFeedbackCSV(){
  a.href=url;a.download="counterstock-user-feedback-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
  setNotice("Exported "+rows.length+" matching feedback record(s) as CSV.");
 }
+function feedbackTimestamp(f){let at=Number(f.createdAt)||Date.parse(f.createdAt)||0;if(at>0&&at<1e12)at*=1000;return at;}
+function renderFeedbackSummary(){
+ const now=Date.now(),today=new Date();today.setHours(0,0,0,0);const valid=feedback.map(feedbackTimestamp).filter(at=>at>0&&at<=now);
+ const uniqueUsers=new Set(feedback.map(f=>String(f.uid||"").trim()).filter(Boolean)).size;
+ const metrics=[["Total feedback",feedback.length],["Received today",valid.filter(at=>at>=today.getTime()).length],["Last 7 days",valid.filter(at=>at>=now-7*86400000).length],["Unique users",uniqueUsers]];
+ $("feedbackSummary").innerHTML=metrics.map(([label,value])=>'<div class="stat"><small>'+label+'</small><strong>'+value+'</strong></div>').join("");
+}
 let feedbackDisplayLimit=25;
 function renderFeedback(){
+ renderFeedbackSummary();
  const rows=getFilteredFeedback(),visible=rows.slice(0,feedbackDisplayLimit);
  $("feedbackList").innerHTML=visible.length?visible.map(f=>'<article class="feedback"><strong>'+esc(f.category||"Feedback")+'</strong><p class="muted">Shop: '+esc(f.shopName||"—")+' · Owner: '+esc(f.ownerName||"—")+' · '+esc(f.email||"")+' · '+esc(date(f.createdAt))+'</p><p>'+esc(f.message||"")+'</p><small class="muted">UID: '+esc(f.uid)+'</small></article>').join(""):'<p class="empty">No feedback matches the current search or date filter.</p>';
  if(rows.length>visible.length)$("feedbackList").insertAdjacentHTML("beforeend",'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="feedbackLoadMore" class="secondary">Load 25 more ('+(rows.length-visible.length)+' remaining)</button></div>');
