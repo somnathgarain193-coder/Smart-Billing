@@ -167,6 +167,29 @@ function renderSubscriptions(){
  $("subscriptionsList").innerHTML=rows.length?'<p class="muted" aria-live="polite">Showing '+shown.length+' of '+rows.length+' matching subscriptions</p><div class="tablewrap"><table><thead><tr><th>Shop / Owner</th><th>Status</th><th>Expiry</th><th>Action</th></tr></thead><tbody>'+shown.map(r=>'<tr><td><strong>'+esc(r.shop)+'</strong><br>'+esc(r.owner)+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.expires?date(r.expires):"Not set")+'</td><td><button type="button" data-sub-user="'+esc(r.uid)+'">User Details</button></td></tr>').join("")+'</tbody></table></div>'+(rows.length>shown.length?'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="subscriptionsLoadMore" class="secondary">Load 25 more ('+(rows.length-shown.length)+' remaining)</button></div>':''):'<p class="empty">No subscriptions match the current search or filter.</p>';
  $("subscriptionsList").querySelectorAll("[data-sub-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.subUser)));const more=$("subscriptionsLoadMore");if(more)more.addEventListener("click",()=>{subscriptionDisplayLimit+=25;renderSubscriptions();});
 }
+function exportTicketsCSV(){
+ const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all";
+ const rows=tickets.filter(t=>{
+  const status=String(t.status||"Pending").trim().toLowerCase();
+  const searchable=[t.ticketId,t.subject,t.shopName,t.ownerName,t.ownerEmail,t.category,t.description,...Object.values(t.messages||{}).map(m=>m?.text)].join(" ").toLowerCase();
+  const matchesText=!q||searchable.includes(q);
+  const matchesStatus=filter==="all"||(filter==="open"&&!["resolved","closed"].includes(status))||(filter==="pending"&&status==="pending")||(filter==="in-progress"&&status==="in progress")||(filter==="resolved"&&["resolved","closed"].includes(status));
+  return matchesText&&matchesStatus;
+ }).sort((a,b)=>(Number(b.updatedAt)||0)-(Number(a.updatedAt)||0));
+ if(!rows.length){setNotice("No support tickets match the current search and status filter.",true);return;}
+ const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=["Ticket ID,User ID,Shop name,Owner name,Owner email,Subject,Category,Status,Description,Created,Last activity,Message count,Conversation",...rows.map(t=>{
+  const messages=Object.values(t.messages||{}).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+  const lastMessageAt=messages.length?Number(messages[messages.length-1].createdAt)||0:0;
+  const lastActivityAt=Math.max(Number(t.updatedAt)||0,lastMessageAt,Number(t.createdAt)||0);
+  const conversation=messages.map(m=>(m.senderRole==="admin"?"Support Team":"User")+" ["+date(m.createdAt)+"]: "+String(m.text||"")).join("\\n");
+  return [t.ticketId,t.uid,t.shopName,t.ownerName,t.ownerEmail,t.subject,t.category,t.status||"Pending",t.description,date(t.createdAt),date(lastActivityAt),messages.length,conversation].map(cell).join(",");
+ })].join("\\r\\n");
+ const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="counterstock-support-tickets-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ setNotice("Exported "+rows.length+" filtered support ticket(s) with conversation history as CSV.");
+}
+
 function renderTickets(){
  const summary=$("ticketStatusSummary");
  if(summary){const counts={all:tickets.length,open:0,pending:0,inProgress:0,resolved:0};tickets.forEach(t=>{const s=String(t.status||"Pending").trim().toLowerCase();if(["resolved","closed"].includes(s))counts.resolved++;else counts.open++;if(s==="pending")counts.pending++;if(s==="in progress")counts.inProgress++;});summary.innerHTML=[["All tickets",counts.all],["Open",counts.open],["Pending",counts.pending],["In progress",counts.inProgress],["Resolved / Closed",counts.resolved]].map(([label,count])=>"<div class=\"stat\"><small>"+label+"</small><strong>"+count+"</strong></div>").join("");}
@@ -244,6 +267,7 @@ $("subscriptionFilter").addEventListener("change",()=>{subscriptionDisplayLimit=
 $("exportSubscriptions").addEventListener("click",exportSubscriptionsCSV);
 $("ticketsSearch").addEventListener("input",renderTickets);
 $("ticketsStatusFilter").addEventListener("change",renderTickets);
+$("exportTickets").addEventListener("click",exportTicketsCSV);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
 $("activitySearch").addEventListener("input",()=>{activityDisplayLimit=25;renderActivity();});$("activityTypeFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("activityDateFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("exportActivity").addEventListener("click",exportActivityCSV);$("resetActivityFilters").addEventListener("click",()=>{activityDisplayLimit=25;$("activitySearch").value="";$("activityTypeFilter").value="all";$("activityDateFilter").value="all";renderActivity();setNotice("Activity filters reset.");});
 $("clearActivity").addEventListener("click",()=>{if(!confirm("Clear the activity log stored on this device?"))return;activityLog=[];try{localStorage.removeItem(ACTIVITY_KEY);}catch{}renderActivity();});
