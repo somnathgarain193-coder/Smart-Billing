@@ -201,7 +201,7 @@ function getFilteredTickets(){
   const matchesStatus=filter==="all"||(filter==="open"&&!["resolved","closed"].includes(status))||(filter==="pending"&&status==="pending")||(filter==="in-progress"&&status==="in progress")||(filter==="resolved"&&["resolved","closed"].includes(status));
   const created=ticketTimestamp(t);
   return matchesText&&matchesStatus&&(category==="all"||ticketCategory(t)===category)&&(!cutoff||(created>=cutoff&&created<=now));
- }).sort((a,b)=>(Number(b.updatedAt)||ticketTimestamp(b))-(Number(a.updatedAt)||ticketTimestamp(a)));
+ }).sort((a,b)=>{const mode=$("ticketsSortFilter")?.value||"recent";const createdA=ticketTimestamp(a),createdB=ticketTimestamp(b),activityA=Math.max(Number(a.updatedAt)||0,createdA),activityB=Math.max(Number(b.updatedAt)||0,createdB);return mode==="oldest"?createdA-createdB:mode==="newest"?createdB-createdA:activityB-activityA;});
 }
 let ticketDisplayLimit=25;
 function renderTickets(){
@@ -321,7 +321,8 @@ $("ticketsSearch").addEventListener("input",()=>{ticketDisplayLimit=25;renderTic
 $("ticketsStatusFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsDateFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsCategoryFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
-$("resetTicketFilters").addEventListener("click",()=>{$("ticketsSearch").value="";$("ticketsStatusFilter").value="all";$("ticketsDateFilter").value="all";$("ticketsCategoryFilter").value="all";ticketDisplayLimit=25;renderTickets();setNotice("Support ticket filters reset.");});
+$("ticketsSortFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
+$("resetTicketFilters").addEventListener("click",()=>{$("ticketsSearch").value="";$("ticketsStatusFilter").value="all";$("ticketsDateFilter").value="all";$("ticketsCategoryFilter").value="all";$("ticketsSortFilter").value="recent";ticketDisplayLimit=25;renderTickets();setNotice("Support ticket filters reset.");});
 $("exportTickets").addEventListener("click",exportTicketsCSV);
 $("feedbackSearch").addEventListener("input",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackDateFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackCategoryFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("resetFeedbackFilters").addEventListener("click",()=>{$("feedbackSearch").value="";$("feedbackDateFilter").value="all";$("feedbackCategoryFilter").value="all";feedbackDisplayLimit=25;renderFeedback();setNotice("Feedback filters reset.");});$("exportFeedback").addEventListener("click",exportFeedbackCSV);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
