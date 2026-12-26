@@ -193,20 +193,21 @@ function renderTicketCategoryOptions(){
  select.value=categories.includes(selected)?selected:"all";
 }
 function getFilteredTickets(){
- const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all",range=$("ticketsDateFilter")?.value||"all",category=$("ticketsCategoryFilter")?.value||"all",cutoff=ticketDateCutoff(range),now=Date.now();
+ const q=($("ticketsSearch")?.value||"").trim().toLowerCase(),filter=$("ticketsStatusFilter")?.value||"all",range=$("ticketsDateFilter")?.value||"all",category=$("ticketsCategoryFilter")?.value||"all",ageFilter=$("ticketsAgeFilter")?.value||"all",cutoff=ticketDateCutoff(range),now=Date.now();
  return tickets.filter(t=>{
   const status=String(t.status||"Pending").trim().toLowerCase();
   const searchable=[t.ticketId,t.subject,t.shopName,t.ownerName,t.ownerEmail,t.category,t.description,...Object.values(t.messages||{}).map(m=>m?.text)].join(" ").toLowerCase();
   const matchesText=!q||searchable.includes(q);
   const matchesStatus=filter==="all"||(filter==="open"&&!["resolved","closed"].includes(status))||(filter==="pending"&&status==="pending")||(filter==="in-progress"&&status==="in progress")||(filter==="resolved"&&["resolved","closed"].includes(status));
-  const created=ticketTimestamp(t);
-  return matchesText&&matchesStatus&&(category==="all"||ticketCategory(t)===category)&&(!cutoff||(created>=cutoff&&created<=now));
+  const created=ticketTimestamp(t),isOpen=!["resolved","closed"].includes(status),ageHours=created>0?Math.max(0,(now-created)/3600000):0;
+  const matchesAge=ageFilter==="all"||(isOpen&&ageHours>=(ageFilter==="72"?72:24));
+  return matchesText&&matchesStatus&&(category==="all"||ticketCategory(t)===category)&&(!cutoff||(created>=cutoff&&created<=now))&&matchesAge;
  }).sort((a,b)=>{const mode=$("ticketsSortFilter")?.value||"recent";const createdA=ticketTimestamp(a),createdB=ticketTimestamp(b),activityA=Math.max(Number(a.updatedAt)||0,createdA),activityB=Math.max(Number(b.updatedAt)||0,createdB);return mode==="oldest"?createdA-createdB:mode==="newest"?createdB-createdA:activityB-activityA;});
 }
 let ticketDisplayLimit=25;
 function renderTickets(){
  const summary=$("ticketStatusSummary");
- if(summary){const counts={all:tickets.length,open:0,pending:0,inProgress:0,resolved:0};tickets.forEach(t=>{const s=String(t.status||"Pending").trim().toLowerCase();if(["resolved","closed"].includes(s))counts.resolved++;else counts.open++;if(s==="pending")counts.pending++;if(s==="in progress")counts.inProgress++;});summary.innerHTML=[["All tickets",counts.all],["Open",counts.open],["Pending",counts.pending],["In progress",counts.inProgress],["Resolved / Closed",counts.resolved]].map(([label,count])=>"<div class=\"stat\"><small>"+label+"</small><strong>"+count+"</strong></div>").join("");}
+ if(summary){const now=Date.now(),counts={all:tickets.length,open:0,pending:0,inProgress:0,resolved:0,over24:0,over72:0};tickets.forEach(t=>{const status=String(t.status||"Pending").trim().toLowerCase(),created=ticketTimestamp(t),ageHours=created>0?Math.max(0,(now-created)/3600000):0;if(["resolved","closed"].includes(status))counts.resolved++;else{counts.open++;if(ageHours>=24)counts.over24++;if(ageHours>=72)counts.over72++;}if(status==="pending")counts.pending++;if(status==="in progress")counts.inProgress++;});summary.innerHTML=[["All tickets",counts.all],["Open",counts.open],["Pending",counts.pending],["In progress",counts.inProgress],["Open >24h",counts.over24],["Open >72h",counts.over72],["Resolved / Closed",counts.resolved]].map(([label,count])=>"<div class=\\"stat\\"><small>"+label+"</small><strong>"+count+"</strong></div>").join("");}
  renderTicketCategoryOptions();
  const filtered=getFilteredTickets();
  const visible=filtered.slice(0,ticketDisplayLimit);
@@ -321,8 +322,9 @@ $("ticketsSearch").addEventListener("input",()=>{ticketDisplayLimit=25;renderTic
 $("ticketsStatusFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsDateFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsCategoryFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
+$("ticketsAgeFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsSortFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
-$("resetTicketFilters").addEventListener("click",()=>{$("ticketsSearch").value="";$("ticketsStatusFilter").value="all";$("ticketsDateFilter").value="all";$("ticketsCategoryFilter").value="all";$("ticketsSortFilter").value="recent";ticketDisplayLimit=25;renderTickets();setNotice("Support ticket filters reset.");});
+$("resetTicketFilters").addEventListener("click",()=>{$("ticketsSearch").value="";$("ticketsStatusFilter").value="all";$("ticketsDateFilter").value="all";$("ticketsCategoryFilter").value="all";$("ticketsAgeFilter").value="all";$("ticketsSortFilter").value="recent";ticketDisplayLimit=25;renderTickets();setNotice("Support ticket filters reset.");});
 $("exportTickets").addEventListener("click",exportTicketsCSV);
 $("feedbackSearch").addEventListener("input",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackDateFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackCategoryFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("resetFeedbackFilters").addEventListener("click",()=>{$("feedbackSearch").value="";$("feedbackDateFilter").value="all";$("feedbackCategoryFilter").value="all";feedbackDisplayLimit=25;renderFeedback();setNotice("Feedback filters reset.");});$("exportFeedback").addEventListener("click",exportFeedbackCSV);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
