@@ -266,7 +266,8 @@ $("subscriptionSearch").addEventListener("input",()=>{subscriptionDisplayLimit=2
 $("subscriptionFilter").addEventListener("change",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});
 $("exportSubscriptions").addEventListener("click",exportSubscriptionsCSV);
 $("ticketsSearch").addEventListener("input",renderTickets);
-$("ticketsStatusFilter").addEventListener("change",renderTickets);\n$("exportTickets").addEventListener("click",exportTicketsCSV);
+$("ticketsStatusFilter").addEventListener("change",renderTickets);
+$("exportTickets").addEventListener("click",exportTicketsCSV);
 $("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
 $("activitySearch").addEventListener("input",()=>{activityDisplayLimit=25;renderActivity();});$("activityTypeFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("activityDateFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("exportActivity").addEventListener("click",exportActivityCSV);$("resetActivityFilters").addEventListener("click",()=>{activityDisplayLimit=25;$("activitySearch").value="";$("activityTypeFilter").value="all";$("activityDateFilter").value="all";renderActivity();setNotice("Activity filters reset.");});
 $("clearActivity").addEventListener("click",()=>{if(!confirm("Clear the activity log stored on this device?"))return;activityLog=[];try{localStorage.removeItem(ACTIVITY_KEY);}catch{}renderActivity();});
