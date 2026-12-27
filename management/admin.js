@@ -253,11 +253,44 @@ function renderDatabaseHealth(ok){
  el.textContent=ok?"🟢 Firebase Realtime Database: Connected · Admin data read successful":"🔴 Firebase connection/read check failed";
  el.className=ok?"muted":"error";$("dbHealthTime").textContent="Last successful check: "+new Date().toLocaleString();
 }
+let paymentRequestDisplayLimit=25;
+function paymentRequestTimestamp(p){let n=Number(p?.createdAt)||Date.parse(p?.createdAt)||0;if(n>0&&n<1e12)n*=1000;return n;}
+function getFilteredPaymentRequests(){
+ const q=($("paymentRequestSearch")?.value||"").trim().toLowerCase(),filter=$("paymentRequestFilter")?.value||"PENDING",range=$("paymentRequestDateFilter")?.value||"all",now=Date.now();
+ const cutoff=range==="today"?(()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();})():range==="7"?now-7*86400000:range==="30"?now-30*86400000:0;
+ const rows=[];
+ for(const [uid,items] of Object.entries(paymentRequests))for(const [id,p] of Object.entries(items||{})){
+  const shop=users.find(u=>u.uid===uid)?.data?.shopDetails?.name||p.shopName||"Shop";
+  rows.push({uid,id,...p,shopName:shop});
+ }
+ return rows.filter(p=>{
+  const status=String(p.status||"PENDING").toUpperCase(),created=paymentRequestTimestamp(p);
+  const searchable=[p.uid,p.id,p.shopName,p.ownerName,p.email,p.amount,p.transactionId,p.reference,p.note,p.message,status].join(" ").toLowerCase();
+  return (filter==="ALL"||status===filter)&&(!q||searchable.includes(q))&&(!cutoff||(created>=cutoff&&created<=now));
+ }).sort((a,b)=>paymentRequestTimestamp(b)-paymentRequestTimestamp(a));
+}
+function renderPaymentRequestSummary(){
+ const rows=getFilteredPaymentRequests(),all=[];for(const items of Object.values(paymentRequests))for(const p of Object.values(items||{}))all.push(p);
+ const now=Date.now(),today=new Date();today.setHours(0,0,0,0);
+ const metrics=[["Total requests",all.length],["Pending",all.filter(p=>String(p.status||"PENDING").toUpperCase()==="PENDING").length],["Approved",all.filter(p=>String(p.status||"").toUpperCase()==="APPROVED").length],["Rejected",all.filter(p=>String(p.status||"").toUpperCase()==="REJECTED").length],["Received today",all.filter(p=>{const at=paymentRequestTimestamp(p);return at>=today.getTime()&&at<=now;}).length]];
+ $("paymentRequestSummary").innerHTML=metrics.map(([label,value])=>'<div class="stat"><small>'+label+'</small><strong>'+value+'</strong></div>').join("");
+ return rows;
+}
+function exportPaymentRequestsCSV(){
+ const rows=getFilteredPaymentRequests();if(!rows.length){setNotice("No payment requests match the current search and filters.",true);return;}
+ const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const headers=["Request ID","User ID","Shop name","Owner name","Email","Amount","Status","Transaction reference","Note","Submitted","Reviewed at","Reviewed by"];
+ const csv=[headers.map(cell).join(","),...rows.map(p=>[p.id,p.uid,p.shopName,p.ownerName,p.email,p.amount,p.status||"PENDING",p.transactionId||p.reference,p.note||p.message,date(paymentRequestTimestamp(p)),date(p.reviewedAt),p.reviewedBy].map(cell).join(","))].join("\r\n");
+ const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="counterstock-payment-requests-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ setNotice("Exported "+rows.length+" filtered payment request(s) as CSV.");
+}
 function renderPaymentRequests(){
- const filter=$("paymentRequestFilter")?.value||"PENDING",rows=[];
- for(const [uid,items] of Object.entries(paymentRequests))for(const [id,p] of Object.entries(items||{}))rows.push({uid,id,...p});
- const shown=rows.filter(p=>filter==="ALL"||String(p.status||"PENDING").toUpperCase()===filter).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));
- $("paymentRequestsList").innerHTML=shown.length?shown.map(p=>'<article class="ticket"><strong>'+esc(users.find(u=>u.uid===p.uid)?.data?.shopDetails?.name||p.shopName||"Shop")+'</strong><p class="muted">UID: '+esc(p.uid)+' · '+esc(date(p.createdAt))+'</p><p>Amount: ₹'+esc(p.amount||"—")+' · Status: <strong>'+esc(p.status||"PENDING")+'</strong></p><p>Transaction reference: '+esc(p.transactionId||p.reference||"Not provided")+'</p><p style="white-space:pre-wrap">'+esc(p.note||p.message||"")+'</p><div class="actions">'+(String(p.status||"PENDING").toUpperCase()==="PENDING"?'<button class="success" data-payment-action="APPROVED" data-payment-uid="'+esc(p.uid)+'" data-payment-id="'+esc(p.id)+'">Approve</button><button class="danger" data-payment-action="REJECTED" data-payment-uid="'+esc(p.uid)+'" data-payment-id="'+esc(p.id)+'">Reject</button>':"")+'</div></article>').join(""):'<p class="empty">No matching payment requests. Requests will appear here after a user submits one.</p>';
+ const shown=getFilteredPaymentRequests(),visible=shown.slice(0,paymentRequestDisplayLimit);
+ renderPaymentRequestSummary();
+ $("paymentRequestsList").innerHTML=visible.length?visible.map(p=>'<article class="ticket"><strong>'+esc(p.shopName||"Shop")+'</strong><p class="muted">UID: '+esc(p.uid)+' · '+esc(date(paymentRequestTimestamp(p)))+'</p><p>Amount: ₹'+esc(p.amount||"—")+' · Status: <strong>'+esc(p.status||"PENDING")+'</strong></p><p>Transaction reference: '+esc(p.transactionId||p.reference||"Not provided")+'</p><p style="white-space:pre-wrap">'+esc(p.note||p.message||"")+'</p><div class="actions">'+(String(p.status||"PENDING").toUpperCase()==="PENDING"?'<button class="success" data-payment-action="APPROVED" data-payment-uid="'+esc(p.uid)+'" data-payment-id="'+esc(p.id)+'">Approve</button><button class="danger" data-payment-action="REJECTED" data-payment-uid="'+esc(p.uid)+'" data-payment-id="'+esc(p.id)+'">Reject</button>':"")+'</div></article>').join(""):'<p class="empty">No matching payment requests. Requests will appear here after a user submits one.</p>';
+ if(shown.length>visible.length)$("paymentRequestsList").insertAdjacentHTML("beforeend",'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="paymentRequestsLoadMore" class="secondary">Load 25 more ('+(shown.length-visible.length)+' remaining)</button></div>');
+ const more=$("paymentRequestsLoadMore");if(more)more.addEventListener("click",()=>{paymentRequestDisplayLimit+=25;renderPaymentRequests();});
  $("paymentRequestsList").querySelectorAll("[data-payment-action]").forEach(b=>b.addEventListener("click",async()=>{const status=b.dataset.paymentAction;if(!confirm("Mark this payment request as "+status+"? Verify the payment outside the app first."))return;b.disabled=true;try{await update(ref(db,"paymentRequests/"+b.dataset.paymentUid+"/"+b.dataset.paymentId),{status,reviewedAt:Date.now(),reviewedBy:admin.uid});logActivity("Payment request "+status,b.dataset.paymentUid+" · "+b.dataset.paymentId);await refreshAll();}catch(e){console.error(e);setNotice("Payment verification update failed. Check Firebase Rules.",true);}finally{b.disabled=false;}}));
 }
 
@@ -332,6 +365,6 @@ $("ticketsSortFilter").addEventListener("change",()=>{ticketDisplayLimit=25;rend
 $("resetTicketFilters").addEventListener("click",()=>{$("ticketsSearch").value="";$("ticketsStatusFilter").value="all";$("ticketsDateFilter").value="all";$("ticketsCategoryFilter").value="all";$("ticketsAgeFilter").value="all";$("ticketsSortFilter").value="recent";ticketDisplayLimit=25;renderTickets();setNotice("Support ticket filters reset.");});
 $("exportTickets").addEventListener("click",exportTicketsCSV);
 $("feedbackSearch").addEventListener("input",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackDateFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("feedbackCategoryFilter").addEventListener("change",()=>{feedbackDisplayLimit=25;renderFeedback();});$("resetFeedbackFilters").addEventListener("click",()=>{$("feedbackSearch").value="";$("feedbackDateFilter").value="all";$("feedbackCategoryFilter").value="all";feedbackDisplayLimit=25;renderFeedback();setNotice("Feedback filters reset.");});$("exportFeedback").addEventListener("click",exportFeedbackCSV);
-$("paymentRequestFilter").addEventListener("change",renderPaymentRequests);
+$("paymentRequestSearch").addEventListener("input",()=>{paymentRequestDisplayLimit=25;renderPaymentRequests();});$("paymentRequestFilter").addEventListener("change",()=>{paymentRequestDisplayLimit=25;renderPaymentRequests();});$("paymentRequestDateFilter").addEventListener("change",()=>{paymentRequestDisplayLimit=25;renderPaymentRequests();});$("resetPaymentRequestFilters").addEventListener("click",()=>{$("paymentRequestSearch").value="";$("paymentRequestFilter").value="PENDING";$("paymentRequestDateFilter").value="all";paymentRequestDisplayLimit=25;renderPaymentRequests();setNotice("Payment request filters reset.");});$("exportPaymentRequests").addEventListener("click",exportPaymentRequestsCSV);
 $("activitySearch").addEventListener("input",()=>{activityDisplayLimit=25;renderActivity();});$("activityTypeFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("activityDateFilter").addEventListener("change",()=>{activityDisplayLimit=25;renderActivity();});$("exportActivity").addEventListener("click",exportActivityCSV);$("resetActivityFilters").addEventListener("click",()=>{activityDisplayLimit=25;$("activitySearch").value="";$("activityTypeFilter").value="all";$("activityDateFilter").value="all";renderActivity();setNotice("Activity filters reset.");});
 $("clearActivity").addEventListener("click",()=>{if(!confirm("Clear the activity log stored on this device?"))return;activityLog=[];try{localStorage.removeItem(ACTIVITY_KEY);}catch{}renderActivity();});
