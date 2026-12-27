@@ -169,18 +169,23 @@ function renderSubscriptions(){
 }
 function exportTicketsCSV(){
  const rows=getFilteredTickets();
- if(!rows.length){setNotice("No support tickets match the current search and status filter.",true);return;}
+ if(!rows.length){setNotice("No support tickets match the current search and filters.",true);return;}
  const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- const csv=["Ticket ID,User ID,Shop name,Owner name,Owner email,Subject,Category,Status,Description,Created,Last activity,Message count,Conversation",...rows.map(t=>{
+ const headers=["Ticket ID","User ID","Shop name","Owner name","Owner email","Subject","Category","Status","Description","Created","Last activity","Ticket age (hours)","Ticket age band","Message count","Conversation"];
+ const csv=[headers.map(cell).join(","),...rows.map(t=>{
   const messages=Object.values(t.messages||{}).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+  const createdAt=ticketTimestamp(t),now=Date.now(),status=String(t.status||"Pending").trim().toLowerCase();
   const lastMessageAt=messages.length?Number(messages[messages.length-1].createdAt)||0:0;
-  const lastActivityAt=Math.max(Number(t.updatedAt)||0,lastMessageAt,Number(t.createdAt)||0);
+  const updatedAt=Number(t.updatedAt)||0;
+  const lastActivityAt=Math.max(updatedAt,lastMessageAt,createdAt);
+  const ageHours=createdAt>0?Math.max(0,(now-createdAt)/3600000):null;
+  const ageBand=[ "resolved","closed" ].includes(status)?"Closed":ageHours===null?"Unknown":ageHours>=72?"72+ hours":ageHours>=24?"24–72 hours":"Under 24 hours";
   const conversation=messages.map(m=>(m.senderRole==="admin"?"Support Team":"User")+" ["+date(m.createdAt)+"]: "+String(m.text||"")).join("\n");
-  return [t.ticketId,t.uid,t.shopName,t.ownerName,t.ownerEmail,t.subject,t.category,t.status||"Pending",t.description,date(t.createdAt),date(lastActivityAt),messages.length,conversation].map(cell).join(",");
+  return [t.ticketId,t.uid,t.shopName,t.ownerName,t.ownerEmail,t.subject,t.category,t.status||"Pending",t.description,date(createdAt),date(lastActivityAt),ageHours===null?"":ageHours.toFixed(1),ageBand,messages.length,conversation].map(cell).join(",");
  })].join("\r\n");
- const blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="counterstock-support-tickets-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
- setNotice("Exported "+rows.length+" filtered support ticket(s) with conversation history as CSV.");
+ setNotice("Exported "+rows.length+" filtered support ticket(s), including ticket age and conversation history, as CSV.");
 }
 
 function ticketTimestamp(t){let n=Number(t?.createdAt)||Date.parse(t?.createdAt)||0;if(n>0&&n<1e12)n*=1000;return n;}
