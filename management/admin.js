@@ -272,7 +272,8 @@ function getFilteredPaymentRequests(){
 function renderPaymentRequestSummary(){
  const rows=getFilteredPaymentRequests(),all=[];for(const items of Object.values(paymentRequests))for(const p of Object.values(items||{}))all.push(p);
  const now=Date.now(),today=new Date();today.setHours(0,0,0,0);
- const filteredAmount=rows.reduce((sum,p)=>sum+(Number(String(p.amount||"").replace(/[^\d.-]/g,""))||0),0);\n const metrics=[["Total requests",all.length],["Pending",all.filter(p=>String(p.status||"PENDING").toUpperCase()==="PENDING").length],["Approved",all.filter(p=>String(p.status||"").toUpperCase()==="APPROVED").length],["Rejected",all.filter(p=>String(p.status||"").toUpperCase()==="REJECTED").length],["Received today",all.filter(p=>{const at=paymentRequestTimestamp(p);return at>=today.getTime()&&at<=now;}).length],["Filtered requests",rows.length],["Filtered amount","₹"+filteredAmount.toLocaleString("en-IN",{maximumFractionDigits:2})]];
+ const filteredAmount=rows.reduce((sum,p)=>sum+(Number(String(p.amount||"").replace(/[^\d.-]/g,""))||0),0);
+ const metrics=[["Total requests",all.length],["Pending",all.filter(p=>String(p.status||"PENDING").toUpperCase()==="PENDING").length],["Approved",all.filter(p=>String(p.status||"").toUpperCase()==="APPROVED").length],["Rejected",all.filter(p=>String(p.status||"").toUpperCase()==="REJECTED").length],["Received today",all.filter(p=>{const at=paymentRequestTimestamp(p);return at>=today.getTime()&&at<=now;}).length],["Filtered requests",rows.length],["Filtered amount","₹"+filteredAmount.toLocaleString("en-IN",{maximumFractionDigits:2})]];
  $("paymentRequestSummary").innerHTML=metrics.map(([label,value])=>'<div class="stat"><small>'+label+'</small><strong>'+value+'</strong></div>').join("");
  return rows;
 }
