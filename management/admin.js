@@ -148,9 +148,10 @@ async function activatePlan(uid,kind,button){
 }
 function getFilteredSubscriptions(){
  const q=$("subscriptionSearch").value.trim().toLowerCase(),filter=$("subscriptionFilter").value,now=Date.now();
- return users.map(({uid,data})=>{const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{},control=accountControls[uid]||{},expires=expiry(s),active=isPaidActive(s);return {uid,data,shop:shop.name||"Shop name not set",owner:owner.name||"Not provided",status:s.status||"NO PLAN",expires,active,blocked:control.blocked===true};})
+ return users.map(({uid,data})=>{const s=subscriptions[uid]||{},shop=data.shopDetails||{},owner=data.userProfile||{},control=accountControls[uid]||{},expires=expiry(s),active=isPaidActive(s);return {uid,data,shop:shop.name||"Shop name not set",owner:owner.name||"Not provided",status:s.status||"NO PLAN",expires,active,blocked:control.blocked===true,updatedAt:Number(s.updatedAt)||Number(s.startsAt)||0};})
  .filter(r=>[r.uid,r.shop,r.owner].join(" ").toLowerCase().includes(q))
- .filter(r=>filter==="active"?r.active:filter==="expired"?(r.status==="EXPIRED"||(r.status==="PAID"&&r.expires<=now)):filter==="pending"?!r.active:filter==="expiring-7"?r.active&&r.expires<=now+7*86400000:filter==="expiring-30"?r.active&&r.expires<=now+30*86400000:true);
+ .filter(r=>filter==="active"?r.active:filter==="expired"?(r.status==="EXPIRED"||(r.status==="PAID"&&r.expires<=now)):filter==="pending"?!r.active:filter==="expiring-7"?r.active&&r.expires<=now+7*86400000:filter==="expiring-30"?r.active&&r.expires<=now+30*86400000:true)
+ .sort((a,b)=>{const mode=$("subscriptionSortFilter")?.value||"expiry-soon";if(mode==="shop-az")return a.shop.localeCompare(b.shop)||a.owner.localeCompare(b.owner);if(mode==="owner-az")return a.owner.localeCompare(b.owner)||a.shop.localeCompare(b.shop);if(mode==="updated-newest")return b.updatedAt-a.updatedAt;const ae=a.expires>0?a.expires:Infinity,be=b.expires>0?b.expires:Infinity;return mode==="expiry-late"?be-ae:ae-be;});
 }
 function exportSubscriptionsCSV(){
  const rows=getFilteredSubscriptions();if(!rows.length){setNotice("No subscriptions match the current search and filters.",true);return;}
@@ -163,7 +164,8 @@ function renderSubscriptions(){
  const rows=getFilteredSubscriptions(),shown=rows.slice(0,subscriptionDisplayLimit),now=Date.now();
  const counts={active:0,expired:0,expiring:0,noPlan:0};
  users.forEach(({uid})=>{const s=subscriptions[uid]||{},expires=expiry(s);if(isPaidActive(s)){counts.active++;if(expires<=now+30*86400000)counts.expiring++;}else if(!s.status)counts.noPlan++;else if(s.status==="EXPIRED"||(s.status==="PAID"&&expires<=now))counts.expired++;});
- $("subscriptionSummary").innerHTML=[["Active",counts.active],["Expiring in 30 days",counts.expiring],["Expired",counts.expired],["No plan",counts.noPlan]].map(([label,count])=>'<div class="stat"><small>'+label+'</small><strong>'+count+'</strong></div>').join("");
+ const filteredCounts={active:rows.filter(r=>r.active).length,expired:rows.filter(r=>r.status==="EXPIRED"||(r.status==="PAID"&&r.expires<=now)).length,noPlan:rows.filter(r=>!r.status||r.status==="NO PLAN").length};
+ $("subscriptionSummary").innerHTML=[["All active",counts.active],["Expiring in 30 days",counts.expiring],["All expired",counts.expired],["No plan",counts.noPlan],["Filtered matches",rows.length],["Filtered active",filteredCounts.active],["Filtered expired",filteredCounts.expired],["Filtered no plan",filteredCounts.noPlan]].map(([label,count])=>'<div class="stat"><small>'+label+'</small><strong>'+count+'</strong></div>').join("");
  $("subscriptionsList").innerHTML=rows.length?'<p class="muted" aria-live="polite">Showing '+shown.length+' of '+rows.length+' matching subscriptions</p><div class="tablewrap"><table><thead><tr><th>Shop / Owner</th><th>Status</th><th>Expiry</th><th>Action</th></tr></thead><tbody>'+shown.map(r=>'<tr><td><strong>'+esc(r.shop)+'</strong><br>'+esc(r.owner)+'</td><td>'+esc(r.status)+'</td><td>'+esc(r.expires?date(r.expires):"Not set")+'</td><td><button type="button" data-sub-user="'+esc(r.uid)+'">User Details</button></td></tr>').join("")+'</tbody></table></div>'+(rows.length>shown.length?'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="subscriptionsLoadMore" class="secondary">Load 25 more ('+(rows.length-shown.length)+' remaining)</button></div>':''):'<p class="empty">No subscriptions match the current search or filter.</p>';
  $("subscriptionsList").querySelectorAll("[data-sub-user]").forEach(b=>b.addEventListener("click",()=>openUserDetails(b.dataset.subUser)));const more=$("subscriptionsLoadMore");if(more)more.addEventListener("click",()=>{subscriptionDisplayLimit+=25;renderSubscriptions();});
 }
@@ -387,7 +389,7 @@ $("userSearch").addEventListener("input",()=>{userDisplayLimit=25;renderUsers();
 $("userStatusFilter").addEventListener("change",()=>{userDisplayLimit=25;renderUsers();});
 $("exportUsers").addEventListener("click",exportUsersCSV);
 $("subscriptionSearch").addEventListener("input",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});
-$("subscriptionFilter").addEventListener("change",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});
+$("subscriptionFilter").addEventListener("change",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});$("subscriptionSortFilter").addEventListener("change",()=>{subscriptionDisplayLimit=25;renderSubscriptions();});$("resetSubscriptionFilters").addEventListener("click",()=>{$("subscriptionSearch").value="";$("subscriptionFilter").value="all";$("subscriptionSortFilter").value="expiry-soon";subscriptionDisplayLimit=25;renderSubscriptions();setNotice("Subscription filters reset.");});
 $("exportSubscriptions").addEventListener("click",exportSubscriptionsCSV);
 $("ticketsSearch").addEventListener("input",()=>{ticketDisplayLimit=25;renderTickets();});
 $("ticketsStatusFilter").addEventListener("change",()=>{ticketDisplayLimit=25;renderTickets();});
