@@ -340,15 +340,17 @@ function exportPaymentHistoryCSV(){
 function announcementTimestamp(a){let at=Number(a.createdAt)||Date.parse(a.createdAt)||0;if(at>0&&at<1e12)at*=1000;return at;}
 let announcementDisplayLimit=25;
 function getFilteredAnnouncements(){
- const q=($("announcementSearch")?.value||"").trim().toLowerCase(),status=$("announcementStatusFilter")?.value||"all",range=$("announcementDateFilter")?.value||"all",now=Date.now();
+ const q=($("announcementSearch")?.value||"").trim().toLowerCase(),status=$("announcementStatusFilter")?.value||"all",range=$("announcementDateFilter")?.value||"all",sort=$("announcementSortFilter")?.value||"newest",now=Date.now();
  const cutoff=range==="today"?new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()).getTime():range==="7"?now-7*86400000:range==="30"?now-30*86400000:0;
- return Object.entries(announcements).map(([id,a])=>({id,...a})).filter(a=>{
+ const rows=Object.entries(announcements).map(([id,a])=>({id,...a})).filter(a=>{
   const searchable=[a.title,a.message].join(" ").toLowerCase(),at=announcementTimestamp(a);
   return (!q||searchable.includes(q))&&(status==="all"||(status==="active"&&a.active)||(status==="inactive"&&!a.active))&&(!cutoff||(at>=cutoff&&at<=now));
- }).sort((a,b)=>announcementTimestamp(b)-announcementTimestamp(a));
+ });
+ return rows.sort((a,b)=>sort==="oldest"?announcementTimestamp(a)-announcementTimestamp(b):sort==="title"?String(a.title||"").localeCompare(String(b.title||""),undefined,{sensitivity:"base"}):announcementTimestamp(b)-announcementTimestamp(a));
 }
 function renderAnnouncements(){
- const rows=getFilteredAnnouncements(),visible=rows.slice(0,announcementDisplayLimit);
+ const all=Object.values(announcements),rows=getFilteredAnnouncements(),visible=rows.slice(0,announcementDisplayLimit);
+ $("announcementSummary").innerHTML=[["Total announcements",all.length],["Active",all.filter(a=>a.active).length],["Inactive",all.filter(a=>!a.active).length],["Matching filters",rows.length]].map(([label,value])=>'<div class="stat"><small>'+label+'</small><strong>'+value+'</strong></div>').join("");
  $("announcementList").innerHTML=visible.length?visible.map(a=>'<article class="ticket"><strong>'+esc(a.title)+'</strong><p>'+esc(a.message)+'</p><p class="muted">'+esc(date(a.createdAt))+' · '+(a.active?"Active":"Inactive")+'</p><button data-ann-id="'+esc(a.id)+'" class="secondary">'+(a.active?"Deactivate":"Activate")+'</button></article>').join(""):'<p class="empty">No announcements match the current filters.</p>';
  if(rows.length>visible.length)$("announcementList").insertAdjacentHTML("beforeend",'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="announcementLoadMore" class="secondary">Load 25 more ('+(rows.length-visible.length)+' remaining)</button></div>');
  $("announcementList").querySelectorAll("[data-ann-id]").forEach(b=>b.addEventListener("click",async()=>{const a=announcements[b.dataset.annId];b.disabled=true;try{await update(ref(db,"announcements/"+b.dataset.annId),{active:!a.active,updatedAt:Date.now()});await refreshAll();}catch(e){console.error(e);setNotice("Could not update announcement status. Check Firebase Rules.",true);}finally{b.disabled=false;}}));
@@ -416,7 +418,8 @@ $("clearAnnouncement").addEventListener("click",async()=>{try{const changes={};f
 $("announcementSearch").addEventListener("input",()=>{announcementDisplayLimit=25;renderAnnouncements();});
 $("announcementStatusFilter").addEventListener("change",()=>{announcementDisplayLimit=25;renderAnnouncements();});
 $("announcementDateFilter").addEventListener("change",()=>{announcementDisplayLimit=25;renderAnnouncements();});
-$("resetAnnouncementFilters").addEventListener("click",()=>{$("announcementSearch").value="";$("announcementStatusFilter").value="all";$("announcementDateFilter").value="all";announcementDisplayLimit=25;renderAnnouncements();setNotice("Announcement filters reset.");});
+$("announcementSortFilter").addEventListener("change",()=>{announcementDisplayLimit=25;renderAnnouncements();});
+$("resetAnnouncementFilters").addEventListener("click",()=>{$("announcementSearch").value="";$("announcementStatusFilter").value="all";$("announcementDateFilter").value="all";$("announcementSortFilter").value="newest";announcementDisplayLimit=25;renderAnnouncements();setNotice("Announcement filters reset.");});
 $("exportAnnouncements").addEventListener("click",exportAnnouncementsCSV);
 $("backToDashboard").addEventListener("click",()=>{$("adminWorkspace").classList.add("hidden");$("dashboardHome").classList.remove("hidden");$("userDetailsModal").classList.add("hidden");});
 $("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classList.add("hidden"));
