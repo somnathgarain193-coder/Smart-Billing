@@ -337,7 +337,31 @@ function exportPaymentHistoryCSV(){
  const csv=["Record type,Shop name,User ID,Status,Amount,Recorded,Expiry,Transaction reference",...rows.map(row=>[row.recordType,row.shop,row.uid,row.status,row.amount,date(row.recordedAt),date(row.expiresAt),row.reference].map(cell).join(","))].join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-payment-history-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" payment history record(s) as CSV.");
 }
-function renderAnnouncements(){const rows=Object.entries(announcements).map(([id,a])=>({id,...a}));$("announcementList").innerHTML=rows.length?rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).map(a=>"<article class=\"ticket\"><strong>"+esc(a.title)+"</strong><p>"+esc(a.message)+"</p><p class=\"muted\">"+esc(date(a.createdAt))+" · "+(a.active?"Active":"Inactive")+"</p><button data-ann-id=\""+esc(a.id)+"\" class=\"secondary\">"+(a.active?"Deactivate":"Activate")+"</button></article>").join(""):"<p class=\"empty\">No announcements.</p>";$("announcementList").querySelectorAll("[data-ann-id]").forEach(b=>b.addEventListener("click",async()=>{const a=announcements[b.dataset.annId];await update(ref(db,"announcements/"+b.dataset.annId),{active:!a.active,updatedAt:Date.now()});await refreshAll();}));}
+function announcementTimestamp(a){let at=Number(a.createdAt)||Date.parse(a.createdAt)||0;if(at>0&&at<1e12)at*=1000;return at;}
+let announcementDisplayLimit=25;
+function getFilteredAnnouncements(){
+ const q=($("announcementSearch")?.value||"").trim().toLowerCase(),status=$("announcementStatusFilter")?.value||"all",range=$("announcementDateFilter")?.value||"all",now=Date.now();
+ const cutoff=range==="today"?new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()).getTime():range==="7"?now-7*86400000:range==="30"?now-30*86400000:0;
+ return Object.entries(announcements).map(([id,a])=>({id,...a})).filter(a=>{
+  const searchable=[a.title,a.message].join(" ").toLowerCase(),at=announcementTimestamp(a);
+  return (!q||searchable.includes(q))&&(status==="all"||(status==="active"&&a.active)||(status==="inactive"&&!a.active))&&(!cutoff||(at>=cutoff&&at<=now));
+ }).sort((a,b)=>announcementTimestamp(b)-announcementTimestamp(a));
+}
+function renderAnnouncements(){
+ const rows=getFilteredAnnouncements(),visible=rows.slice(0,announcementDisplayLimit);
+ $("announcementList").innerHTML=visible.length?visible.map(a=>'<article class="ticket"><strong>'+esc(a.title)+'</strong><p>'+esc(a.message)+'</p><p class="muted">'+esc(date(a.createdAt))+' · '+(a.active?"Active":"Inactive")+'</p><button data-ann-id="'+esc(a.id)+'" class="secondary">'+(a.active?"Deactivate":"Activate")+'</button></article>').join(""):'<p class="empty">No announcements match the current filters.</p>';
+ if(rows.length>visible.length)$("announcementList").insertAdjacentHTML("beforeend",'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="announcementLoadMore" class="secondary">Load 25 more ('+(rows.length-visible.length)+' remaining)</button></div>');
+ $("announcementList").querySelectorAll("[data-ann-id]").forEach(b=>b.addEventListener("click",async()=>{const a=announcements[b.dataset.annId];b.disabled=true;try{await update(ref(db,"announcements/"+b.dataset.annId),{active:!a.active,updatedAt:Date.now()});await refreshAll();}catch(e){console.error(e);setNotice("Could not update announcement status. Check Firebase Rules.",true);}finally{b.disabled=false;}}));
+ const more=$("announcementLoadMore");if(more)more.addEventListener("click",()=>{announcementDisplayLimit+=25;renderAnnouncements();});
+}
+function exportAnnouncementsCSV(){
+ const rows=getFilteredAnnouncements();if(!rows.length){setNotice("No announcements match the current filters.",true);return;}
+ const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv=["Title,Message,Status,Created,Last updated",...rows.map(a=>[a.title,a.message,a.active?"Active":"Inactive",date(a.createdAt),date(a.updatedAt)].map(cell).join(","))].join("\r\n");
+ const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="counterstock-announcements-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+ setNotice("Exported "+rows.length+" matching announcement(s) as CSV.");
+}
 function getFilteredFeedback(){
  const q=($("feedbackSearch")?.value||"").trim().toLowerCase(),range=$("feedbackDateFilter")?.value||"all",category=$("feedbackCategoryFilter")?.value||"all",now=Date.now();
  const cutoff=range==="today"?new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()).getTime():range==="7"?now-7*86400000:range==="30"?now-30*86400000:0;
@@ -389,6 +413,11 @@ $("settingsRefresh").addEventListener("click",refreshAll);
 $("saveSubscriptionSettings").addEventListener("click",async()=>{const first=Number($("firstYearPrice").value),renewal=Number($("renewalPrice").value);if(!Number.isInteger(first)||!Number.isInteger(renewal)||first<1||renewal<1||first>100000||renewal>100000){alert("Enter valid prices.");return;}try{await update(ref(db,"appSettings"),{firstYearPrice:first,renewalPrice:renewal,updatedAt:Date.now(),updatedBy:admin.uid});appSettings={firstYearPrice:first,renewalPrice:renewal};logActivity("Subscription pricing updated","₹"+first+" / ₹"+renewal);setNotice("Pricing saved.");}catch(e){setNotice("Save failed. Publish updated Firebase Rules first.",true);}});
 $("publishAnnouncement").addEventListener("click",async()=>{const title=$("announcementTitle").value.trim(),message=$("announcementBody").value.trim();if(!title||!message){alert("Enter title and message.");return;}try{const item=push(ref(db,"announcements"));await set(item,{title:title.slice(0,100),message:message.slice(0,1500),active:true,createdAt:Date.now(),createdBy:admin.uid});$("announcementTitle").value="";$("announcementBody").value="";logActivity("Announcement published",title);await refreshAll();}catch(e){setNotice("Publish failed. Publish updated Firebase Rules first.",true);}});
 $("clearAnnouncement").addEventListener("click",async()=>{try{const changes={};for(const [id,a] of Object.entries(announcements))if(a.active)changes[id+"/active"]=false;if(Object.keys(changes).length)await update(ref(db,"announcements"),changes);await refreshAll();}catch(e){setNotice("Could not deactivate announcements. Check Firebase Rules.",true);}});
+$("announcementSearch").addEventListener("input",()=>{announcementDisplayLimit=25;renderAnnouncements();});
+$("announcementStatusFilter").addEventListener("change",()=>{announcementDisplayLimit=25;renderAnnouncements();});
+$("announcementDateFilter").addEventListener("change",()=>{announcementDisplayLimit=25;renderAnnouncements();});
+$("resetAnnouncementFilters").addEventListener("click",()=>{$("announcementSearch").value="";$("announcementStatusFilter").value="all";$("announcementDateFilter").value="all";announcementDisplayLimit=25;renderAnnouncements();setNotice("Announcement filters reset.");});
+$("exportAnnouncements").addEventListener("click",exportAnnouncementsCSV);
 $("backToDashboard").addEventListener("click",()=>{$("adminWorkspace").classList.add("hidden");$("dashboardHome").classList.remove("hidden");$("userDetailsModal").classList.add("hidden");});
 $("closeUserDetails").addEventListener("click",()=>$("userDetailsModal").classList.add("hidden"));
 $("userDetailsModal").addEventListener("click",e=>{if(e.target.id==="userDetailsModal")e.currentTarget.classList.add("hidden");});
