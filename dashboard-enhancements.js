@@ -38,7 +38,7 @@ function inRange(item,r) {
 function purchaseAmount(x) { return Number(x.grandTotal??x.total??x.amount??x.purchaseTotal??0)||0; }
 
 function insertUI() {
-  const dashboard=$("dashboard");
+  const dashboard=$("reports");
   if(!dashboard||$("csDashboardEnhancements")) return;
   const panel=document.createElement("section");
   panel.id="csDashboardEnhancements"; panel.className="card";
@@ -50,7 +50,7 @@ function insertUI() {
     '<div id="csDashChartWrap" class="cs-dash-chart-wrap"><h4>Sales trend</h4><canvas id="csDashSalesChart" height="180" aria-label="Sales trend chart"></canvas></div>'+
     '<div id="csDashRecentWrap" class="cs-dash-recent"><h4>Recent transactions</h4><div id="csDashRecentList"><p class="cs-dash-muted">No transactions in this date range.</p></div></div>'+
     '<p class="cs-dash-footnote">*Indicative amount: sales minus recorded purchases and expenses. It is not an audited accounting profit.</p>';
-  const title=dashboard.querySelector(".section-title");
+  const title=dashboard.querySelector(".cs-page-heading");
   if(title&&title.nextSibling) dashboard.insertBefore(panel,title.nextSibling); else dashboard.prepend(panel);
 
   const style=document.createElement("style");
@@ -129,12 +129,12 @@ function render() {
 }
 function init() {
   insertUI();
-  const original=window.showDashboard;
-  if(typeof original==="function"&&!original.__csEnhanced){
-    const enhanced=function(){const result=original.apply(this,arguments);render();return result;};
-    enhanced.__csEnhanced=true;window.showDashboard=enhanced;
+  const original=window.showPage;
+  if(typeof original==="function"&&!original.__csReportsEnhanced){
+    const enhanced=function(pageId){const result=original.apply(this,arguments);if(pageId==="reports")render();return result;};
+    enhanced.__csReportsEnhanced=true;window.showPage=enhanced;
   }
-  window.addEventListener("resize",()=>{if($("dashboard")?.classList.contains("active"))render();});
+  window.addEventListener("resize",()=>{if($("reports")?.classList.contains("active"))render();});
   window.addEventListener("counterstock-data-refreshed",render);
   render();
 }
