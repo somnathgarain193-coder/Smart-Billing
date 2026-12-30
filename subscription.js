@@ -29,9 +29,9 @@ function addSubscriptionPage() {
    <div class="form-grid">
     <div class="card" style="border:1px solid #2563eb;box-shadow:none;margin:0">
      <h3>First Subscription Offer</h3>
-     <p style="font-size:28px;font-weight:bold;color:#173b67">₹449</p>
+     <p style="font-size:28px;font-weight:bold;color:#173b67">₹499</p>
      <p class="muted">Special price for your first annual subscription. Admin confirmation required.</p>
-     <button type="button" class="btn btn-success mt-10" id="firstYearOfferButton" data-upi-amount="449">Pay ₹449 with UPI</button><p id="firstYearOfferUsed" class="muted mt-10" hidden>✓ First-year offer ইতিমধ্যে ব্যবহার করা হয়েছে। এই অফার আবার নেওয়া যাবে না।</p>
+     <button type="button" class="btn btn-success mt-10" id="firstYearOfferButton" data-upi-amount="499">Pay ₹499 with UPI</button><p id="firstYearOfferUsed" class="muted mt-10" hidden>✓ First-year offer ইতিমধ্যে ব্যবহার করা হয়েছে। এই অফার আবার নেওয়া যাবে না।</p>
     </div>
     <div class="card" style="border:1px solid #cbd5e1;box-shadow:none;margin:0">
      <h3>Annual Subscription / Renewal</h3>
@@ -62,7 +62,7 @@ function addSubscriptionPage() {
   const description = $("supportDescription");
   if (category) category.value = "Subscription / Payment";
   if (subject) subject.value = "Annual Subscription Purchase Request";
-  if (description) description.value = "I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹449/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment.";
+  if (description) description.value = "I would like to purchase a CounterStock annual subscription. I understand the first-subscription offer is ₹499/year and the standard annual subscription/renewal price is ₹599/year. Please verify my eligibility for the first-subscription offer and confirm the final amount and payment method before I make payment.";
   $("supportMessage")?.scrollIntoView({behavior:"smooth",block:"center"});
  };
  $("subscriptionSupportButton").addEventListener("click",openPurchaseSupport);
@@ -107,7 +107,7 @@ function render(state) {
  const firstOfferUsed = String(state.status || "").toUpperCase() === "PAID" || rawHistory.some(item => String(item?.status || "").toUpperCase() === "PAID");
  const firstOfferButton = $("firstYearOfferButton");
  const firstOfferUsedNote = $("firstYearOfferUsed");
- if (firstOfferButton) { firstOfferButton.disabled = firstOfferUsed; firstOfferButton.textContent = firstOfferUsed ? "First-year offer already used" : "Pay ₹449 with UPI"; firstOfferButton.style.opacity = firstOfferUsed ? ".55" : "1"; firstOfferButton.style.textDecoration = firstOfferUsed ? "line-through" : "none"; }
+ if (firstOfferButton) { firstOfferButton.disabled = firstOfferUsed; firstOfferButton.textContent = firstOfferUsed ? "First-year offer already used" : "Pay ₹499 with UPI"; firstOfferButton.style.opacity = firstOfferUsed ? ".55" : "1"; firstOfferButton.style.textDecoration = firstOfferUsed ? "line-through" : "none"; }
  if (firstOfferUsedNote) firstOfferUsedNote.hidden = !firstOfferUsed;
  const history = rawHistory.slice().reverse();
  const target = $("previousSubscriptions");
