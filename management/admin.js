@@ -216,7 +216,7 @@ function getFilteredTickets(){
   const created=ticketTimestamp(t),isOpen=!["resolved","closed"].includes(status),ageHours=created>0?Math.max(0,(now-created)/3600000):0;
   const matchesAge=ageFilter==="all"||(isOpen&&ageHours>=(ageFilter==="72"?72:24));
   return matchesText&&matchesStatus&&(category==="all"||ticketCategory(t)===category)&&(!cutoff||(created>=cutoff&&created<=now))&&matchesAge;
- }).sort((a,b)=>{const mode=$("ticketsSortFilter")?.value||"recent";const createdA=ticketTimestamp(a),createdB=ticketTimestamp(b),activityA=Math.max(Number(a.updatedAt)||0,createdA),activityB=Math.max(Number(b.updatedAt)||0,createdB);return mode==="oldest"?createdA-createdB:mode==="newest"?createdB-createdA:activityB-activityA;});
+ }).sort((a,b)=>{const mode=$("ticketsSortFilter")?.value||"recent";const createdA=ticketTimestamp(a),createdB=ticketTimestamp(b),messagesA=Object.values(a.messages||{}),messagesB=Object.values(b.messages||{}),lastMessageA=messagesA.reduce((latest,m)=>Math.max(latest,Number(m?.createdAt)||0),0),lastMessageB=messagesB.reduce((latest,m)=>Math.max(latest,Number(m?.createdAt)||0),0),activityA=Math.max(Number(a.updatedAt)||0,createdA,lastMessageA),activityB=Math.max(Number(b.updatedAt)||0,createdB,lastMessageB);return mode==="oldest"?createdA-createdB:mode==="newest"?createdB-createdA:activityB-activityA;});
 }
 const TICKET_DRAFT_PREFIX="counterstock_admin_ticket_reply_draft_v1:";
 function ticketDraftKey(uid,id){return TICKET_DRAFT_PREFIX+encodeURIComponent(String(uid||""))+":"+encodeURIComponent(String(id||""));}
