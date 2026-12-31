@@ -402,6 +402,9 @@
   // accidental reload does not discard the draft. This is not a completed sale:
   // stock and Firebase records are changed only by the existing online bill flow.
   const OFFLINE_DRAFT_PREFIX = "counterstock:billing-draft:v1:";
+  // Billing drafts may contain customer contact details; expire abandoned
+  // device-local copies after seven days instead of retaining them indefinitely.
+  const OFFLINE_DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
   function billingDraftKey() {
     const uid = window.authIdentity && window.authIdentity.uid;
@@ -464,15 +467,32 @@
       console.warn("Invalid local billing draft", error);
       return;
     }
-    if (!draft || draft.version !== 1 || !Array.isArray(draft.cart)) return;
+    if (!draft || draft.version !== 1 || !Array.isArray(draft.cart)) {
+      try { localStorage.removeItem(key); } catch (_) {}
+      return;
+    }
+    const savedAt = Date.parse(draft.savedAt || "");
+    if (!Number.isFinite(savedAt) || savedAt > Date.now() + 5 * 60 * 1000 ||
+        Date.now() - savedAt > OFFLINE_DRAFT_MAX_AGE_MS) {
+      try { localStorage.removeItem(key); } catch (_) {}
+      return;
+    }
     cart = draft.cart
       .filter(item => item && typeof item === "object" &&
-        typeof item.productId === "string" && Number(item.qty) > 0)
-      .map(item => ({ ...item, qty: Number(item.qty) }));
+        typeof item.productId === "string" && item.productId.length <= 200 &&
+        Number.isFinite(Number(item.qty)) && Number(item.qty) > 0 &&
+        Number(item.qty) <= 1000000 &&
+        Number.isFinite(Number(item.price)) && Number(item.price) >= 0)
+      .map(item => ({ ...item, qty: Number(item.qty), price: Number(item.price) }));
+    const allowedFields = new Set([
+      "customerName", "customerMobile", "billDiscountType", "billLevelDiscount",
+      "gstRate", "posCounter", "posCounterMode", "posGstMode", "posTaxMode",
+      "posSupplyType", "posPayment", "posPaperWidth", "posReceived"
+    ]);
     const fields = draft.fields && typeof draft.fields === "object" ? draft.fields : {};
     Object.entries(fields).forEach(([id, value]) => {
-      const element = byId(id);
-      if (element && typeof value === "string") element.value = value;
+      const element = allowedFields.has(id) ? byId(id) : null;
+      if (element && typeof value === "string" && value.length <= 500) element.value = value;
     });
     updateCounterMode();
     updatePaperWidth();
