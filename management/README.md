@@ -14,7 +14,7 @@ After GitHub Pages deploys, open:
 
 ## Included
 - User and subscription overview
-- Manual first-year activation at ₹449 and annual renewal at ₹599
+- Manual first-year activation at ₹499 and annual renewal at ₹599
 - Support ticket status management
 - Feedback inbox
 
