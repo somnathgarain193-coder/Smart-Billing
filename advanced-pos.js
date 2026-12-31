@@ -509,7 +509,9 @@
     let hasDraft = false;
     try {
       const saved = key && JSON.parse(localStorage.getItem(key) || "null");
-      hasDraft = !!(saved && (saved.cart || []).length);
+      hasDraft = !!(saved && ((Array.isArray(saved.cart) && saved.cart.length) ||
+        (saved.fields && typeof saved.fields === "object" &&
+          Object.values(saved.fields).some(value => String(value || "").trim() !== ""))));
     } catch (_) {}
     status.textContent = navigator.onLine
       ? (hasDraft
@@ -517,6 +519,21 @@
         : "Online · Billing draft auto-save is ready.")
       : "Offline · Cart draft is auto-saved on this device. Do not treat it as a completed sale.";
     status.dataset.offline = navigator.onLine ? "false" : "true";
+    const discardButton = byId("csDiscardOfflineDraftButton");
+    if (discardButton) discardButton.hidden = !hasDraft;
+  }
+
+  function discardBillingDraft() {
+    const key = billingDraftKey();
+    if (!key) return;
+    try {
+      localStorage.removeItem(key);
+      updateOfflineDraftStatus();
+      notify("Saved Billing Draft এই ডিভাইস থেকে মুছে ফেলা হয়েছে।");
+    } catch (error) {
+      console.warn("Could not discard local billing draft", error);
+      notify("Saved Billing Draft মুছে ফেলা যায়নি।", "error");
+    }
   }
 
   function initOfflineDraftBilling() {
@@ -528,6 +545,22 @@
       status.setAttribute("aria-live", "polite");
       status.style.cssText = "margin:0 0 12px;padding:10px 12px;border:1px solid #c4b5fd;border-radius:10px;background:#f5f0ff;color:#4520a9;font-size:13px;font-weight:600;";
       billing.insertBefore(status, billing.firstChild);
+    }
+    if (billing && !byId("csDiscardOfflineDraftButton")) {
+      const discardButton = document.createElement("button");
+      discardButton.id = "csDiscardOfflineDraftButton";
+      discardButton.type = "button";
+      discardButton.className = "btn btn-light";
+      discardButton.textContent = "Discard saved draft";
+      discardButton.hidden = true;
+      discardButton.style.cssText = "margin:0 0 12px;";
+      discardButton.addEventListener("click", () => {
+        if (window.confirm("এই ডিভাইসে সংরক্ষিত Billing Draft মুছে ফেলবেন?")) {
+          discardBillingDraft();
+        }
+      });
+      const status = byId("csOfflineDraftStatus");
+      if (status) status.insertAdjacentElement("afterend", discardButton);
     }
     ["customerName", "customerMobile", "billDiscountType", "billLevelDiscount",
       "gstRate", "posCounter", "posCounterMode", "posGstMode", "posTaxMode",
