@@ -216,6 +216,7 @@
         notify("POS Settings সংরক্ষণ হয়নি: " + error.message, "error"));
       if (typeof renderCart === "function") renderCart();
     }));
+    initOfflineDraftBilling();
     updateHeldStatus();
   };
 
@@ -426,11 +427,10 @@
     if (!key) return;
     const fields = billingDraftFields();
     const hasCart = Array.isArray(cart) && cart.length > 0;
-    const hasFields = Object.entries(fields).some(([id, value]) =>
-      value !== "" && !(
-        (id === "billLevelDiscount" || id === "gstRate" || id === "posReceived") &&
-        Number(value) === 0
-      )
+    const hasFields = ["customerName", "customerMobile"].some(id =>
+      String(fields[id] || "").trim() !== ""
+    ) || ["billLevelDiscount", "gstRate", "posReceived"].some(id =>
+      Number(fields[id]) > 0
     );
     if (!hasCart && !hasFields) {
       try { localStorage.removeItem(key); } catch (error) {
