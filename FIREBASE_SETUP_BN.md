@@ -11,9 +11,17 @@
 ## Firebase setup (required)
 1. Firebase Console → Authentication → Sign-in method → enable **Email/Password** and **Google**. For Google, select a support email and save.
 2. Authentication → Settings → Authorized domains: add `somnathgarain193-coder.github.io` (and any custom domain). Do not include `https://` or a path.
-3. Realtime Database → Rules: publish the latest contents of `database.rules.json`. These rules include `phoneRegistry` permissions and a one-time initial `userProfile` write required for account registration. Committing this file alone does not update Firebase Console; publish the JSON there as well.
+3. Realtime Database → Rules: keep the deployed rules aligned with `database.rules.json` for per-user data isolation, account lifecycle, subscriptions, and support tickets. The `phoneRegistry` rule is retained only for legacy compatibility; the current Spark-compatible signup flow does not write to it. Do not change or republish Firebase Rules unless the project owner explicitly approves it.
 4. Confirm `databaseURL` in `firebase-config.js` exactly matches the Realtime Database URL shown in Firebase Console.
 5. Deploy every file in this ZIP to the site root over HTTPS.
+
+
+## Firebase Spark plan authentication limits
+
+- Use Email/Password and Google sign-in on the Spark plan.
+- Firebase Authentication SMS phone verification is a paid-tier feature and requires a Cloud Billing account (Blaze). Do not enable SMS OTP for this project while it must remain on Spark.
+- A mobile number entered during signup or the Google account gate is stored only as an **unverified contact number** (`phoneVerified: false`). It is not proof of ownership and is not reserved as a unique account identifier.
+- Because Spark cannot send Firebase verification SMS, CounterStock cannot securely enforce “one mobile number = one account” or use an unverified number as reliable first-year-discount eligibility evidence. Use manual admin review for discount/payment eligibility instead; do not claim that phone reuse is blocked.
 
 ## Multi-user data isolation
 Every authenticated account reads and writes only `/users/{its-own-auth-uid}/`. The legacy `/admins/{uid}` path is readable/writable only by that same authenticated UID to allow the previous admin account to migrate its old cloud data on first login. New accounts do not receive access to another account's shop data.
