@@ -908,15 +908,10 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
    <input id="adminEmail" type="text" autocomplete="username" required placeholder="Email অথবা 10 digit mobile number">
   </div>
   <div class="form-group hidden" id="signupPhoneGroup">
-   <label for="signupPhone">Mobile Number (OTP verification)</label>
-   <input id="signupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number">
+   <label for="signupPhone">Mobile Number (Unverified Contact)</label>
+   <input id="signupPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Country code সহ mobile number">
+   <p class="muted">এই নম্বরটি শুধু যোগাযোগের তথ্য হিসেবে সংরক্ষিত হবে; Spark Plan-এ SMS OTP যাচাই বা এক নম্বর–এক Account নিশ্চিত করা যায় না।</p>
   </div>
-  <div class="form-group hidden" id="otpGroup">
-   <label for="phoneOtp">SMS OTP</label>
-   <input id="phoneOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="৬ সংখ্যার OTP">
-   <button class="btn btn-light" type="button" id="verifyOtpButton" onclick="verifyPhoneOtp()">Verify OTP</button>
-  </div>
-  <div id="recaptcha-container"></div>
   <div class="form-group" id="passwordGroup">
    <label for="adminPassword">Password (কমপক্ষে ৬ অক্ষর)</label>
    <input id="adminPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="আপনার পাসওয়ার্ড">
@@ -933,7 +928,7 @@ body.dark-theme #loginScreen p{color:#cbd5e1!important}
   </div>
   <div id="phoneGate" class="hidden" style="margin-top:14px">
    <p><strong>Account চালু করতে Mobile Number দিন</strong></p>
-   <p class="muted">একটি Mobile Number শুধু একটি CounterStock Account-এ ব্যবহার করা যাবে। OTP যাচাই এই Free Plan সংস্করণে নেই।</p>
+   <p class="muted">Firebase Spark Plan-এ SMS OTP চালু করা যায় না। নম্বরটি শুধু Unverified Contact হিসেবে সংরক্ষিত হবে; একই নম্বর দিয়ে একাধিক Account খোলা আটকানো সম্ভব নয়।</p>
    <input id="googlePhone" type="tel" inputmode="tel" placeholder="Mobile number" autocomplete="tel">
    <button class="btn mt-10" type="button" onclick="completePhoneRegistration()">Continue</button>
   </div>
@@ -3992,7 +3987,7 @@ function closeBarcodeScanner(){
 <script src="./native-auth.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, initializeAuth, indexedDBLocalPersistence, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, linkWithCredential, RecaptchaVerifier, signInWithPhoneNumber, linkWithPhoneNumber, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, initializeAuth, indexedDBLocalPersistence, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "./firebase-config.js";
 
@@ -4008,9 +4003,6 @@ let authMode = "login";
 let pendingGoogleCredential = null;
 let pendingGoogleEmail = "";
 let signupInProgress = false;
-let phoneConfirmation = null;
-let recaptchaVerifier = null;
-let phoneOtpPurpose = "";
 let authReadyResolve;
 window.firebaseReady = new Promise(resolve => { authReadyResolve = resolve; });
 window.isUserAuthenticated = false;
@@ -4052,16 +4044,6 @@ function validateConfig() {
   true;
 }
 
-async function phoneRegistryKey(phone) {
- const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(phone));
- return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-}
-async function claimPhoneNumber(uid, rawPhone) {
- const phone=normalizePhone(rawPhone);
- const key=await phoneRegistryKey(phone);
- await set(ref(database,"phoneRegistry/"+key),uid);
- return phone;
-}
 function showPhoneGate(user) {
  authLoading.hidden=true;appShell.hidden=true;loginScreen.hidden=false;
  document.getElementById("phoneGate").classList.remove("hidden");
@@ -4079,11 +4061,11 @@ window.completePhoneRegistration=async()=>{
  if(!user){loginMessage.textContent="আবার Google Login করুন।";return;}
  const button=document.querySelector("#phoneGate button");button.disabled=true;
  try{
-  const phone=await claimPhoneNumber(user.uid,window.getPhoneWithCountryCode("googlePhone"));
+  const phone=normalizePhone(window.getPhoneWithCountryCode("googlePhone"));
   await set(ref(database,"users/"+user.uid+"/userProfile"),{email:user.email||"",phone,phoneVerified:false,name:user.displayName||"",createdAt:user.metadata?.creationTime?Date.parse(user.metadata.creationTime):Date.now()});
   window.pendingPhoneUser=null;window.location.reload();
  }catch(error){
-  loginMessage.textContent=error.code==="PERMISSION_DENIED"?"এই Mobile Number ইতিমধ্যে অন্য CounterStock Account-এ ব্যবহার করা হয়েছে। অন্য নম্বর দিন।":(error.message||"Mobile Number সংরক্ষণ করা যায়নি।");
+  loginMessage.textContent=error.message||"Mobile Number সংরক্ষণ করা যায়নি।";
  }finally{button.disabled=false;}
 };
 function openLegacyDatabase() {
@@ -4170,7 +4152,7 @@ window.toggleAuthMode = () => {
  document.getElementById("loginButton").textContent=authMode==="login"?"Login":"Create Account";
  document.getElementById("googleLoginButton").hidden=authMode==="signup";
  document.getElementById("forgotPasswordRow").hidden=authMode==="signup";
- phoneConfirmation=null;phoneOtpPurpose="";window.verifiedPhoneUser=null;
+ 
  const identifier=document.getElementById("adminEmail");
  const phoneGroup=document.getElementById("signupPhoneGroup");
  identifier.type=authMode==="signup"?"email":"text";
@@ -4181,8 +4163,7 @@ window.toggleAuthMode = () => {
  document.getElementById("signupLegalConsent").classList.toggle("hidden",authMode!=="signup");
  document.getElementById("acceptLegalTerms").required=authMode==="signup";
  if(authMode!=="signup") document.getElementById("acceptLegalTerms").checked=false;
- document.getElementById("otpGroup").classList.add("hidden");
-  document.getElementById("recaptcha-container").classList.add("hidden");
+
  document.getElementById("loginMessage").textContent = "";
 };
 
@@ -4208,12 +4189,11 @@ window.accountSubmit = async event => {
    signupInProgress=true;
    const credential=await createUserWithEmailAndPassword(auth,value,password);
    try {
-    const claimedPhone=await claimPhoneNumber(credential.user.uid,phone);
-    await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone:claimedPhone,phoneVerified:false,name:credential.user.displayName||"",createdAt:credential.user.metadata?.creationTime?Date.parse(credential.user.metadata.creationTime):Date.now()});
-   } catch(claimError) {
+    await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone,phoneVerified:false,name:credential.user.displayName||"",createdAt:credential.user.metadata?.creationTime?Date.parse(credential.user.metadata.creationTime):Date.now()});
+   } catch(profileError) {
     await deleteUser(credential.user);
     await signOut(auth);
-    throw new Error(claimError.code==="PERMISSION_DENIED"?"এই Mobile Number ইতিমধ্যে অন্য CounterStock Account-এ ব্যবহার করা হয়েছে।":(claimError.message||"Mobile Number সংরক্ষণ করা যায়নি।"));
+    throw new Error(profileError.message||"Account profile সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
    }
    loginMessage.textContent="Account তৈরি হয়েছে।";
    window.location.reload();
@@ -4241,38 +4221,6 @@ window.accountSubmit = async event => {
  } finally {loginButton.disabled=false;}
 };
 
-window.verifyPhoneOtp=async()=>{
- const code=document.getElementById("phoneOtp").value.trim();
- if(!phoneConfirmation||!/^[0-9]{6}$/.test(code)){loginMessage.textContent="৬ সংখ্যার OTP লিখুন।";return;}
- const button=document.getElementById("verifyOtpButton");button.disabled=true;
- try{
-  const result=await phoneConfirmation.confirm(code);
-  if(phoneOtpPurpose==="signup"){
-   if(result.user.email){
-    await signOut(auth);signupInProgress=false;
-    throw new Error("এই Mobile Number ইতিমধ্যে অন্য Account-এর সঙ্গে যুক্ত। Login করুন।");
-   }
-   window.verifiedPhoneUser=result.user;
-   document.getElementById("otpGroup").classList.add("hidden");
-   document.getElementById("passwordGroup").classList.remove("hidden");
-   document.getElementById("adminPassword").required=true;
-   document.getElementById("adminPassword").autocomplete="new-password";
-   loginButton.disabled=false;
-   loginButton.textContent="Create Account";
-   loginMessage.textContent="Mobile Number verified! এখন Password লিখে Create Account চাপুন।";
-   phoneOtpPurpose="signup-password";
-   return;
-  }
-  if(phoneOtpPurpose==="login" && !result.user.email){
-   await signOut(auth);
-   loginMessage.textContent="এই নম্বরে Email যুক্ত Account নেই। আগে Sign Up করুন।";
-   document.getElementById("otpGroup").classList.add("hidden");
-   phoneConfirmation=null;return;
-  }
- }catch(error){
-  loginMessage.textContent=error.code==="auth/invalid-verification-code"?"OTP ভুল হয়েছে। আবার পরীক্ষা করুন।":(error.message||"OTP যাচাই হয়নি।");
- }finally{button.disabled=false;}
-};
 window.forgotPassword = async () => {
  if (!auth) { loginMessage.textContent = "Firebase চালু হয়নি। পরে আবার চেষ্টা করুন।"; return; }
  if (authMode !== "login") { loginMessage.textContent = "Password reset করতে আগে Login mode-এ ফিরে আসুন।"; return; }
@@ -4443,7 +4391,6 @@ if (!validateConfig()) {
      const profileSnap=await get(ref(database,"users/"+user.uid+"/userProfile"));
      const profile=profileSnap.val()||{};
      if(!profile.phone){showPhoneGate(user);return;}
-     await claimPhoneNumber(user.uid,profile.phone);
      if(!profile.createdAt){const creationTime=user.metadata?.creationTime;const createdAt=creationTime?Date.parse(creationTime):NaN;if(Number.isFinite(createdAt)&&createdAt>0){await set(ref(database,"users/"+user.uid+"/userProfile/createdAt"),createdAt);}}
     }
     document.getElementById("phoneGate").classList.add("hidden");
