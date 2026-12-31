@@ -162,13 +162,13 @@ async function scheduleSubscriptionReminders(state){
  }catch(error){console.warn("Subscription notification permission:",error);}
  if(!allowed)return;
  const expiry=new Date(expiresAt);if(Number.isNaN(expiry.getTime()))return;
- const ids=[];
+ const ids=Array.isArray(previous.ids)&&Number(previous.expiresAt)===expiresAt?previous.ids.map(Number):[];
  const remainingDays=Math.ceil((expiresAt-Date.now())/86400000);
  for(const offset of SUBSCRIPTION_REMINDER_OFFSETS){
   if((expiresAt<=Date.now()&&offset!==0)||(expiresAt>Date.now()&&remainingDays<offset))continue;
   const trigger=new Date(expiry);trigger.setDate(trigger.getDate()-offset);trigger.setHours(9,0,0,0);
   const id=subscriptionReminderId(uid,expiresAt,offset),copy=subscriptionReminderCopy(offset);
-  ids.push(id);
+  if(ids.includes(id))continue;
   if(api){
    try{
     const pending=await api.getPending();
@@ -176,14 +176,15 @@ async function scheduleSubscriptionReminders(state){
      const at=trigger.getTime()<=Date.now()?new Date(Date.now()+1500):trigger;
      await api.schedule({notifications:[{id,title:copy.title,body:copy.body,schedule:{at},extra:{type:"subscription-expiry",uid,expiresAt,offset}}]});
     }
+    ids.push(id);
    }catch(error){console.warn("Could not schedule subscription reminder:",error);}
   }else{
    const delay=trigger.getTime()-Date.now();
    if(delay<=0){
-    try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if(Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});}catch(error){console.warn("Subscription notification failed:",error);}
+    try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if(Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});ids.push(id);}catch(error){console.warn("Subscription notification failed:",error);}
    }else if(delay<2147480000&&!subscriptionReminderTimers.has(id)){
     const timer=setTimeout(async()=>{try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if("Notification" in window&&Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});}catch(error){console.warn("Subscription notification failed:",error);}subscriptionReminderTimers.delete(id);},delay);
-    subscriptionReminderTimers.set(id,timer);
+    subscriptionReminderTimers.set(id,timer);ids.push(id);
    }
   }
  }
