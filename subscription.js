@@ -133,12 +133,20 @@ function subscriptionReminderCopy(offset){
  return {title:dict.title,body:offset===0?dict.today:dict.soon(offset)};
 }
 async function scheduleSubscriptionReminders(state){
- const uid=currentUser?.uid,expiresAt=Number(state?.expiresAt)||0;
- if(!uid||!expiresAt||String(state?.status||"").toUpperCase()!=="PAID"||state?.subscriptionRequired===false)return;
+ const uid=currentUser?.uid;
+ if(!uid)return;
+ const expiresAt=Number(state?.expiresAt)||0;
  const storageKey="counterstock:subscription-reminders:v1:"+uid;
  let previous={};try{previous=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(_){}
  const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
  const api=native?window.CounterStockNativeAuth?.LocalNotifications:null;
+ const isPaid=String(state?.status||"").toUpperCase()==="PAID"&&state?.subscriptionRequired!==false&&expiresAt>0;
+ if(!isPaid){
+  if(api&&Array.isArray(previous.ids)&&previous.ids.length){try{await api.cancel({notifications:previous.ids.map(id=>({id:Number(id)}))});}catch(error){console.warn("Could not cancel inactive subscription reminders:",error);}}
+  for(const id of previous.ids||[]){const timer=subscriptionReminderTimers.get(Number(id));if(timer)clearTimeout(timer);subscriptionReminderTimers.delete(Number(id));}
+  try{localStorage.removeItem(storageKey);}catch(_){}
+  return;
+ }
  if(previous.expiresAt&&Number(previous.expiresAt)!==expiresAt){
   if(api&&Array.isArray(previous.ids)&&previous.ids.length){
    try{await api.cancel({notifications:previous.ids.map(id=>({id:Number(id)}))});}catch(error){console.warn("Could not cancel old subscription reminders:",error);}
@@ -155,9 +163,10 @@ async function scheduleSubscriptionReminders(state){
  if(!allowed)return;
  const expiry=new Date(expiresAt);if(Number.isNaN(expiry.getTime()))return;
  const ids=[];
+ const remainingDays=Math.ceil((expiresAt-Date.now())/86400000);
  for(const offset of SUBSCRIPTION_REMINDER_OFFSETS){
+  if((expiresAt<=Date.now()&&offset!==0)||(expiresAt>Date.now()&&remainingDays<offset))continue;
   const trigger=new Date(expiry);trigger.setDate(trigger.getDate()-offset);trigger.setHours(9,0,0,0);
-  if(trigger.getTime()>expiresAt || expiresAt-trigger.getTime()>31*86400000)continue;
   const id=subscriptionReminderId(uid,expiresAt,offset),copy=subscriptionReminderCopy(offset);
   ids.push(id);
   if(api){
