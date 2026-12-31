@@ -4190,10 +4190,10 @@ window.accountSubmit = async event => {
    const credential=await createUserWithEmailAndPassword(auth,value,password);
    try {
     await set(ref(database,`users/${credential.user.uid}/userProfile`),{email:value,phone,phoneVerified:false,name:credential.user.displayName||"",createdAt:credential.user.metadata?.creationTime?Date.parse(credential.user.metadata.creationTime):Date.now()});
-   } catch(claimError) {
+   } catch(profileError) {
     await deleteUser(credential.user);
     await signOut(auth);
-    throw new Error(claimError.code==="PERMISSION_DENIED"?"এই Mobile Number ইতিমধ্যে অন্য CounterStock Account-এ ব্যবহার করা হয়েছে।":(claimError.message||"Mobile Number সংরক্ষণ করা যায়নি।"));
+    throw new Error(profileError.message||"Account profile সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।");
    }
    loginMessage.textContent="Account তৈরি হয়েছে।";
    window.location.reload();
