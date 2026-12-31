@@ -183,6 +183,7 @@ async function syncSubscriptionReminders(state,uid){
   if((expiresAt<=Date.now()&&offset!==0)||(expiresAt>Date.now()&&remainingDays<offset))continue;
   const trigger=new Date(expiry);trigger.setDate(trigger.getDate()-offset);trigger.setHours(9,0,0,0);
   const id=subscriptionReminderId(uid,expiresAt,offset),copy=subscriptionReminderCopy(offset);
+  if(legacyIds.includes(id)&&trigger.getTime()<=Date.now()){sentOffsets.push(offset);continue;}
   if(sentOffsets.includes(offset))continue;
   if(api){
    if(pendingNative.includes(id)){if(!nativeIds.includes(id))nativeIds.push(id);continue;}
@@ -217,8 +218,6 @@ async function syncSubscriptionReminders(state,uid){
   };
   const timer=setTimeout(notifyAndMarkSent,Math.max(1500,Math.min(trigger.getTime()-Date.now(),SUBSCRIPTION_MAX_TIMEOUT)));
   subscriptionReminderTimers.set(id,timer);
-  // Migrate legacy reminders whose trigger already passed: don't repeat them.
-  if(legacyIds.includes(id)&&trigger.getTime()<=Date.now())sentOffsets.push(offset);
  }
  try{
   localStorage.setItem(storageKey,JSON.stringify({version:2,expiresAt,nativeIds,sentOffsets:[...new Set(sentOffsets)]}));
