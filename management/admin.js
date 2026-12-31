@@ -253,7 +253,7 @@ function renderTickets(){
   const uid=b.dataset.uid,id=b.dataset.sendReply,field=$("ticketsList").querySelector('[data-reply-text="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),feedback=$("ticketsList").querySelector('[data-reply-feedback="'+CSS.escape(id)+'"][data-uid="'+CSS.escape(uid)+'"]'),message=field?.value.trim();
   if(!message){if(feedback)feedback.textContent="Please write a reply before sending.";field?.focus();return;}
   b.disabled=true;if(field)field.disabled=true;if(feedback)feedback.textContent="Sending reply…";
-  try{const msgRef=push(ref(db,"supportTickets/"+uid+"/"+id+"/messages"));await set(msgRef,{text:message.slice(0,2000),senderUid:admin.uid,senderRole:"admin",createdAt:Date.now()});await update(ref(db,"supportTickets/"+uid+"/"+id),{updatedAt:Date.now(),updatedBy:admin.uid});saveTicketDraft(uid,id,"");logActivity("Support reply sent",id);await refreshAll();}
+  try{const msgRef=push(ref(db,"supportTickets/"+uid+"/"+id+"/messages"));if(!msgRef.key)throw new Error("Could not allocate a support message key.");const sentAt=Date.now();await update(ref(db),{["supportTickets/"+uid+"/"+id+"/messages/"+msgRef.key]:{text:message.slice(0,2000),senderUid:admin.uid,senderRole:"admin",createdAt:sentAt},["supportTickets/"+uid+"/"+id+"/updatedAt"]:sentAt,["supportTickets/"+uid+"/"+id+"/updatedBy"]:admin.uid});saveTicketDraft(uid,id,"");logActivity("Support reply sent",id);await refreshAll();}
   catch(e){console.error(e);if(feedback)feedback.textContent="Reply could not be sent. Your text is still available; please try again.";setNotice("Reply could not be sent. Check database permissions.",true);}
   finally{b.disabled=false;if(field)field.disabled=false;}
  }));
