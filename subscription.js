@@ -112,6 +112,73 @@ function render(state) {
  const history = rawHistory.slice().reverse();
  const target = $("previousSubscriptions");
  if (target) target.innerHTML = history.length ? history.map(item => `<div style="padding:10px 0;border-bottom:1px solid #e2e8f0"><strong>${String(item.status || "Plan")}</strong><p class="muted">Started: ${dateLabel(item.startsAt)} · Expired: ${dateLabel(item.expiresAt)}</p></div>`).join("") : '<p class="muted">এখনও কোনো Previous Subscription History নেই।</p>';
+
+ scheduleSubscriptionReminders(state);
+}
+const SUBSCRIPTION_REMINDER_OFFSETS=[30,15,1,0];
+const subscriptionReminderTimers=new Map();
+function subscriptionReminderId(uid,expiresAt,offset){
+ let value=String(uid)+"|"+String(expiresAt)+"|"+offset,hash=2166136261;
+ for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
+ return ((hash>>>0)%2000000000)+1;
+}
+function subscriptionReminderCopy(offset){
+ const lang=window.getAppLanguage?.()||localStorage.getItem("smartBillingLanguage")||"en";
+ const text={
+  en:{title:"CounterStock subscription reminder",soon:d=>"Your CounterStock subscription expires in "+d+" day"+(d===1?"":"s")+".",today:"Your CounterStock subscription expires today."},
+  bn:{title:"CounterStock সাবস্ক্রিপশন সতর্কতা",soon:d=>"আপনার CounterStock সাবস্ক্রিপশনের মেয়াদ "+d+" দিনের মধ্যে শেষ হবে।",today:"আপনার CounterStock সাবস্ক্রিপশনের মেয়াদ আজ শেষ হবে।"},
+  hi:{title:"CounterStock सदस्यता सूचना",soon:d=>"आपकी CounterStock सदस्यता "+d+" दिन में समाप्त होगी।",today:"आपकी CounterStock सदस्यता आज समाप्त होगी।"}
+ };
+ const dict=text[lang]||text.en;
+ return {title:dict.title,body:offset===0?dict.today:dict.soon(offset)};
+}
+async function scheduleSubscriptionReminders(state){
+ const uid=currentUser?.uid,expiresAt=Number(state?.expiresAt)||0;
+ if(!uid||!expiresAt||String(state?.status||"").toUpperCase()!=="PAID"||state?.subscriptionRequired===false)return;
+ const storageKey="counterstock:subscription-reminders:v1:"+uid;
+ let previous={};try{previous=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(_){}
+ const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
+ const api=native?window.CounterStockNativeAuth?.LocalNotifications:null;
+ if(previous.expiresAt&&Number(previous.expiresAt)!==expiresAt){
+  if(api&&Array.isArray(previous.ids)&&previous.ids.length){
+   try{await api.cancel({notifications:previous.ids.map(id=>({id:Number(id)}))});}catch(error){console.warn("Could not cancel old subscription reminders:",error);}
+  }
+  for(const id of previous.ids||[]){const timer=subscriptionReminderTimers.get(Number(id));if(timer)clearTimeout(timer);subscriptionReminderTimers.delete(Number(id));}
+  previous={};
+ }
+ let allowed=false;
+ try{
+  if(api){let permission=await api.checkPermissions();if(permission.display!=="granted")permission=await api.requestPermissions();allowed=permission.display==="granted";}
+  else if(window.counterStockDesktop?.showNotification)allowed=true;
+  else if("Notification" in window){if(Notification.permission==="granted")allowed=true;else if(Notification.permission==="default")allowed=(await Notification.requestPermission())==="granted";}
+ }catch(error){console.warn("Subscription notification permission:",error);}
+ if(!allowed)return;
+ const expiry=new Date(expiresAt);if(Number.isNaN(expiry.getTime()))return;
+ const ids=[];
+ for(const offset of SUBSCRIPTION_REMINDER_OFFSETS){
+  const trigger=new Date(expiry);trigger.setDate(trigger.getDate()-offset);trigger.setHours(9,0,0,0);
+  if(trigger.getTime()>expiresAt || expiresAt-trigger.getTime()>31*86400000)continue;
+  const id=subscriptionReminderId(uid,expiresAt,offset),copy=subscriptionReminderCopy(offset);
+  ids.push(id);
+  if(api){
+   try{
+    const pending=await api.getPending();
+    if(!pending.notifications.some(item=>Number(item.id)===id)){
+     const at=trigger.getTime()<=Date.now()?new Date(Date.now()+1500):trigger;
+     await api.schedule({notifications:[{id,title:copy.title,body:copy.body,schedule:{at},extra:{type:"subscription-expiry",uid,expiresAt,offset}}]});
+    }
+   }catch(error){console.warn("Could not schedule subscription reminder:",error);}
+  }else{
+   const delay=trigger.getTime()-Date.now();
+   if(delay<=0){
+    try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if(Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});}catch(error){console.warn("Subscription notification failed:",error);}
+   }else if(delay<2147480000&&!subscriptionReminderTimers.has(id)){
+    const timer=setTimeout(async()=>{try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if("Notification" in window&&Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});}catch(error){console.warn("Subscription notification failed:",error);}subscriptionReminderTimers.delete(id);},delay);
+    subscriptionReminderTimers.set(id,timer);
+   }
+  }
+ }
+ try{localStorage.setItem(storageKey,JSON.stringify({expiresAt,ids}));}catch(error){console.warn("Could not save subscription reminder state:",error);}
 }
 (async()=>{
  try {
