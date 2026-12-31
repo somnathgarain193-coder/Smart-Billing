@@ -1101,6 +1101,17 @@ Object.assign(translations.hi, {
  "Please enter your business category.":"कृपया अपने व्यवसाय की श्रेणी लिखें।"
 });
 
+
+/* Translate payment method labels and supplier payment tracking UI. */
+Object.assign(translations.bn, {
+ "Cash":"নগদ","UPI":"UPI","Card":"কার্ড","Bank Transfer":"ব্যাংক ট্রান্সফার","Cheque":"চেক","Credit":"বাকি","Partial Payment":"আংশিক পেমেন্ট","Not specified":"উল্লেখ করা হয়নি","Other":"অন্যান্য","Remind":"রিমাইন্ডার পাঠান",
+ "Supplier Payment Tracking":"সরবরাহকারীর পেমেন্ট ট্র্যাকিং","Purchase Record":"ক্রয়ের রেকর্ড","Payment Amount (₹)":"পেমেন্টের পরিমাণ (₹)","Payment Method":"পেমেন্ট পদ্ধতি","Record Supplier Payment":"সরবরাহকারীর পেমেন্ট রেকর্ড করুন","Supplier":"সরবরাহকারী","Purchase":"ক্রয়","Paid":"পরিশোধিত","Balance":"বকেয়া","Payment History":"পেমেন্টের ইতিহাস","Search supplier / purchase / method":"সরবরাহকারী / ক্রয় / পদ্ধতি খুঁজুন","Search payment records":"পেমেন্টের রেকর্ড খুঁজুন","Supplier Payment History":"সরবরাহকারীর পেমেন্টের ইতিহাস","All methods":"সব পদ্ধতি"
+});
+Object.assign(translations.hi, {
+ "Cash":"नकद","UPI":"UPI","Card":"कार्ड","Bank Transfer":"बैंक ट्रांसफ़र","Cheque":"चेक","Credit":"उधार","Partial Payment":"आंशिक भुगतान","Not specified":"उल्लेख नहीं किया गया","Other":"अन्य","Remind":"रिमाइंडर भेजें",
+ "Supplier Payment Tracking":"आपूर्तिकर्ता भुगतान ट्रैकिंग","Purchase Record":"खरीद रिकॉर्ड","Payment Amount (₹)":"भुगतान राशि (₹)","Payment Method":"भुगतान विधि","Record Supplier Payment":"आपूर्तिकर्ता भुगतान दर्ज करें","Supplier":"आपूर्तिकर्ता","Purchase":"खरीद","Paid":"भुगतान किया गया","Balance":"बाकी राशि","Payment History":"भुगतान इतिहास","Search supplier / purchase / method":"आपूर्तिकर्ता / खरीद / विधि खोजें","Search payment records":"भुगतान रिकॉर्ड खोजें","Supplier Payment History":"आपूर्तिकर्ता भुगतान इतिहास","All methods":"सभी विधियाँ"
+});
+
 const selector = document.getElementById("languageSelector");
 const storageKey = "smartBillingLanguage";
 let currentLanguage = localStorage.getItem(storageKey) || "en";
