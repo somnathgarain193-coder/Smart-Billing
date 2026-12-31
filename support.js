@@ -171,6 +171,10 @@ async function loadMyTickets() {
  bindTicketActions(false);
 }
 
+function ticketReplyDraftKey(uid, ticketId) {
+ return "counterstock.support.replyDraft:" + String(uid || "") + ":" + String(ticketId || "");
+}
+
 function ticketCard(ticket) {
  const uid = esc(ticket.ownerUid || "");
  const messages = Object.values(ticket.messages || {}).sort((a,b) => (Number(a.createdAt)||0) - (Number(b.createdAt)||0));
@@ -183,8 +187,8 @@ function ticketCard(ticket) {
    <strong>Conversation</strong>
    ${messages.length ? messages.map(m => `<p style="white-space:pre-wrap;margin-top:8px"><strong>${esc(m.senderRole === "admin" ? "Support Team" : "You")}:</strong> ${esc(m.text)}<br><span class="muted">${dateText(m.createdAt)}</span></p>`).join("") : '<p class="muted">কোনো Reply নেই।</p>'}
   </div>
-  <div class="form-group"><label>Reply to Support Team</label><textarea id="reply-${esc(ticket.ticketId)}" rows="2" maxlength="2000" placeholder="আপনার Reply লিখুন..."></textarea></div>
-  <div class="button-row"><button class="btn" type="button" data-reply="${esc(ticket.ticketId)}" data-uid="${uid}">Send Reply</button></div>
+  ${["resolved","closed"].includes(String(ticket.status || "").trim().toLowerCase()) ? '<p class="muted">এই Ticket বন্ধ করা হয়েছে। আবার Reply দিতে Admin-কে Ticket Reopen করতে বলুন।</p>' : `<div class="form-group"><label>Reply to Support Team</label><textarea id="reply-${esc(ticket.ticketId)}" rows="2" maxlength="2000" placeholder="আপনার Reply লিখুন..."></textarea><small class="muted" id="reply-count-${esc(ticket.ticketId)}" aria-live="polite">0/2000 characters</small><small class="muted">Draft এই browser tab-এ সংরক্ষিত থাকবে, Send না করা পর্যন্ত।</small></div>
+  <div class="button-row"><button class="btn" type="button" data-reply="${esc(ticket.ticketId)}" data-uid="${uid}">Send Reply</button></div>`}
  </div>`;
 }
 
@@ -192,20 +196,30 @@ function bindTicketActions() {
  const scope = $("mySupportTickets");
  if (!scope) return;
  scope.querySelectorAll("[data-reply]").forEach(button => {
+  const ticketId = button.dataset.reply, uid = button.dataset.uid, field = $("reply-" + ticketId);
+  const draftKey = ticketReplyDraftKey(uid, ticketId);
+  if (!field) return;
+  try { field.value = sessionStorage.getItem(draftKey) || ""; } catch (_) {}
+  const counter = $("reply-count-" + ticketId);
+  const updateDraft = () => {
+   if (counter) counter.textContent = field.value.length + "/2000 characters";
+   try { sessionStorage.setItem(draftKey, field.value.slice(0, 2000)); } catch (_) {}
+  };
+  updateDraft();
+  field.addEventListener("input", updateDraft);
   button.onclick = async () => {
-   const ticketId = button.dataset.reply, uid = button.dataset.uid;
-   const text = $("reply-" + ticketId).value.trim();
-   if (!text) return;
+   const messageText = field.value.trim();
+   if (!messageText) return;
    button.disabled = true;
    try {
     const msgRef = push(ref(database, `supportTickets/${uid}/${ticketId}/messages`));
-    await set(msgRef, { text: text.slice(0,2000), senderUid: currentUser.uid, senderRole: "user", createdAt: Date.now() });
+    await set(msgRef, { text: messageText.slice(0,2000), senderUid: currentUser.uid, senderRole: "user", createdAt: Date.now() });
+    try { sessionStorage.removeItem(draftKey); } catch (_) {}
     await loadMyTickets();
    } catch (error) { showError(error); }
    finally { button.disabled = false; }
   };
  });
-
 }
 
 (async function initSupport() {
