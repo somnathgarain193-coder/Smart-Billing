@@ -396,4 +396,143 @@
     }
   };
 
+
+  // Keep an in-progress POS cart on this device so a brief network loss or
+  // accidental reload does not discard the draft. This is not a completed sale:
+  // stock and Firebase records are changed only by the existing online bill flow.
+  const OFFLINE_DRAFT_PREFIX = "counterstock:billing-draft:v1:";
+
+  function billingDraftKey() {
+    const uid = window.authIdentity && window.authIdentity.uid;
+    return uid ? OFFLINE_DRAFT_PREFIX + uid : null;
+  }
+
+  function billingDraftFields() {
+    const ids = [
+      "customerName", "customerMobile", "billDiscountType", "billLevelDiscount",
+      "gstRate", "posCounter", "posCounterMode", "posGstMode", "posTaxMode",
+      "posSupplyType", "posPayment", "posPaperWidth", "posReceived"
+    ];
+    const fields = {};
+    ids.forEach(id => {
+      const element = byId(id);
+      if (element) fields[id] = element.value;
+    });
+    return fields;
+  }
+
+  function saveBillingDraft() {
+    const key = billingDraftKey();
+    if (!key) return;
+    const fields = billingDraftFields();
+    const hasCart = Array.isArray(cart) && cart.length > 0;
+    const hasFields = Object.entries(fields).some(([id, value]) =>
+      value !== "" && !(
+        (id === "billLevelDiscount" || id === "gstRate" || id === "posReceived") &&
+        Number(value) === 0
+      )
+    );
+    if (!hasCart && !hasFields) {
+      try { localStorage.removeItem(key); } catch (error) {
+        console.warn("Could not clear local billing draft", error);
+      }
+      updateOfflineDraftStatus();
+      return;
+    }
+    const draft = {
+      version: 1,
+      savedAt: new Date().toISOString(),
+      cart: cart.map(item => ({ ...item })),
+      fields
+    };
+    try {
+      localStorage.setItem(key, JSON.stringify(draft));
+    } catch (error) {
+      console.warn("Could not save local billing draft", error);
+      notify("এই ডিভাইসে Billing Draft সংরক্ষণ করা যায়নি।", "error");
+    }
+    updateOfflineDraftStatus();
+  }
+
+  function restoreBillingDraft() {
+    const key = billingDraftKey();
+    if (!key || cart.length) return;
+    let draft;
+    try {
+      draft = JSON.parse(localStorage.getItem(key) || "null");
+    } catch (error) {
+      console.warn("Invalid local billing draft", error);
+      return;
+    }
+    if (!draft || draft.version !== 1 || !Array.isArray(draft.cart)) return;
+    cart = draft.cart
+      .filter(item => item && typeof item === "object" &&
+        typeof item.productId === "string" && Number(item.qty) > 0)
+      .map(item => ({ ...item, qty: Number(item.qty) }));
+    const fields = draft.fields && typeof draft.fields === "object" ? draft.fields : {};
+    Object.entries(fields).forEach(([id, value]) => {
+      const element = byId(id);
+      if (element && typeof value === "string") element.value = value;
+    });
+    updateCounterMode();
+    updatePaperWidth();
+    renderCart();
+    if (cart.length) {
+      notify("আগের Billing Draft এই ডিভাইস থেকে ফিরিয়ে আনা হয়েছে।");
+    }
+  }
+
+  function updateOfflineDraftStatus() {
+    const status = byId("csOfflineDraftStatus");
+    if (!status) return;
+    const key = billingDraftKey();
+    let hasDraft = false;
+    try {
+      const saved = key && JSON.parse(localStorage.getItem(key) || "null");
+      hasDraft = !!(saved && (saved.cart || []).length);
+    } catch (_) {}
+    status.textContent = navigator.onLine
+      ? (hasDraft
+        ? "Online · Cart draft auto-saved on this device. Final billing still needs Firebase connection."
+        : "Online · Billing draft auto-save is ready.")
+      : "Offline · Cart draft is auto-saved on this device. Do not treat it as a completed sale.";
+    status.dataset.offline = navigator.onLine ? "false" : "true";
+  }
+
+  function initOfflineDraftBilling() {
+    const billing = byId("billing");
+    if (billing && !byId("csOfflineDraftStatus")) {
+      const status = document.createElement("div");
+      status.id = "csOfflineDraftStatus";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.style.cssText = "margin:0 0 12px;padding:10px 12px;border:1px solid #c4b5fd;border-radius:10px;background:#f5f0ff;color:#4520a9;font-size:13px;font-weight:600;";
+      billing.insertBefore(status, billing.firstChild);
+    }
+    ["customerName", "customerMobile", "billDiscountType", "billLevelDiscount",
+      "gstRate", "posCounter", "posCounterMode", "posGstMode", "posTaxMode",
+      "posSupplyType", "posPayment", "posPaperWidth", "posReceived"
+    ].forEach(id => {
+      const element = byId(id);
+      if (element && !element.dataset.csDraftBound) {
+        element.dataset.csDraftBound = "true";
+        element.addEventListener("input", saveBillingDraft);
+        element.addEventListener("change", saveBillingDraft);
+      }
+    });
+    window.addEventListener("online", updateOfflineDraftStatus);
+    window.addEventListener("offline", updateOfflineDraftStatus);
+    restoreBillingDraft();
+    updateOfflineDraftStatus();
+  }
+
+  const originalRenderCartForDraft = window.renderCart;
+  if (typeof originalRenderCartForDraft === "function") {
+    window.renderCart = function () {
+      const result = originalRenderCartForDraft.apply(this, arguments);
+      saveBillingDraft();
+      return result;
+    };
+  }
+
 })();
