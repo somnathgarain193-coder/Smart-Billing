@@ -117,6 +117,8 @@ function render(state) {
 }
 const SUBSCRIPTION_REMINDER_OFFSETS=[30,15,1,0];
 const subscriptionReminderTimers=new Map();
+const subscriptionReminderRuns=new Map();
+const SUBSCRIPTION_MAX_TIMEOUT=2147480000;
 function subscriptionReminderId(uid,expiresAt,offset){
  let value=String(uid)+"|"+String(expiresAt)+"|"+offset,hash=2166136261;
  for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
@@ -132,28 +134,40 @@ function subscriptionReminderCopy(offset){
  const dict=text[lang]||text.en;
  return {title:dict.title,body:offset===0?dict.today:dict.soon(offset)};
 }
-async function scheduleSubscriptionReminders(state){
+function clearSubscriptionReminderTimers(ids){
+ for(const id of ids||[]){const timer=subscriptionReminderTimers.get(Number(id));if(timer)clearTimeout(timer);subscriptionReminderTimers.delete(Number(id));}
+}
+function scheduleSubscriptionReminders(state){
  const uid=currentUser?.uid;
- if(!uid)return;
+ if(!uid)return Promise.resolve();
+ const previousRun=subscriptionReminderRuns.get(uid)||Promise.resolve();
+ const run=previousRun.catch(()=>{}).then(()=>syncSubscriptionReminders(state,uid));
+ subscriptionReminderRuns.set(uid,run);
+ return run.finally(()=>{if(subscriptionReminderRuns.get(uid)===run)subscriptionReminderRuns.delete(uid);});
+}
+async function syncSubscriptionReminders(state,uid){
  const expiresAt=Number(state?.expiresAt)||0;
- const storageKey="counterstock:subscription-reminders:v1:"+uid;
- let previous={};try{previous=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(_){}
- const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
+ const storageKey="counterstock:subscription-reminders:v2:"+uid;
+ const legacyStorageKey="counterstock:subscription-reminders:v1:"+uid;
+ let previous={};
+ try{previous=JSON.parse(localStorage.getItem(storageKey)||"{}")||{};}catch(_){}
+ let legacy={};
+ try{legacy=JSON.parse(localStorage.getItem(legacyStorageKey)||"{}")||{};}catch(_){}
+ const native=!!window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
  const api=native?window.CounterStockNativeAuth?.LocalNotifications:null;
- const isPaid=String(state?.status||"").toUpperCase()==="PAID"&&state?.subscriptionRequired!==false&&expiresAt>0;
- if(!isPaid){
-  if(api&&Array.isArray(previous.ids)&&previous.ids.length){try{await api.cancel({notifications:previous.ids.map(id=>({id:Number(id)}))});}catch(error){console.warn("Could not cancel inactive subscription reminders:",error);}}
-  for(const id of previous.ids||[]){const timer=subscriptionReminderTimers.get(Number(id));if(timer)clearTimeout(timer);subscriptionReminderTimers.delete(Number(id));}
-  try{localStorage.removeItem(storageKey);}catch(_){}
-  return;
+ const isPaid=String(state?.status||"").toUpperCase()==="PAID"&&state?.subscriptionRequired!==false&&Number.isFinite(expiresAt)&&expiresAt>0;
+ const previousExpiry=Number(previous.expiresAt||legacy.expiresAt)||0;
+ const oldIds=[...(Array.isArray(previous.nativeIds)?previous.nativeIds:[]),...(Array.isArray(legacy.ids)?legacy.ids:[])].map(Number).filter(Number.isFinite);
+ if(!isPaid|| (previousExpiry&&previousExpiry!==expiresAt)){
+  if(api&&oldIds.length){try{await api.cancel({notifications:oldIds.map(id=>({id}))});}catch(error){console.warn("Could not cancel obsolete subscription reminders:",error);}}
+  clearSubscriptionReminderTimers(oldIds);
+  try{localStorage.removeItem(storageKey);localStorage.removeItem(legacyStorageKey);}catch(_){}
+  if(!isPaid)return;
+  previous={};legacy={};
  }
- if(previous.expiresAt&&Number(previous.expiresAt)!==expiresAt){
-  if(api&&Array.isArray(previous.ids)&&previous.ids.length){
-   try{await api.cancel({notifications:previous.ids.map(id=>({id:Number(id)}))});}catch(error){console.warn("Could not cancel old subscription reminders:",error);}
-  }
-  for(const id of previous.ids||[]){const timer=subscriptionReminderTimers.get(Number(id));if(timer)clearTimeout(timer);subscriptionReminderTimers.delete(Number(id));}
-  previous={};
- }
+ const sentOffsets=Array.isArray(previous.sentOffsets)?previous.sentOffsets.map(Number):[];
+ const nativeIds=Array.isArray(previous.nativeIds)?previous.nativeIds.map(Number):[];
+ const legacyIds=Array.isArray(legacy.ids)?legacy.ids.map(Number):[];
  let allowed=false;
  try{
   if(api){let permission=await api.checkPermissions();if(permission.display!=="granted")permission=await api.requestPermissions();allowed=permission.display==="granted";}
@@ -162,33 +176,54 @@ async function scheduleSubscriptionReminders(state){
  }catch(error){console.warn("Subscription notification permission:",error);}
  if(!allowed)return;
  const expiry=new Date(expiresAt);if(Number.isNaN(expiry.getTime()))return;
- const ids=Array.isArray(previous.ids)&&Number(previous.expiresAt)===expiresAt?previous.ids.map(Number):[];
  const remainingDays=Math.ceil((expiresAt-Date.now())/86400000);
+ let pendingNative=[];
+ if(api){try{const pending=await api.getPending();pendingNative=(pending.notifications||[]).map(item=>Number(item.id));}catch(error){console.warn("Could not inspect pending subscription reminders:",error);}}
  for(const offset of SUBSCRIPTION_REMINDER_OFFSETS){
   if((expiresAt<=Date.now()&&offset!==0)||(expiresAt>Date.now()&&remainingDays<offset))continue;
   const trigger=new Date(expiry);trigger.setDate(trigger.getDate()-offset);trigger.setHours(9,0,0,0);
   const id=subscriptionReminderId(uid,expiresAt,offset),copy=subscriptionReminderCopy(offset);
-  if(ids.includes(id))continue;
+  if(sentOffsets.includes(offset))continue;
   if(api){
+   if(pendingNative.includes(id)){if(!nativeIds.includes(id))nativeIds.push(id);continue;}
    try{
-    const pending=await api.getPending();
-    if(!pending.notifications.some(item=>Number(item.id)===id)){
-     const at=trigger.getTime()<=Date.now()?new Date(Date.now()+1500):trigger;
-     await api.schedule({notifications:[{id,title:copy.title,body:copy.body,schedule:{at},extra:{type:"subscription-expiry",uid,expiresAt,offset}}]});
-    }
-    ids.push(id);
+    const at=trigger.getTime()<=Date.now()?new Date(Date.now()+1500):trigger;
+    await api.schedule({notifications:[{id,title:copy.title,body:copy.body,schedule:{at},extra:{type:"subscription-expiry",uid,expiresAt,offset}}]});
+    if(!nativeIds.includes(id))nativeIds.push(id);
    }catch(error){console.warn("Could not schedule subscription reminder:",error);}
-  }else{
-   const delay=trigger.getTime()-Date.now();
-   if(delay<=0){
-    try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if(Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});ids.push(id);}catch(error){console.warn("Subscription notification failed:",error);}
-   }else if(delay<2147480000&&!subscriptionReminderTimers.has(id)){
-    const timer=setTimeout(async()=>{try{if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);else if("Notification" in window&&Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});}catch(error){console.warn("Subscription notification failed:",error);}subscriptionReminderTimers.delete(id);},delay);
-    subscriptionReminderTimers.set(id,timer);ids.push(id);
-   }
+   continue;
   }
+  // Desktop/browser timers are intentionally not persisted as "scheduled":
+  // they disappear when the app closes, so the next launch must recreate them.
+  if(subscriptionReminderTimers.has(id))continue;
+  const notifyAndMarkSent=async()=>{
+   const remaining=trigger.getTime()-Date.now();
+   if(remaining>0){
+    const timer=setTimeout(notifyAndMarkSent,Math.min(remaining,SUBSCRIPTION_MAX_TIMEOUT));
+    subscriptionReminderTimers.set(id,timer);
+    return;
+   }
+   try{
+    if(window.counterStockDesktop?.showNotification)await window.counterStockDesktop.showNotification(copy);
+    else if("Notification" in window&&Notification.permission==="granted")new Notification(copy.title,{body:copy.body,tag:"subscription-"+uid+"-"+offset});
+    const current=JSON.parse(localStorage.getItem(storageKey)||"{}");
+    if(Number(current.expiresAt)===expiresAt){
+     const sent=Array.isArray(current.sentOffsets)?current.sentOffsets.map(Number):[];
+     if(!sent.includes(offset))sent.push(offset);
+     localStorage.setItem(storageKey,JSON.stringify({version:2,expiresAt,nativeIds:Array.isArray(current.nativeIds)?current.nativeIds:[],sentOffsets:sent}));
+    }
+   }catch(error){console.warn("Subscription notification failed:",error);}
+   finally{subscriptionReminderTimers.delete(id);}
+  };
+  const timer=setTimeout(notifyAndMarkSent,Math.max(1500,Math.min(trigger.getTime()-Date.now(),SUBSCRIPTION_MAX_TIMEOUT)));
+  subscriptionReminderTimers.set(id,timer);
+  // Migrate legacy reminders whose trigger already passed: don't repeat them.
+  if(legacyIds.includes(id)&&trigger.getTime()<=Date.now())sentOffsets.push(offset);
  }
- try{localStorage.setItem(storageKey,JSON.stringify({expiresAt,ids}));}catch(error){console.warn("Could not save subscription reminder state:",error);}
+ try{
+  localStorage.setItem(storageKey,JSON.stringify({version:2,expiresAt,nativeIds,sentOffsets:[...new Set(sentOffsets)]}));
+  localStorage.removeItem(legacyStorageKey);
+ }catch(error){console.warn("Could not save subscription reminder state:",error);}
 }
 (async()=>{
  try {
