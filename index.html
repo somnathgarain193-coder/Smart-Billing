@@ -4063,7 +4063,17 @@ window.completePhoneRegistration=async()=>{
  const button=document.querySelector("#phoneGate button");button.disabled=true;
  try{
   const phone=normalizePhone(window.getPhoneWithCountryCode("googlePhone"));
-  await set(ref(database,"users/"+user.uid+"/userProfile"),{email:user.email||"",phone,phoneVerified:false,name:user.displayName||"",createdAt:user.metadata?.creationTime?Date.parse(user.metadata.creationTime):Date.now()});
+  const profileRef=ref(database,"users/"+user.uid+"/userProfile");
+  const profileSnap=await get(profileRef);
+  const existingProfile=profileSnap.val()&&typeof profileSnap.val()==="object"?profileSnap.val():{};
+  const createdAt=Number(existingProfile.createdAt)||Number(user.metadata?.creationTime?Date.parse(user.metadata.creationTime):0)||Date.now();
+  await update(profileRef,{
+   email:existingProfile.email||user.email||"",
+   phone,
+   phoneVerified:false,
+   name:existingProfile.name||user.displayName||"",
+   createdAt
+  });
   window.pendingPhoneUser=null;window.location.reload();
  }catch(error){
   loginMessage.textContent=error.message||"Mobile Number সংরক্ষণ করা যায়নি।";
