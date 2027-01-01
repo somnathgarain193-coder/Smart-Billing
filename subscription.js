@@ -1,5 +1,6 @@
 
 const $ = id => document.getElementById(id);
+const escapeHtml = value => String(value ?? "").replace(/[&<>\"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'\"':"&quot;","'":"&#39;"}[c]));
 let auth, db, currentUser;
 const dateLabel = value => value ? new Date(Number(value)).toLocaleString() : "No expiry date set";
 
@@ -111,7 +112,7 @@ function render(state) {
  if (firstOfferUsedNote) firstOfferUsedNote.hidden = !firstOfferUsed;
  const history = rawHistory.slice().reverse();
  const target = $("previousSubscriptions");
- if (target) target.innerHTML = history.length ? history.map(item => `<div style="padding:10px 0;border-bottom:1px solid #e2e8f0"><strong>${String(item.status || "Plan")}</strong><p class="muted">Started: ${dateLabel(item.startsAt)} · Expired: ${dateLabel(item.expiresAt)}</p></div>`).join("") : '<p class="muted">এখনও কোনো Previous Subscription History নেই।</p>';
+ if (target) target.innerHTML = history.length ? history.map(item => `<div style="padding:10px 0;border-bottom:1px solid #e2e8f0"><strong>${escapeHtml(item.status || "Plan")}</strong><p class="muted">Started: ${dateLabel(item.startsAt)} · Expired: ${dateLabel(item.expiresAt)}</p></div>`).join("") : '<p class="muted">এখনও কোনো Previous Subscription History নেই।</p>';
 
  scheduleSubscriptionReminders(state);
 }
@@ -122,7 +123,7 @@ const SUBSCRIPTION_MAX_TIMEOUT=2147480000;
 function subscriptionReminderId(uid,expiresAt,offset){
  let value=String(uid)+"|"+String(expiresAt)+"|"+offset,hash=2166136261;
  for(let i=0;i<value.length;i++){hash^=value.charCodeAt(i);hash=Math.imul(hash,16777619);}
- return ((hash>>>0)%2000000000)+1;
+ return ((hash>>>0)%0x77359400)+1;
 }
 function subscriptionReminderCopy(offset){
  const lang=window.getAppLanguage?.()||localStorage.getItem("smartBillingLanguage")||"en";
