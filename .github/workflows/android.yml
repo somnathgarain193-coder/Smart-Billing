@@ -30,14 +30,13 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           manifest = Path('android/app/src/main/AndroidManifest.xml')
           source = manifest.read_text()
           for permission in ['android.permission.INTERNET', 'android.permission.CAMERA', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE']:
               tag = f'<uses-permission android:name="{permission}" />'
               if permission not in source:
-                  source = source.replace('<application', f'    {tag}\\n    <application', 1)
+                  source = source.replace('<application', f'    {tag}{chr(10)}    <application', 1)
           manifest.write_text(source)
 
           activity = next(Path('android/app/src/main/java').rglob('MainActivity.java'), None)
@@ -54,15 +53,19 @@ jobs:
                   if (!requested.isEmpty()) androidx.core.app.ActivityCompat.requestPermissions(this, requested.toArray(new String[0]), 7101);
               }
               '''
-              on_create = re.search(r'((?:public|protected)\\s+void\\s+onCreate\\s*\\([^)]*\\)\\s*\\{)', java)
-              if on_create:
-                  tail = java[on_create.end():]
-                  super_call = re.search(r'super\\.onCreate\\s*\\([^)]*\\)\\s*;', tail)
-                  position = on_create.end() + (super_call.end() if super_call else 0)
-                  java = java[:position] + '\\n        requestCounterStockPermissions();' + java[position:]
+              on_create = java.find('onCreate(')
+              if on_create >= 0:
+                  brace = java.find('{', on_create)
+                  super_call = java.find('super.onCreate', brace)
+                  if super_call >= 0:
+                      position = java.find(';', super_call) + 1
+                  else:
+                      position = brace + 1
+                  java = java[:position] + chr(10) + '        requestCounterStockPermissions();' + java[position:]
               else:
-                  class_match = re.search(r'(public\\s+class\\s+MainActivity\\s+extends\\s+BridgeActivity\\s*\\{)', java)
-                  if not class_match:
+                  class_start = java.find('public class MainActivity extends BridgeActivity')
+                  brace = java.find('{', class_start)
+                  if class_start < 0 or brace < 0:
                       raise SystemExit('Could not locate MainActivity class declaration')
                   created = '''
               @Override
@@ -71,7 +74,7 @@ jobs:
                   requestCounterStockPermissions();
               }
               '''
-                  java = java[:class_match.end()] + created + java[class_match.end():]
+                  java = java[:brace + 1] + created + java[brace + 1:]
               class_end = java.rfind('}')
               java = java[:class_end] + method + java[class_end:]
               activity.write_text(java)
