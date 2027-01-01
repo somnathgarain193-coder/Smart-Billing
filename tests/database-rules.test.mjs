@@ -184,3 +184,20 @@ test("Realtime Database rules protect payment requests, phone registry and cross
   await assertFails(set(ref(aliceDb, "/phoneRegistry/arbitrary-hash"), ALICE_UID));
   await assertSucceeds(set(ref(adminDb, "/phoneRegistry/admin-managed-hash"), ALICE_UID));
 });
+
+test("user registration timestamps are immutable, including parent profile writes", async () => {
+  await testEnv.clearDatabase();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.database();
+    await set(ref(db, `/users/${ALICE_UID}/userProfile`), { email: "alice@example.test", phone: "+910000000001", createdAt: 1700000000000 });
+    await set(ref(db, `/accountControls/${ALICE_UID}`), { subscriptionRequired: false, blocked: false });
+  });
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).database();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID).database();
+  await assertSucceeds(set(ref(aliceDb, `/users/${ALICE_UID}/userProfile`), { email: "alice-updated@example.test", phone: "+910000000001", createdAt: 1700000000000 }));
+  await assertFails(set(ref(aliceDb, `/users/${ALICE_UID}/userProfile`), { email: "alice@example.test", phone: "+910000000001", createdAt: 1800000000000 }));
+  await assertFails(set(ref(aliceDb, `/users/${ALICE_UID}/userProfile`), { email: "alice@example.test", phone: "+910000000001" }));
+  const newUserDb = testEnv.authenticatedContext(BOB_UID).database();
+  await assertSucceeds(set(ref(newUserDb, `/users/${BOB_UID}/userProfile`), { email: "bob@example.test", phone: "+910000000002", createdAt: 1700000000000 }));
+  await assertSucceeds(set(ref(adminDb, `/users/${ALICE_UID}/userProfile/createdAt`), 1800000000000));
+});
