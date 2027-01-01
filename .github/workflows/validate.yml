@@ -32,6 +32,8 @@ jobs:
           node --input-type=module --check < management/csv-export.js
           node --input-type=module --check < management/media-url.js
           node --input-type=module --check < management/activity-log.js
+          node --input-type=module --check < management/ticket-status.js
+          node --input-type=module --check < tests/ticket-status.test.mjs
           node --input-type=module --check < tests/media-url.test.mjs
           node --input-type=module --check < tests/activity-log.test.mjs
           node --input-type=module --check < tests/csv-export.test.mjs
