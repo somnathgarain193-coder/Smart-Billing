@@ -56,5 +56,15 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true
     }
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch": "^11.0.12",
+      "semver": "^7.8.6",
+      "tar": "^8.2.1"
+    },
+    "@electron/rebuild": {
+      "node-gyp": "^13.2.0"
+    }
   }
 }
