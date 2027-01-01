@@ -98,7 +98,7 @@
     },
     "phoneRegistry": {
       "$phoneHash": {
-        ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' && newData.isString() && newData.val() == auth.uid"
+        ".write": "auth != null && auth.uid == 'JgmxvwSAZWPiwahmg7dKv9SOqOm2' && newData.isString()"
       }
     }
   }
