@@ -1,0 +1,62 @@
+name: CounterStock Security Audit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  dependency-audit:
+    name: npm dependency vulnerability report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run npm audit and summarize findings
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const report = JSON.parse(fs.readFileSync('npm-audit.json', 'utf8'));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          console.log('npm audit severity summary:');
+          for (const severity of ['critical', 'high', 'moderate', 'low', 'info']) {
+            console.log(`  ${severity}: ${counts[severity] ?? 0}`);
+          }
+          console.log(`Total: ${counts.total ?? 0}`);
+          NODE
+      - name: Upload npm audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: counterstock-npm-audit-report
+          path: npm-audit.json
+          if-no-files-found: error
+          retention-days: 30
+
+  secret-scan:
+    name: Git history secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan repository for exposed secrets
+        uses: gitleaks/gitleaks-action@v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
