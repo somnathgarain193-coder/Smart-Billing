@@ -6,7 +6,7 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dateText = value => value ? new Date(Number(value)).toLocaleString() : "—";
 let database, auth, currentUser;
-let ref, get, push, set;
+let ref, get, push, set, update;
 
 function addSupportUI() {
  const container = document.querySelector("#appShell .container");
@@ -213,7 +213,13 @@ function bindTicketActions() {
    button.disabled = true;
    try {
     const msgRef = push(ref(database, `supportTickets/${uid}/${ticketId}/messages`));
-    await set(msgRef, { text: messageText.slice(0,2000), senderUid: currentUser.uid, senderRole: "user", createdAt: Date.now() });
+    if (!msgRef.key) throw new Error("Could not allocate a support message key.");
+    const sentAt = Date.now();
+    await update(ref(database), {
+     [`supportTickets/${uid}/${ticketId}/messages/${msgRef.key}`]: { text: messageText.slice(0,2000), senderUid: currentUser.uid, senderRole: "user", createdAt: sentAt },
+     [`supportTickets/${uid}/${ticketId}/updatedAt`]: sentAt,
+     [`supportTickets/${uid}/${ticketId}/updatedBy`]: currentUser.uid
+    });
     try { sessionStorage.removeItem(draftKey); } catch (_) {}
     await loadMyTickets();
    } catch (error) { showError(error); }
