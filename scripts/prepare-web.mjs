@@ -10,6 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 for (const name of [
   'index.html',
   'native-auth.js',
+  'barcode-print.js',
   'firebase-config.js',
   'advanced-pos.js',
   'support.js',
