@@ -1,0 +1,48 @@
+name: CounterStock Penetration Test (Safe Baseline)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  realtime-database-rules:
+    name: Firebase RTDB authorization tests (local emulator)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run authorization and negative security tests
+        run: npm run test:rules
+
+  web-dast:
+    name: OWASP ZAP passive web assessment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scan public CounterStock website (baseline/passive only)
+        uses: zaproxy/action-baseline@v0.15.0
+        with:
+          target: https://somnathgarain193-coder.github.io/Smart-Billing/
+          cmd_options: '-m 5'
+          fail_action: false
+          allow_issue_writing: false
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: counterstock-zap-baseline-report
+          path: report_html.html
+          if-no-files-found: warn
+          retention-days: 30
