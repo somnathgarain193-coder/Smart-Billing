@@ -40,6 +40,7 @@ jobs:
           node --input-type=module --check < tests/activity-log.test.mjs
           node --input-type=module --check < tests/csv-export.test.mjs
           node --input-type=module --check < barcode-print-entry.js
+          node --check service-worker.js
           node --check scripts/prepare-web.mjs
           node --check scripts/generate-icons.mjs
       - name: Check inline scripts in index.html
