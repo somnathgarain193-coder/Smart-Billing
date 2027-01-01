@@ -8,7 +8,7 @@ test("retains the newest 200 entries and includes the new entry", () => {
   assert.equal(Object.keys(result).length, 200);
   assert.equal(result["new-entry"].at, 999);
   assert.equal(Object.values(result).some(x => x.at === 1), false);
-  assert.equal(Object.values(result).some(x => x.at === 6), true);
+  assert.equal(Object.values(result).some(x => x.at === 7), true);
 });
 test("retention is deterministic for equal timestamps and keeps valid legacy entries", () => {
   const result = retainRecentActivity({z:{at:10},a:{at:10},bad:null,arr:[]}, "m", {at:10}, 3);
