@@ -39,6 +39,7 @@ jobs:
           node --input-type=module --check < tests/media-url.test.mjs
           node --input-type=module --check < tests/activity-log.test.mjs
           node --input-type=module --check < tests/csv-export.test.mjs
+          node --input-type=module --check < barcode-print-entry.js
           node --check scripts/prepare-web.mjs
           node --check scripts/generate-icons.mjs
       - name: Check inline scripts in index.html
@@ -68,8 +69,10 @@ jobs:
         run: npm run test:rules
       - name: Prepare browser and packaged app assets
         run: |
-          node scripts/prepare-web.mjs
+          npm run prepare:web
+          node --check barcode-print.js
           test -f www/index.html
+          test -f www/barcode-print.js
           test -f www/advanced-pos.js
           test -f www/support.js
           test -f www/subscription.js
