@@ -82,7 +82,7 @@ jobs:
           config.plugins.FirebaseAuthentication ??= {};
           config.plugins.FirebaseAuthentication.skipNativeAuth = true;
           config.webDir = 'www';
-          fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\\n');
+          fs.writeFileSync(file, JSON.stringify(config, null, 2) + String.fromCharCode(10));
           NODE
       - run: npx cap add android
       - run: npm run icons:generate
