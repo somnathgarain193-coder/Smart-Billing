@@ -1,0 +1,127 @@
+name: Pull Request Platform Build Verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-main:
+    name: Main Android APK compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install
+      - run: npx cap add android
+      - name: Enable native Google Sign-In dependency
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'android/variables.gradle';
+          let source = fs.readFileSync(file, 'utf8');
+          if (!source.includes('rgcfaIncludeGoogle =')) {
+            const brace = source.indexOf('{');
+            if (brace < 0) throw new Error('Could not find ext block in android/variables.gradle');
+            const position = brace + 1;
+            source = source.slice(0, position) + String.fromCharCode(10) + '    rgcfaIncludeGoogle = true' + source.slice(position);
+            fs.writeFileSync(file, source);
+          }
+          NODE
+      - run: npm run icons:generate
+      - run: npm run prepare:web
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+  android-management:
+    name: Management Android APK compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install
+      - name: Prepare standalone Management app
+        run: |
+          npm run prepare:management
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'capacitor.config.json';
+          const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+          config.appId = 'com.counterstock.management';
+          config.appName = 'CounterStock Management';
+          config.plugins ??= {};
+          config.plugins.FirebaseAuthentication ??= {};
+          config.plugins.FirebaseAuthentication.skipNativeAuth = true;
+          config.webDir = 'www';
+          fs.writeFileSync(file, JSON.stringify(config, null, 2) + String.fromCharCode(10));
+          NODE
+      - run: npx cap add android
+      - name: Enable native Google Sign-In dependency
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'android/variables.gradle';
+          let source = fs.readFileSync(file, 'utf8');
+          if (!source.includes('rgcfaIncludeGoogle =')) {
+            const brace = source.indexOf('{');
+            if (brace < 0) throw new Error('Could not find ext block in android/variables.gradle');
+            const position = brace + 1;
+            source = source.slice(0, position) + String.fromCharCode(10) + '    rgcfaIncludeGoogle = true' + source.slice(position);
+            fs.writeFileSync(file, source);
+          }
+          NODE
+      - run: npm run icons:generate
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+  windows-main:
+    name: Main Windows installer compile
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run icons:generate
+      - run: npm run windows:dist -- --publish never
+      - name: Verify installer output
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem release -Filter *.exe
+          if (-not $files) { throw 'Main Windows installer was not produced.' }
+          $files | Select-Object Name, Length
+
+  windows-management:
+    name: Management Windows installer compile
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run icons:generate
+      - run: npm run prepare:management
+      - run: npx electron-builder --win nsis --config electron-builder-management.yml --publish never
+      - name: Verify installer output
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem release-management -Filter *.exe
+          if (-not $files) { throw 'Management Windows installer was not produced.' }
+          $files | Select-Object Name, Length
