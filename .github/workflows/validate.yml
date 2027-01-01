@@ -39,6 +39,8 @@ jobs:
           node --input-type=module --check < tests/media-url.test.mjs
           node --input-type=module --check < tests/activity-log.test.mjs
           node --input-type=module --check < tests/csv-export.test.mjs
+          node --input-type=module --check < barcode-print-entry.js
+          node --check service-worker.js
           node --check scripts/prepare-web.mjs
           node --check scripts/generate-icons.mjs
       - name: Check inline scripts in index.html
@@ -68,8 +70,11 @@ jobs:
         run: npm run test:rules
       - name: Prepare browser and packaged app assets
         run: |
-          node scripts/prepare-web.mjs
+          npm run prepare:web
+          node --check barcode-print.js
           test -f www/index.html
+          test -f www/barcode-print.js
+          test -f www/JsBarcode-LICENSE.txt
           test -f www/advanced-pos.js
           test -f www/support.js
           test -f www/subscription.js
@@ -77,3 +82,15 @@ jobs:
           test -f www/account-center.js
           test -f www/service-worker.js
           test -f management/index.html
+      - name: Verify barcode generator is local and offline-cached
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const html = fs.readFileSync('index.html', 'utf8');
+          const worker = fs.readFileSync('service-worker.js', 'utf8');
+          if (!html.includes('src="./barcode-print.js"')) throw new Error('Local barcode bundle is not loaded by the app.');
+          if (html.includes('cdn.jsdelivr.net/npm/jsbarcode')) throw new Error('Barcode generator still loads from a third-party CDN.');
+          if (!html.includes('window.opener.JsBarcode')) throw new Error('Barcode print popup does not use the local generator.');
+          if (!worker.includes('"./barcode-print.js"')) throw new Error('Local barcode bundle is not precached for offline use.');
+          console.log('Barcode generator is local, same-origin and offline-cached.');
+          NODE

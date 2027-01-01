@@ -3,6 +3,9 @@ name: CounterStock Penetration Test (Safe Baseline)
 on:
   pull_request:
     branches: [main]
+  workflow_run:
+    workflows: ["Deploy CounterStock Website"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -10,6 +13,7 @@ permissions:
 
 jobs:
   realtime-database-rules:
+    if: github.event_name != 'workflow_run'
     name: Firebase RTDB authorization tests (local emulator)
     runs-on: ubuntu-latest
     steps:
@@ -27,10 +31,11 @@ jobs:
         run: npm run test:rules
 
   web-dast:
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch'
     name: OWASP ZAP passive web assessment
     runs-on: ubuntu-latest
     steps:
-      - name: Scan public CounterStock website (baseline/passive only)
+      - name: Scan deployed CounterStock website after successful Pages deployment (baseline/passive only)
         uses: zaproxy/action-baseline@v0.15.0
         with:
           target: https://somnathgarain193-coder.github.io/Smart-Billing/
