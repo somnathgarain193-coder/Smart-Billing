@@ -11,6 +11,7 @@ for (const name of [
   'index.html',
   'native-auth.js',
   'barcode-print.js',
+  'JsBarcode-LICENSE.txt',
   'firebase-config.js',
   'advanced-pos.js',
   'support.js',
