@@ -74,6 +74,7 @@ jobs:
           node --check barcode-print.js
           test -f www/index.html
           test -f www/barcode-print.js
+          test -f www/JsBarcode-LICENSE.txt
           test -f www/advanced-pos.js
           test -f www/support.js
           test -f www/subscription.js
