@@ -3986,6 +3986,7 @@ function closeBarcodeScanner(){
 </script>
 
 <script src="./native-auth.js"></script>
+<script src="./barcode-print.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, initializeAuth, indexedDBLocalPersistence, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deleteUser, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithCredential, linkWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -4709,7 +4710,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
   if(!products.length){notify("No products to print.","error");return;}
   const html=products.map((p,i)=>'<div class="label"><b>'+esc(p.name)+'</b><svg id="bar'+i+'"></svg><small>'+esc(p.barcode||p.id)+'</small><strong>'+money(p.selling)+'</strong></div>').join("");
   const w=window.open("","_blank","width=800,height=600");if(!w){notify("Allow pop-ups to print labels.","error");return;}
-  w.document.write('<html><head><title>Barcode Labels</title><script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{JsBarcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script></body></html>');w.document.close();
+  w.document.write('<html><head><title>Barcode Labels</title><style>body{font:12px Arial}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.label{border:1px dashed #777;padding:8px;text-align:center;break-inside:avoid}.label svg{width:100%;height:54px}</style></head><body><div class="sheet">'+html+'</div><script>window.onload=()=>{document.querySelectorAll("svg").forEach(e=>{const v=e.nextElementSibling.textContent;try{const barcode=window.opener&&window.opener.JsBarcode;if(typeof barcode!=="function")throw new Error("Barcode library unavailable");barcode(e,v,{format:"CODE128",displayValue:false,height:42,margin:2})}catch(_){e.outerHTML="<p>Barcode unavailable</p>"}});setTimeout(()=>window.print(),500)};<\/script></body></html>');w.document.close();
  };
 
  const oldAddStock=window.addStock;window.addStock=async function(){
@@ -4817,7 +4818,7 @@ const css=document.createElement("style");css.textContent="#invoiceCard{border:1
  const dateOnly=v=>{const d=new Date(String(v)+'T00:00:00');return Number.isNaN(d.getTime())?null:d;};
  const dayKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
  const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
- const idFor=(p,offset)=>{let s=String(p.id||p.name||'item')+'|'+p.expiry+'|'+offset,h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)%2000000000+1;};
+ const idFor=(p,offset)=>{let s=String(p.id||p.name||'item')+'|'+p.expiry+'|'+offset,h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0)%0x77359400+1;};
  async function permission(){
   try{
    const native=window.CounterStockNativeAuth?.Capacitor?.isNativePlatform?.();
@@ -5339,14 +5340,14 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  window.renderCSSalesGrowth=function(){
   const el=document.getElementById("csSalesGrowthRows");if(!el)return;
   const data=getSalesGrowth();
-  if(!data){el.innerHTML="<tr><td colspan='5'>Select both valid From and To dates.</td></tr>";return;}
+  if(!data){el.innerHTML="<tr><td colspan='5'>Choose a valid start date and end date.</td></tr>";return;}
   if(!data.rows.length){el.innerHTML="<tr><td colspan='5'>Select a date range to compare sales growth.</td></tr>";return;}
   const r=data.rows[0],pct=r.growth===null?"N/A":r.growth.toFixed(1)+"%";
   el.innerHTML="<tr><td>"+escapeHTML(data.from+" to "+data.to)+"</td><td>"+money(r.current)+"</td><td>"+money(r.previous)+"</td><td>"+money(r.difference)+"</td><td>"+pct+"</td></tr>";
  };
  window.exportCSSalesGrowthCSV=function(){
   const data=getSalesGrowth();
-  if(!data){notify("Select both valid From and To dates.","error");return;}
+  if(!data){notify("Choose a valid start date and end date.","error");return;}
   if(!data.rows.length){notify("Select a date range before exporting.");return;}
   const r=data.rows[0],rows=[["Current From","Current To","Previous From","Previous To","Current Sales","Previous Sales","Difference","Growth Percent"],[data.from,data.to,data.prevFrom,data.prevTo,r.current.toFixed(2),r.previous.toFixed(2),r.difference.toFixed(2),r.growth===null?"N/A":r.growth.toFixed(1)]];
   const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
@@ -5381,12 +5382,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  window.renderCSSalesReturnSummary=function(){
   const el=document.getElementById("csSalesReturnSummaryRows");if(!el)return;
   const rows=getReturnSummary();
-  if(!rows){el.innerHTML="<tr><td colspan='5'>Select both valid From and To dates.</td></tr>";return;}
+  if(!rows){el.innerHTML="<tr><td colspan='5'>Choose a valid start date and end date.</td></tr>";return;}
   el.innerHTML=rows.map(r=>"<tr><td>"+escapeHTML(r.reason)+"</td><td>"+escapeHTML(r.method)+"</td><td>"+r.count+"</td><td>"+r.qty+"</td><td>"+money(r.refund)+"</td></tr>").join("")||"<tr><td colspan='5'>No returns found for this date range.</td></tr>";
  };
  window.exportCSSalesReturnSummaryCSV=function(){
   const rows=getReturnSummary();
-  if(!rows){notify("Select both valid From and To dates.","error");return;}
+  if(!rows){notify("Choose a valid start date and end date.","error");return;}
   if(!rows.length){notify("No return records to export.");return;}
   const data=[["Return Reason","Refund Method","Return Records","Items Returned","Refund Total"]];
   rows.forEach(r=>data.push([r.reason,r.method,r.count,r.qty,r.refund.toFixed(2)]));
