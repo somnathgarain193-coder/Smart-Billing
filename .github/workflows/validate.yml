@@ -30,6 +30,8 @@ jobs:
           node --input-type=module --check < firebase-config.js
           node --input-type=module --check < management/admin.js
           node --input-type=module --check < management/csv-export.js
+          node --input-type=module --check < management/media-url.js
+          node --input-type=module --check < tests/media-url.test.mjs
           node --input-type=module --check < tests/csv-export.test.mjs
           node --check scripts/prepare-web.mjs
           node --check scripts/generate-icons.mjs
