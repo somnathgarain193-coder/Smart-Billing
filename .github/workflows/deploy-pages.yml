@@ -30,6 +30,8 @@ jobs:
           node-version: 24
       - name: Install icon generation dependencies
         run: npm install
+      - name: Build browser assets and local barcode library
+        run: npm run prepare:web
       - name: Generate CounterStock web icons
         run: npm run icons:generate
       - name: Configure GitHub Pages
