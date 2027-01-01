@@ -22,8 +22,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm install
-      - run: npm run icons:generate
       - run: npx cap add android
+      - run: npm run icons:generate
       - name: Enable native Google Sign-In dependency
         run: |
           node --input-type=module <<'NODE'
@@ -84,8 +84,8 @@ jobs:
           config.webDir = 'www';
           fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\\n');
           NODE
-      - run: npm run icons:generate
       - run: npx cap add android
+      - run: npm run icons:generate
       - name: Enable native Google Sign-In dependency
         run: |
           node --input-type=module <<'NODE'
