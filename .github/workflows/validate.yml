@@ -22,6 +22,8 @@ jobs:
           node --check desktop.cjs
           node --check main.cjs
           node --check electron/main.cjs
+          node --check electron/preload.cjs
+          node --check tests/database-rules.test.mjs
           node --input-type=module --check < admin-dashboard.js
           node --input-type=module --check < account-center.js
           node --input-type=module --check < support.js

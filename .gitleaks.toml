@@ -1,0 +1,7 @@
+title = "CounterStock Gitleaks configuration"
+
+[allowlist]
+description = "The fixed Firebase Auth administrator UID is a public identifier used in Realtime Database authorization rules, not a credential or secret."
+regexes = [
+  '''JgmxvwSAZWPiwahmg7dKv9SOqOm2'''
+]

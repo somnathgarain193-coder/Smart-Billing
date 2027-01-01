@@ -122,3 +122,65 @@ test("Realtime Database security rules enforce user, admin, subscription and lif
   // Admin retains the required administrative read access.
   await assertSucceeds(get(ref(adminDb, `/users/${ALICE_UID}/userProfile`)));
 });
+
+
+test("Realtime Database rules protect payment requests, phone registry and cross-user support data", async () => {
+  await testEnv.clearDatabase();
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const db = context.database();
+    await set(ref(db, `/accountControls/${ALICE_UID}`), {
+      subscriptionRequired: false,
+      blocked: true
+    });
+    await set(ref(db, `/supportTickets/${ALICE_UID}/private-ticket`), {
+      ownerUid: ALICE_UID,
+      status: "Pending",
+      subject: "Private",
+      description: "Private ticket"
+    });
+  });
+
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).database();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).database();
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID).database();
+
+  // Blocked accounts cannot write their own user records.
+  await assertFails(set(ref(aliceDb, `/users/${ALICE_UID}/userProfile/blocked-write`), true));
+
+  // Users cannot read another user's support tickets or create records under another UID.
+  await assertFails(get(ref(bobDb, `/supportTickets/${ALICE_UID}/private-ticket`)));
+  await assertFails(set(ref(bobDb, `/supportTickets/${ALICE_UID}/forged-ticket`), {
+    ownerUid: BOB_UID,
+    status: "Pending",
+    subject: "Forged",
+    description: "Attempted cross-user write"
+  }));
+
+  // Payment requests are create-only for their owner and require a positive bounded amount.
+  await assertSucceeds(set(ref(bobDb, `/paymentRequests/${BOB_UID}/request-valid`), {
+    uid: BOB_UID,
+    status: "PENDING",
+    amount: 499
+  }));
+  await assertFails(set(ref(bobDb, `/paymentRequests/${BOB_UID}/request-negative`), {
+    uid: BOB_UID,
+    status: "PENDING",
+    amount: -1
+  }));
+  await assertFails(set(ref(bobDb, `/paymentRequests/${BOB_UID}/request-too-large`), {
+    uid: BOB_UID,
+    status: "PENDING",
+    amount: 1000001
+  }));
+  await assertFails(set(ref(bobDb, `/paymentRequests/${ALICE_UID}/forged-request`), {
+    uid: BOB_UID,
+    status: "PENDING",
+    amount: 499
+  }));
+  await assertFails(set(ref(bobDb, `/paymentRequests/${BOB_UID}/request-valid/status`), "APPROVED"));
+  await assertSucceeds(set(ref(adminDb, `/paymentRequests/${BOB_UID}/request-valid/status`), "APPROVED"));
+
+  // The phone registry is admin-managed; authenticated users cannot reserve arbitrary hashes.
+  await assertFails(set(ref(aliceDb, "/phoneRegistry/arbitrary-hash"), ALICE_UID));
+  await assertSucceeds(set(ref(adminDb, "/phoneRegistry/admin-managed-hash"), ALICE_UID));
+});
