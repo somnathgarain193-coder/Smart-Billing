@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/fireba
 import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential, linkWithCredential, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, push } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 import { firebaseConfig, ADMIN_UID } from "../firebase-config.js";
+import { csvCell } from "./csv-export.js";
 
 const $ = id => document.getElementById(id);
 const app = initializeApp(firebaseConfig, "CounterStockManagement");
@@ -16,12 +17,12 @@ function logActivity(action,details){const entry={at:Date.now(),action,details:d
 function getFilteredActivity(){const q=($("activitySearch")?.value||"").trim().toLowerCase(),filter=$("activityTypeFilter")?.value||"all",range=$("activityDateFilter")?.value||"all";const now=Date.now(),today=new Date();today.setHours(0,0,0,0);const cutoff=range==="today"?today.getTime():range==="7"?now-7*86400000:range==="30"?now-30*86400000:0;return activityLog.filter(x=>{const action=String(x.action||"").toLowerCase(),haystack=[x.action,x.details,x.admin].join(" ").toLowerCase();const type=action.includes("support")?"support":action.includes("payment")?"payment":action.includes("subscription")||action.includes("plan")?"subscription":action.includes("user")||action.includes("account")?"account":action.includes("announcement")?"announcement":"other";return(!q||haystack.includes(q))&&(filter==="all"||type===filter)&&(range==="all"||(Number(x.at)||0)>=cutoff);}).sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0));}
 let activityDisplayLimit=25;
 function renderActivity(){const el=$("activityList");if(!el)return;const visible=getFilteredActivity(),shown=visible.slice(0,activityDisplayLimit);el.innerHTML=visible.length?shown.map(x=>`<article class="ticket"><strong>${esc(x.action)}</strong><p class="muted">${esc(date(x.at))} · ${esc(x.admin)}</p><p>${esc(x.details)}</p></article>`).join(""):`<p class="empty">No activity matches the current search, type or date filter.</p>`;if(visible.length>shown.length)el.insertAdjacentHTML("beforeend",`<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="activityLoadMore" class="secondary">Load 25 more (${visible.length-shown.length} remaining)</button></div>`);const more=$("activityLoadMore");if(more)more.addEventListener("click",()=>{activityDisplayLimit+=25;renderActivity();});}
-function exportActivityCSV(){const rows=getFilteredActivity();if(!rows.length){setNotice("No activity records match the current search and filters.",true);return;}const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=["Timestamp,Action,Details,Administrator",...rows.map(x=>[date(x.at),x.action,x.details,x.admin].map(cell).join(","))].join("\r\n");const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-admin-activity-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered activity record(s) as CSV.");}
+function exportActivityCSV(){const rows=getFilteredActivity();if(!rows.length){setNotice("No activity records match the current search and filters.",true);return;}const cell=csvCell;const csv=["Timestamp,Action,Details,Administrator",...rows.map(x=>[date(x.at),x.action,x.details,x.admin].map(cell).join(","))].join("\r\n");const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-admin-activity-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered activity record(s) as CSV.");}
 
 function getAdminNotifications(){const notes=[],now=Date.now(),soon=now+7*86400000;for(const u of users){const sub=subscriptions[u.uid]||{},shop=u.data?.shopDetails?.name||u.uid;if(sub.status==="PAID"&&expiry(sub)<=now)notes.push({type:"expired",label:"Expired subscription",message:"Expired subscription: "+shop});else if(sub.status==="PAID"&&expiry(sub)<=soon)notes.push({type:"expiring",label:"Expiring soon",message:"Subscription expiring soon: "+shop});if(accountControls[u.uid]?.blocked)notes.push({type:"blocked",label:"Blocked account",message:"Blocked account: "+shop});}for(const t of tickets)if(!["Resolved","Closed"].includes(t.status))notes.push({type:"ticket",label:"Open support ticket",message:"Open support ticket: "+(t.subject||t.ticketId||t.uid)});for(const [uid,items] of Object.entries(paymentRequests))for(const [id,p] of Object.entries(items||{}))if(String(p?.status||"PENDING").toUpperCase()==="PENDING"){const shop=users.find(u=>u.uid===uid)?.data?.shopDetails?.name||p.shopName||uid,amount=Number(String(p.amount??"").replace(/[^\d.-]/g,""));notes.push({type:"payment",label:"Pending payment verification",message:"Payment review pending: "+shop+" · "+(Number.isFinite(amount)&&amount>0?"₹"+amount.toLocaleString("en-IN"):"Amount not provided")+" · Request "+id});}return notes;}
 let notificationDisplayLimit=25;
 function getFilteredAdminNotifications(){const filter=$("notificationFilter")?.value||"all",q=($("notificationSearch")?.value||"").trim().toLowerCase();return getAdminNotifications().filter(x=>(filter==="all"||x.type===filter)&&(!q||[x.label,x.message].join(" ").toLowerCase().includes(q)));}
-function exportAdminNotificationsCSV(){const rows=getFilteredAdminNotifications();if(!rows.length){setNotice("No notifications match the current search and category.",true);return;}const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const csv=["Category,Notification,Details",...rows.map(x=>[x.type,x.label,x.message].map(cell).join(","))].join("\r\n");const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-admin-notifications-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered notification(s) as CSV.");}
+function exportAdminNotificationsCSV(){const rows=getFilteredAdminNotifications();if(!rows.length){setNotice("No notifications match the current search and category.",true);return;}const cell=csvCell;const csv=["Category,Notification,Details",...rows.map(x=>[x.type,x.label,x.message].map(cell).join(","))].join("\r\n");const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-admin-notifications-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered notification(s) as CSV.");}
 function openNotificationTarget(type){if(type==="expired"||type==="expiring"){$("subscriptionSearch").value="";$("subscriptionFilter").value=type==="expired"?"expired":"expiring-7";tab("subscriptions");renderSubscriptions();return;}if(type==="blocked"){$("userSearch").value="";$("userStatusFilter").value="blocked";userDisplayLimit=25;tab("users");renderUsers();return;}if(type==="ticket"){$("ticketsSearch").value="";$("ticketsStatusFilter").value="open";ticketDisplayLimit=25;tab("tickets");renderTickets();return;}if(type==="payment"){$("paymentRequestSearch").value="";$("paymentRequestFilter").value="PENDING";paymentRequestDisplayLimit=25;tab("verifyPayments");renderPaymentRequests();}}
 function renderNotifications(){const notes=getAdminNotifications(),filtered=getFilteredAdminNotifications(),visible=filtered.slice(0,notificationDisplayLimit),counts={expired:0,expiring:0,blocked:0,ticket:0,payment:0};notes.forEach(x=>counts[x.type]++);$("notificationCount").textContent="("+notes.length+" total · "+filtered.length+" matching · "+visible.length+" shown)";$("notificationSummary").textContent="Expired: "+counts.expired+" · Expiring soon: "+counts.expiring+" · Blocked: "+counts.blocked+" · Open tickets: "+counts.ticket+" · Pending payments: "+counts.payment;$("adminNotifications").innerHTML=filtered.length?visible.map(x=>'<article class="ticket"><strong>'+esc(x.label)+'</strong><p>'+esc(x.message)+'</p><div class="actions"><button type="button" class="secondary" data-notification-target="'+esc(x.type)+'" aria-label="Open '+esc(x.label)+'">Open</button></div></article>').join(""):'<p class="empty">No alerts match the current search or category.</p>';$("adminNotifications").querySelectorAll("[data-notification-target]").forEach(button=>button.addEventListener("click",()=>openNotificationTarget(button.dataset.notificationTarget)));if(filtered.length>visible.length)$("adminNotifications").insertAdjacentHTML("beforeend",'<div class="actions" style="justify-content:center;margin-top:12px"><button type="button" id="notificationLoadMore" class="secondary">Load 25 more ('+(filtered.length-visible.length)+' remaining)</button></div>');const more=$("notificationLoadMore");if(more)more.addEventListener("click",()=>{notificationDisplayLimit+=25;renderNotifications();});}
 $("notificationFilter").addEventListener("change",()=>{notificationDisplayLimit=25;renderNotifications();});
@@ -128,7 +129,7 @@ function getFilteredUsers(){
 function exportUsersCSV(){
  const rows=getFilteredUsers();
  if(!rows.length){setNotice("No users match the current search and filters.",true);return;}
- const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const cell=csvCell;
  const csv=["User ID,Shop name,Owner name,Email,Phone,Country,Country code,Country ISO,Registration date,Subscription status,Subscription expiry,Account status,Subscription required",...rows.map(({uid,data})=>{const shop=data.shopDetails||{},owner=data.userProfile||{},sub=subscriptions[uid]||{},control=accountControls[uid]||{};return [uid,shop.name,owner.name,owner.email||data.email,owner.phone||owner.phoneNumber||owner.mobile||owner.mobileNumber||data.phone||data.mobile,owner.country||data.country,owner.countryCode||data.countryCode,owner.countryISO||owner.countryIso||data.countryISO||data.countryIso,date(owner.createdAt||owner.registeredAt||data.createdAt||data.registeredAt||data.registrationDate),sub.status||"No plan",sub.expiresAt?date(sub.expiresAt):"",control.blocked===true?"Blocked":"Active",control.subscriptionRequired===false?"No":"Yes"].map(cell).join(",");})].join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-users-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered user record(s) as CSV.");
 }
@@ -163,7 +164,7 @@ function getFilteredSubscriptions(){
 }
 function exportSubscriptionsCSV(){
  const rows=getFilteredSubscriptions();if(!rows.length){setNotice("No subscriptions match the current search and filters.",true);return;}
- const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const cell=csvCell;
  const csv=["User ID,Shop name,Owner name,Subscription status,Expiry date,Days remaining,Account status,Subscription required",...rows.map(r=>{const control=accountControls[r.uid]||{},remaining=r.expires?Math.ceil((r.expires-Date.now())/86400000):"";return [r.uid,r.shop,r.owner,r.status,r.expires?date(r.expires):"",remaining,r.blocked?"Blocked":"Active",control.subscriptionRequired===false?"No":"Yes"].map(cell).join(",");})].join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-subscriptions-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" filtered subscription record(s) as CSV.");
 }
@@ -180,7 +181,7 @@ function renderSubscriptions(){
 function exportTicketsCSV(){
  const rows=getFilteredTickets();
  if(!rows.length){setNotice("No support tickets match the current search and filters.",true);return;}
- const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const cell=csvCell;
  const headers=["Ticket ID","User ID","Shop name","Owner name","Owner email","Subject","Category","Status","Description","Created","Last activity","Ticket age (hours)","Ticket age band","Message count","Conversation"];
  const csv=[headers.map(cell).join(","),...rows.map(t=>{
   const messages=Object.values(t.messages||{}).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
@@ -298,7 +299,7 @@ function renderPaymentRequestSummary(){
 }
 function exportPaymentRequestsCSV(){
  const rows=getFilteredPaymentRequests();if(!rows.length){setNotice("No payment requests match the current search and filters.",true);return;}
- const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const cell=csvCell;
  const headers=["Request ID","User ID","Shop name","Owner name","Email","Amount","Status","Transaction reference","Note","Submitted","Reviewed at","Reviewed by"];
  const csv=[headers.map(cell).join(","),...rows.map(p=>[p.id,p.uid,p.shopName,p.ownerName,p.email,p.amount,p.status||"PENDING",p.transactionId||p.reference,p.note||p.message,date(paymentRequestTimestamp(p)),date(p.reviewedAt),p.reviewedBy].map(cell).join(","))].join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -348,7 +349,7 @@ function renderPaymentHistory(){
 }
 function exportPaymentHistoryCSV(){
  const rows=getFilteredPaymentHistory();if(!rows.length){setNotice("No payment history matches the current filters.",true);return;}
- const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const cell=csvCell;
  const csv=["Record type,Shop name,User ID,Status,Amount,Recorded,Expiry,Transaction reference",...rows.map(row=>[row.recordType,row.shop,row.uid,row.status,row.amount,date(row.recordedAt),date(row.expiresAt),row.reference].map(cell).join(","))].join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="counterstock-payment-history-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);setNotice("Exported "+rows.length+" payment history record(s) as CSV.");
 }
@@ -373,7 +374,7 @@ function renderAnnouncements(){
 }
 function exportAnnouncementsCSV(){
  const rows=getFilteredAnnouncements();if(!rows.length){setNotice("No announcements match the current filters.",true);return;}
- const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const cell=csvCell;
  const csv=["Title,Message,Status,Created,Last updated",...rows.map(a=>[a.title,a.message,a.active?"Active":"Inactive",date(a.createdAt),date(a.updatedAt)].map(cell).join(","))].join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");
  link.href=url;link.download="counterstock-announcements-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
@@ -392,7 +393,7 @@ function getFilteredFeedback(){
 function exportFeedbackCSV(){
  const rows=getFilteredFeedback();
  if(!rows.length){setNotice("No feedback matches the current search and date filter.",true);return;}
- const cell=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const cell=csvCell;
  const csv=["Category,Shop name,Owner name,Email,User ID,Created,Message",...rows.map(f=>[f.category||"Feedback",f.shopName,f.ownerName,f.email,f.uid,date(f.createdAt),f.message].map(cell).join(","))].join("\r\n");
  const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="counterstock-user-feedback-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
